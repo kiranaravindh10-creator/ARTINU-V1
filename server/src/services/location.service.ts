@@ -63,6 +63,7 @@ function toPublicLocation(location: LocationRecord, stats?: { installations: num
     longitude: Number(location.longitude),
     logoUrl: location.logoUrl,
     coverUrl: location.coverUrl,
+    photoUrls: location.photoUrls ?? [],
     description: location.description,
     phone: location.phone,
     websiteUrl: location.websiteUrl,
@@ -324,6 +325,7 @@ export async function createLocation(input: LocationInput, user: StoredUser): Pr
       longitude: input.longitude,
       logoUrl: clean(input.logoUrl),
       coverUrl: clean(input.coverUrl),
+      photoUrls: input.photoUrls ?? [],
       description: clean(input.description),
       phone: clean(input.phone),
       email: clean(input.email),
@@ -362,6 +364,7 @@ export async function updateLocation(id: string, patch: Partial<LocationInput>, 
   if (patch.status !== undefined) changes.status = patch.status;
   if (patch.spaceId !== undefined) changes.spaceId = patch.spaceId ?? null;
   if (patch.cafeId !== undefined) changes.cafeId = patch.cafeId ?? null;
+  if (patch.photoUrls !== undefined) changes.photoUrls = patch.photoUrls;
   for (const field of textFields) if (patch[field] !== undefined) changes[field] = clean(patch[field]);
   if (branch !== undefined) changes.branch = branch;
 

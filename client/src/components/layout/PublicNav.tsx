@@ -21,6 +21,7 @@ const NAV_ITEMS = [
   { to: '/spaces', label: 'Spaces' },
   { to: '/artists', label: 'Artists' },
   { to: '/gallery', label: 'Gallery' },
+  { to: '/community', label: 'Community' },
   { to: '/about', label: 'About Us' },
 ];
 

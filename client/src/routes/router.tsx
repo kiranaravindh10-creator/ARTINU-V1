@@ -46,6 +46,8 @@ const publicRoutes: RouteObject = {
       path: 'join/submitted',
       element: lazyPage(() => import('@/features/public/pages/ApplicationSubmittedPage')),
     },
+    { path: 'in-spaces', element: lazyPage(() => import('@/features/public/pages/ArtinuInSpacesPage')) },
+    { path: 'in-spaces/:slug', element: lazyPage(() => import('@/features/public/pages/SpaceLocationPage')) },
     { path: 'legal/:document', element: lazyPage(() => import('@/features/public/pages/LegalPage')) },
     { path: 'help', element: lazyPage(() => import('@/features/public/pages/HelpPage')) },
     { path: '*', element: lazyPage(() => import('@/features/public/pages/NotFoundPage')) },
@@ -497,6 +499,29 @@ const confirmEmailChangeRoute: RouteObject = {
   element: lazyPage(() => import('@/features/auth/pages/ConfirmEmailChangePage')),
 };
 
+/*
+  The photographer community: open to everyone - the feed, discovery, the map
+  and ARTINU in Spaces work signed out - with its own three-column shell.
+  Pages that need an account (activity, collections) say so themselves.
+*/
+const communityRoutes: RouteObject = {
+  path: 'community',
+  errorElement: <RouteError />,
+  element: lazyPage(() => import('@/features/community/CommunityLayout')),
+  children: [
+    { index: true, element: lazyPage(() => import('@/features/community/pages/CommunityFeedPage')) },
+    { path: 'discover', element: lazyPage(() => import('@/features/community/pages/DiscoverPage')) },
+    { path: 'explore', element: lazyPage(() => import('@/features/community/pages/ExploreMapPage')) },
+    { path: 'spaces', element: lazyPage(() => import('@/features/community/pages/CommunitySpacesPage')) },
+    { path: 'themes', element: lazyPage(() => import('@/features/community/pages/ThemesPage')) },
+    { path: 'themes/:slug', element: lazyPage(() => import('@/features/community/pages/ThemeDetailPage')) },
+    { path: 'saved', element: lazyPage(() => import('@/features/community/pages/SavedPage')) },
+    { path: 'activity', element: lazyPage(() => import('@/features/community/pages/ActivityPage')) },
+    { path: 'p/:artworkId', element: lazyPage(() => import('@/features/community/pages/CommunityPostPage')) },
+    { path: '*', element: <Navigate to="/community" replace /> },
+  ],
+};
+
 export const router = createBrowserRouter([
   verifyEmailRoute,
   resetPasswordRoute,
@@ -506,5 +531,6 @@ export const router = createBrowserRouter([
   spaceRoutes,
   artistRoutes,
   consoleRoutes,
+  communityRoutes,
   { path: '/', ...publicRoutes },
 ]);

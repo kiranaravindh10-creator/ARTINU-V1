@@ -191,6 +191,8 @@ export interface LocationRecord {
   longitude: number;
   logoUrl: string | null;
   coverUrl: string | null;
+  /** Photographs of the space and the frames on its walls. */
+  photoUrls: string[];
   description: string | null;
   phone: string | null;
   email: string | null;

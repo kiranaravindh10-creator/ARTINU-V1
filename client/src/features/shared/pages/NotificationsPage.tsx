@@ -7,8 +7,14 @@ import {
   CircleX,
   CreditCard,
   FileSearch,
+  Frame,
   Heart,
   Info,
+  Lightbulb,
+  MessageCircle,
+  Sparkles,
+  Star,
+  UserPlus,
   PackageCheck,
   RefreshCw,
   TriangleAlert,
@@ -39,6 +45,12 @@ const ICONS: Record<NotificationType, LucideIcon> = {
   payout_processed: Banknote,
   application_update: FileSearch,
   system: Info,
+  appreciation: Sparkles,
+  comment: MessageCircle,
+  new_follower: UserPlus,
+  featured: Star,
+  installation_published: Frame,
+  theme_published: Lightbulb,
 };
 
 /** "Today", "Yesterday", then the date — grouping headers for the list. */

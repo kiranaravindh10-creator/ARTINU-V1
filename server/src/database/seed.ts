@@ -1267,7 +1267,11 @@ async function seedCommunity(artworks: Artwork[], spaces: Space[]) {
     country: 'India',
     latitude: 12.99553,
     longitude: 77.55145,
-    coverUrl: null,
+    // The site's own photographs of the cafe and its six installed frames.
+    coverUrl: '/image/partners/nib-and-nosh-card-1024.webp',
+    photoUrls: [1, 2, 3, 4, 5, 6]
+      .map((n) => `/image/partners/nib-and-nosh-frame-${n}-1024.webp`)
+      .concat([1, 2].map((n) => `/image/partners/nib-and-nosh-interior-${n}-1024.webp`)),
     description: null,
     phone: '+91 99860 88681',
     websiteUrl: 'https://www.nibandnoshcafe.com/',
@@ -1291,6 +1295,7 @@ async function seedCommunity(artworks: Artwork[], spaces: Space[]) {
       latitude: Number((lat + (index ? 0.012 : -0.018)).toFixed(5)),
       longitude: Number((lng + (index ? 0.021 : 0.027)).toFixed(5)),
       coverUrl: space.imageUrls[0] ?? null,
+      photoUrls: [] as string[],
       description: 'A demo space from the local seed - not a real business.',
       phone: null,
       websiteUrl: null,

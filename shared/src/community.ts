@@ -282,6 +282,8 @@ export interface PublicLocation {
   longitude: number;
   logoUrl: string | null;
   coverUrl: string | null;
+  /** Photographs of the space and the frames on its walls - pictures OF the installation. */
+  photoUrls: string[];
   description: string | null;
   phone: string | null;
   websiteUrl: string | null;
@@ -451,13 +453,12 @@ export interface CommunityInsights {
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use a date like 2026-11-02');
 
 /** A full web address, or a path on this site (project assets). */
-const webAddress = z
+const webAddressValue = z
   .string()
   .trim()
   .max(500)
-  .refine((value) => /^https?:\/\/\S+$/i.test(value) || /^\/\S*$/.test(value), 'Enter a full web address')
-  .nullable()
-  .optional();
+  .refine((value) => /^https?:\/\/\S+$/i.test(value) || /^\/\S*$/.test(value), 'Enter a full web address');
+const webAddress = webAddressValue.nullable().optional();
 
 const text = (max: number) => z.string().trim().max(max).nullable().optional();
 
@@ -517,6 +518,7 @@ export const locationInputSchema = z
     longitude: z.number().min(-180).max(180),
     logoUrl: webAddress,
     coverUrl: webAddress,
+    photoUrls: z.array(webAddressValue).max(12, 'Up to 12 photographs of the space').optional(),
     description: text(1500),
     phone: text(30),
     email: z.string().trim().email('Enter a valid email').max(160).nullable().optional(),

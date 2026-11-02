@@ -130,6 +130,9 @@ create table if not exists locations (
   longitude      double precision not null,
   logo_url       text,
   cover_url      text,
+  -- Photographs of the space itself and the frames on its walls - pictures OF
+  -- the installation, distinct from the artwork records it displays.
+  photo_urls     text[] not null default '{}',
   description    text,
   phone          text,
   email          text,
@@ -250,11 +253,13 @@ alter table profile_visits         enable row level security;
 
 -- ── Seed: Nib & Nosh Cafe (verified details) ────────────────────────────────
 -- Linked to its homepage collaboration card and its space when they exist; the
--- card's photograph is its cover. No installation is created: none is on record.
+-- card's photograph is its cover, and the site's own photographs of the cafe
+-- and its six installed frames are its on-site photographs. No artwork
+-- installation record is created: which photographs hang there is not on record.
 
 insert into locations (
   slug, name, category, address_line1, address_line2, city, state, pin, country,
-  latitude, longitude, phone, website_url, maps_url, description, cover_url, cafe_id, space_id, status
+  latitude, longitude, phone, website_url, maps_url, description, cover_url, photo_urls, cafe_id, space_id, status
 )
 select
   'nib-and-nosh-cafe',
@@ -272,7 +277,17 @@ select
   'https://www.nibandnoshcafe.com/',
   'https://www.google.com/maps/search/?api=1&query=12.99553,77.55145',
   (select nullif(btrim(c.description), '') from cafes c where c.name ilike 'nib%nosh%' order by c.created_at limit 1),
-  (select c.photo_url from cafes c where c.name ilike 'nib%nosh%' order by c.created_at limit 1),
+  coalesce(
+    (select c.photo_url from cafes c where c.name ilike 'nib%nosh%' order by c.created_at limit 1),
+    '/image/partners/nib-and-nosh-card-1024.webp'
+  ),
+  -- The site's own photographs of the cafe and the six installed frames.
+  array[
+    '/image/partners/nib-and-nosh-frame-1-1024.webp', '/image/partners/nib-and-nosh-frame-2-1024.webp',
+    '/image/partners/nib-and-nosh-frame-3-1024.webp', '/image/partners/nib-and-nosh-frame-4-1024.webp',
+    '/image/partners/nib-and-nosh-frame-5-1024.webp', '/image/partners/nib-and-nosh-frame-6-1024.webp',
+    '/image/partners/nib-and-nosh-interior-1-1024.webp', '/image/partners/nib-and-nosh-interior-2-1024.webp'
+  ],
   (select c.id from cafes c where c.name ilike 'nib%nosh%' order by c.created_at limit 1),
   (select s.id from spaces s where s.name ilike 'nib%nosh%' order by s.created_at limit 1),
   'active'
@@ -309,6 +324,7 @@ select object, present from (
   union all select 'theme_submissions (table)', exists (select 1 from information_schema.tables where table_schema = 'public' and table_name = 'theme_submissions')
   union all select 'profile_visits (table)', exists (select 1 from information_schema.tables where table_schema = 'public' and table_name = 'profile_visits')
   union all select 'Nib & Nosh Cafe location', exists (select 1 from locations where slug = 'nib-and-nosh-cafe')
+  union all select 'Nib & Nosh on-site photographs', exists (select 1 from locations where slug = 'nib-and-nosh-cafe' and cardinality(photo_urls) = 8)
   union all select 'six example themes (drafts)', (select count(*) = 6 from community_themes where slug in ('through-my-lens', 'bangalore-streets', 'architecture-in-focus', 'nature-without-filters', 'colours-of-india', 'everyday-stories'))
   union all select 'row level security on the new tables', (select count(*) = 7 from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relrowsecurity and c.relname in ('artwork_appreciations', 'artwork_comments', 'locations', 'location_installations', 'community_themes', 'theme_submissions', 'profile_visits'))
 ) checklist;
