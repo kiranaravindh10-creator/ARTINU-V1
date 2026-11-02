@@ -63,16 +63,46 @@ function sortRecords<T>(records: T[], orderBy?: FindOptions<T>['orderBy']): T[] 
 
 // ── In-memory ────────────────────────────────────────────────────────────────
 
+/**
+ * A unique index the in-memory store enforces the way Postgres does, so the
+ * acceptance suites exercise the same duplicate protection production has.
+ * Like Postgres, a row with a null in any of the fields never conflicts.
+ */
+export interface UniqueRule<T> {
+  name: string;
+  fields: (keyof T)[];
+  /** A partial index's predicate: the rule covers only rows it accepts. */
+  where?: (record: T) => boolean;
+}
+
 export class MemoryTable<T extends { id: string }> implements Table<T> {
   private rows = new Map<string, T>();
 
   constructor(
     public readonly name: string,
     private onChange?: () => void,
+    private unique: UniqueRule<T>[] = [],
   ) {}
 
   private touch() {
     this.onChange?.();
+  }
+
+  private assertUnique(candidate: T) {
+    for (const rule of this.unique) {
+      if (rule.where && !rule.where(candidate)) continue;
+      if (rule.fields.some((field) => candidate[field] === null || candidate[field] === undefined)) continue;
+      for (const row of this.rows.values()) {
+        if (row.id === candidate.id || (rule.where && !rule.where(row))) continue;
+        if (rule.fields.every((field) => row[field] === candidate[field])) {
+          throw new UniqueViolationError(
+            this.name,
+            rule.name,
+            `${this.name}: duplicate key value violates unique constraint "${rule.name}"`,
+          );
+        }
+      }
+    }
   }
 
   async find(options: FindOptions<T> = {}): Promise<T[]> {
@@ -98,6 +128,7 @@ export class MemoryTable<T extends { id: string }> implements Table<T> {
 
   async insert(record: Omit<T, 'id'> & { id?: string }): Promise<T> {
     const withId = { ...record, id: record.id ?? randomUUID() } as T;
+    this.assertUnique(withId);
     this.rows.set(withId.id, withId);
     this.touch();
     return withId;
@@ -107,6 +138,7 @@ export class MemoryTable<T extends { id: string }> implements Table<T> {
     const inserted: T[] = [];
     for (const record of records) {
       const withId = { ...record, id: record.id ?? randomUUID() } as T;
+      this.assertUnique(withId);
       this.rows.set(withId.id, withId);
       inserted.push(withId);
     }
@@ -118,6 +150,7 @@ export class MemoryTable<T extends { id: string }> implements Table<T> {
     const existing = this.rows.get(id);
     if (!existing) throw new Error(`${this.name}: no record with id ${id}`);
     const next = { ...existing, ...patch, id } as T;
+    this.assertUnique(next);
     this.rows.set(id, next);
     this.touch();
     return next;

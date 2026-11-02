@@ -21,6 +21,8 @@ import { contentManagerRouter } from '@/routes/contentManager.routes';
 import { peopleRouter, supportSessionRouter } from '@/routes/people.routes';
 import { expenseRouter, financeRouter } from '@/routes/finance.routes';
 import { clientRouter, consoleOrderRouter } from '@/routes/console-orders.routes';
+import { communityRouter } from '@/routes/community.routes';
+import { communityAdminRouter, installationAdminRouter, locationAdminRouter } from '@/routes/community-admin.routes';
 import { supportSessionGuard } from '@/middleware/index';
 
 /** API modules, one per SDD §17 entry. */
@@ -45,6 +47,12 @@ apiRouter.use('/support-session', supportSessionRouter);
 apiRouter.use('/admin/finance', financeRouter);
 apiRouter.use('/admin/expenses', expenseRouter);
 apiRouter.use('/admin/clients', clientRouter);
+// Community, the Explore map and ARTINU in Spaces (migration 020). Before
+// adminRouter, so its own guards never see these paths.
+apiRouter.use('/community', communityRouter);
+apiRouter.use('/admin/locations', locationAdminRouter);
+apiRouter.use('/admin/installations', installationAdminRouter);
+apiRouter.use('/admin/community', communityAdminRouter);
 apiRouter.use('/admin', adminRouter);
 // After adminRouter: new order paths sit beside the existing ones, replacing none.
 apiRouter.use('/admin/orders', consoleOrderRouter);

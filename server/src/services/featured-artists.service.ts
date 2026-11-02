@@ -1,6 +1,8 @@
 import { db } from '@/database/db';
+import { notifyMany } from '@/services/notification.service';
 import { badRequest } from '@/utils/errors';
 import { now } from '@/utils/ids';
+import { logger } from '@/utils/logger';
 
 /**
  * Manager-controlled "Featuring Artist" carousel (requirements §13).
@@ -86,7 +88,22 @@ export async function setFeaturedArtists(
     order: index,
   }));
 
+  const before = new Set((await read()).map((entry) => entry.artistId));
   await write(normalised);
+
+  // Newly featured photographers hear about it; reordering tells nobody anything.
+  const added = normalised.filter((entry) => !before.has(entry.artistId));
+  if (added.length > 0) {
+    void notifyMany(
+      added.map((entry) => ({
+        userId: entry.artistId,
+        type: 'featured' as const,
+        title: 'You are a featured ARTINU photographer',
+        body: 'Your work is now in the featured photographers on the homepage and in the ARTINU community.',
+        link: '/community',
+      })),
+    ).catch((error) => logger.warn('Could not notify featured photographers', error));
+  }
   return normalised;
 }
 

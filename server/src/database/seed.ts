@@ -1183,6 +1183,169 @@ function buildNotifications(
  * `allowRemote` exists for the one legitimate case — deliberately seeding your
  * own staging project — and is only reachable from `npm run seed -- --allow-remote`.
  */
+// ── Community, the Explore map and ARTINU in Spaces (demo store only) ───────
+
+/** Where the seed's LOCATIONS are, so demo photographs land on the Explore map. */
+const CITY_COORDINATES: Record<string, [number, number]> = {
+  'Mumbai, India': [19.076, 72.8777],
+  'Chennai, India': [13.0827, 80.2707],
+  'Pune, India': [18.5204, 73.8567],
+  'Delhi, India': [28.6139, 77.209],
+  'Coorg, India': [12.3375, 75.8069],
+  'Bengaluru, India': [12.9716, 77.5946],
+  'Hyderabad, India': [17.385, 78.4867],
+  'Goa, India': [15.2993, 74.124],
+  'Kolkata, India': [22.5726, 88.3639],
+  'Jaipur, India': [26.9124, 75.7873],
+  'Berlin, Germany': [52.52, 13.405],
+  'Milan, Italy': [45.4642, 9.19],
+  'Kyoto, Japan': [35.0116, 135.7681],
+  'Dubai, UAE': [25.2048, 55.2708],
+  'Lisbon, Portugal': [38.7223, -9.1393],
+};
+
+/** A small offset derived from the id, so one city's photographs do not stack on one point. */
+function jitter(id: string, axis: 0 | 1): number {
+  const value = parseInt(id.replace(/-/g, '').slice(axis * 4, axis * 4 + 4), 16) / 0xffff;
+  return (value - 0.5) * 0.09;
+}
+
+function applyDemoCoordinates(artworks: Artwork[]) {
+  for (const artwork of artworks) {
+    const at = artwork.location ? CITY_COORDINATES[artwork.location] : undefined;
+    if (!at) continue;
+    artwork.latitude = Number((at[0] + jitter(artwork.id, 0)).toFixed(5));
+    artwork.longitude = Number((at[1] + jitter(artwork.id, 1)).toFixed(5));
+  }
+}
+
+const LOCATION_CATEGORY_FOR_SPACE: Partial<Record<SpaceType, 'cafe' | 'restaurant' | 'home' | 'office' | 'hotel'>> = {
+  cafe: 'cafe',
+  restaurant: 'restaurant',
+  hotel: 'hotel',
+  office: 'office',
+  home_decor: 'home',
+};
+
+/** Monday of this week, offset by whole weeks, as YYYY-MM-DD. */
+function mondayOf(offsetWeeks = 0): string {
+  const day = new Date();
+  day.setUTCHours(0, 0, 0, 0);
+  day.setUTCDate(day.getUTCDate() - ((day.getUTCDay() + 6) % 7) + offsetWeeks * 7);
+  return day.toISOString().slice(0, 10);
+}
+
+/**
+ * The real Nib & Nosh Cafe (verified details, no installations - none is on
+ * record), two demo locations built from the seed's fictional spaces with a few
+ * demo photographs on their walls, and the six example themes.
+ */
+async function seedCommunity(artworks: Artwork[], spaces: Space[]) {
+  const at = new Date().toISOString();
+  const base = {
+    logoUrl: null,
+    email: null,
+    cafeId: null,
+    branch: null,
+    createdBy: null,
+    updatedBy: null,
+    createdAt: at,
+    updatedAt: at,
+    status: 'active' as const,
+  };
+  const nibAndNosh = {
+    ...base,
+    id: uuid(),
+    slug: 'nib-and-nosh-cafe',
+    name: 'Nib & Nosh Cafe',
+    category: 'cafe' as const,
+    addressLine1: 'No. 59, 13, 19th Main Road',
+    addressLine2: '2nd Block, Rajajinagar',
+    city: 'Bengaluru',
+    state: 'Karnataka',
+    pin: '560010',
+    country: 'India',
+    latitude: 12.99553,
+    longitude: 77.55145,
+    coverUrl: null,
+    description: null,
+    phone: '+91 99860 88681',
+    websiteUrl: 'https://www.nibandnoshcafe.com/',
+    mapsUrl: 'https://www.google.com/maps/search/?api=1&query=12.99553,77.55145',
+    spaceId: null,
+  };
+  const demoLocations = spaces.slice(0, 2).map((space, index) => {
+    const [lat, lng] = CITY_COORDINATES[`${space.city}, India`] ?? CITY_COORDINATES['Bengaluru, India']!;
+    return {
+      ...base,
+      id: uuid(),
+      slug: `demo-${index + 1}-${space.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`,
+      name: space.name,
+      category: LOCATION_CATEGORY_FOR_SPACE[space.type] ?? ('other' as const),
+      addressLine1: space.addressLine1,
+      addressLine2: space.addressLine2 ?? null,
+      city: space.city,
+      state: space.state ?? null,
+      pin: space.pin ?? null,
+      country: 'India',
+      latitude: Number((lat + (index ? 0.012 : -0.018)).toFixed(5)),
+      longitude: Number((lng + (index ? 0.021 : 0.027)).toFixed(5)),
+      coverUrl: space.imageUrls[0] ?? null,
+      description: 'A demo space from the local seed - not a real business.',
+      phone: null,
+      websiteUrl: null,
+      mapsUrl: null,
+      spaceId: space.id,
+    };
+  });
+  await db.locations.reset([nibAndNosh, ...demoLocations]);
+
+  const approved = artworks.filter((artwork) => artwork.status === 'approved');
+  await db.locationInstallations.reset(
+    demoLocations.flatMap((location, index) =>
+      approved.slice(index * 3, index * 3 + 3).map((artwork, position) => ({
+        id: uuid(),
+        locationId: location.id,
+        artworkId: artwork.id,
+        state: 'active' as const,
+        installedAt: mondayOf(-(index + 2)),
+        removedAt: null,
+        placement: ['Main wall', 'Entrance', 'Window wall'][position] ?? null,
+        frameStyle: 'Black oak, white mat',
+        notes: null,
+        orderId: null,
+        createdBy: null,
+        updatedBy: null,
+        createdAt: at,
+        updatedAt: at,
+      })),
+    ),
+  );
+
+  const themes: [string, string, string][] = [
+    ['through-my-lens', 'Through My Lens', 'The way you see the world - one photograph that could only be yours.'],
+    ['bangalore-streets', 'Bangalore Streets', 'The city at walking pace: corners, markets, the light on a familiar road.'],
+    ['architecture-in-focus', 'Architecture in Focus', 'Lines, forms and the spaces people build to live and work in.'],
+    ['nature-without-filters', 'Nature Without Filters', 'Landscapes, plants and creatures, exactly as they were.'],
+    ['colours-of-india', 'Colours of India', 'Festivals, fabrics, food and walls - colour as it is lived here.'],
+    ['everyday-stories', 'Everyday Stories', 'Ordinary moments that deserve a frame.'],
+  ];
+  await db.communityThemes.reset(
+    themes.map(([slug, title, description]) => {
+      // In the demo, Bangalore Streets runs this week and Architecture in Focus next week.
+      const schedule =
+        slug === 'bangalore-streets' ? { startsOn: mondayOf(0), endsOn: mondayOf(1), status: 'published' as const }
+        : slug === 'architecture-in-focus' ? { startsOn: mondayOf(1), endsOn: mondayOf(2), status: 'published' as const }
+        : { startsOn: null, endsOn: null, status: 'draft' as const };
+      return { id: uuid(), slug, title, description, coverUrl: null, createdBy: null, createdAt: at, updatedAt: at, ...schedule };
+    }),
+  );
+  await db.artworkAppreciations.reset([]);
+  await db.artworkComments.reset([]);
+  await db.themeSubmissions.reset([]);
+  await db.profileVisits.reset([]);
+}
+
 export async function seedAll(
   options: { fresh?: boolean; allowRemote?: boolean } = {},
 ): Promise<void> {
@@ -1335,9 +1498,18 @@ export async function seedAll(
     createdAt: daysAgo(between(1, 60)),
   }));
 
+  applyDemoCoordinates(artworks);
+
   // Foreign keys mean order matters on a real database: clear children before
   // parents, then insert parents before children. On the memory driver the
   // order is irrelevant, but doing it once keeps both drivers on one path.
+  await db.themeSubmissions.clear();
+  await db.communityThemes.clear();
+  await db.artworkComments.clear();
+  await db.artworkAppreciations.clear();
+  await db.profileVisits.clear();
+  await db.locationInstallations.clear();
+  await db.locations.clear();
   await db.tokens.clear();
   await db.otpChallenges.clear();
   await db.follows.clear();
@@ -1377,6 +1549,7 @@ export async function seedAll(
   await db.follows.reset(follows);
   await db.otpChallenges.reset([]);
   await db.tokens.reset([]);
+  await seedCommunity(artworks, spaces);
 
   logger.info(
     `seeded ${users.length} users · ${spaces.length} spaces · ${artworks.length} artworks · ${orders.length} orders`,

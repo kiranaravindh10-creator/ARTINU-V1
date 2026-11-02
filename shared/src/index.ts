@@ -20,3 +20,4 @@ export * from './permissions.js';
 export * from './finance.js';
 export * from './console-orders.js';
 export * from './admin.js';
+export * from './community.js';

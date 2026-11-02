@@ -73,6 +73,19 @@ export const PERMISSIONS = [
   /** Confirm an order for production before it is paid. */
   'orders.extend_credit',
   'clients.manage',
+  // ── Spaces & community (migration 020) ───────────────────────────────────
+  /** Add and edit physical ARTINU locations. Without branches.view_all, only your branch's. */
+  'locations.manage',
+  /** Delete a location - only ever one with no installation history. */
+  'locations.delete',
+  /** Assign photographs to locations, publish, edit and remove installations. */
+  'installations.manage',
+  /** Weekly themes and the community's own settings. */
+  'community.manage',
+  /** Hide or restore comments. */
+  'community.moderate',
+  /** The community engagement dashboard: growth, activity, coverage. */
+  'community.insights',
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -122,6 +135,12 @@ export const ROLE_PERMISSIONS: Record<string, readonly Permission[]> = {
     'orders.create',
     'orders.custom_price',
     'clients.manage',
+    // Adds and edits locations within their branch, runs installations and the
+    // community. Deleting a location and the CEO dashboard stay with the CEO.
+    'locations.manage',
+    'installations.manage',
+    'community.manage',
+    'community.moderate',
   ],
   operations: ['expenses.create', 'payments.record_offline', 'orders.create', 'clients.manage'],
 };

@@ -35,7 +35,9 @@ export type StorageFolder =
   | 'hero'
   | 'featured'
   | 'cafes'
-  | 'collaborations';
+  | 'collaborations'
+  // Logos and cover photographs of ARTINU locations, and weekly theme covers.
+  | 'locations';
 
 export interface StoredFile {
   url: string;

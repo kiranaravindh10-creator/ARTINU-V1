@@ -47,6 +47,8 @@ export const ROLE_MODULES: Record<string, string[]> = {
     'system',
     'expenses',
     'finance',
+    'locations',
+    'community',
   ],
   // `content` is the homepage — the carousel, the collaborations, the featured
   // photographs. It used to sit inside `system`, which meant the two roles that
@@ -75,6 +77,15 @@ export const ROLE_MODULES: Record<string, string[]> = {
     'content',
     'announcements',
     'expenses',
+    /*
+      `locations` is the physical ARTINU spaces on the Explore map and the
+      photographs installed in them (ARTINU in Spaces); `community` is the
+      photographer community - themes and comment moderation. Both belong to
+      the two roles who run the spaces; what each may do inside is decided by
+      the locations / installations / community permissions.
+    */
+    'locations',
+    'community',
   ],
   /*
     `expenses` is recording and approving costs; `finance` is the money view -
@@ -298,6 +309,13 @@ export const NOTIFICATION_TYPES = [
   'payout_processed',
   'application_update',
   'system',
+  // Community (migration 020)
+  'appreciation',
+  'comment',
+  'new_follower',
+  'featured',
+  'installation_published',
+  'theme_published',
 ] as const;
 
 /**

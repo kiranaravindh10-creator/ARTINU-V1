@@ -39,6 +39,7 @@ import {
 import { withArtists } from '@/services/user.service';
 import { allocatePhotoId } from '@/services/photo-id.service';
 import { suggestCaptureDate } from '@/services/exif.service';
+import { searchPlaces } from '@/services/geocode.service';
 import { moderateImage } from '@/services/image-moderation.service';
 import {
   advisories,
@@ -566,6 +567,17 @@ artworkRouter.patch(
       has - so Supabase and the in-memory store hand back the same thing.
     */
     if (typeof patch.capturedAt === 'string') patch.capturedAt = `${patch.capturedAt}T00:00:00.000Z`;
+
+    /*
+      The Explore map pin follows the location. A new place typed without a pin
+      is looked up; when the lookup finds nothing the pin is cleared, never left
+      pointing at the place the photograph used to say.
+    */
+    if (typeof patch.location === 'string' && patch.latitude === undefined && patch.location !== artwork.location) {
+      const [place] = await searchPlaces(patch.location, 1);
+      patch.latitude = place?.latitude ?? null;
+      patch.longitude = place?.longitude ?? null;
+    }
 
     const updated = await db.artworks.update(artwork.id, { ...patch, updatedAt: now() });
 

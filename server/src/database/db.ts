@@ -29,12 +29,16 @@ import type {
   SupportTicket,
   User,
   WishlistEntry,
+  InstallationState,
+  LocationCategory,
+  LocationStatus,
+  ThemeStatus,
 } from '@artinu/shared';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { env } from '@/config/env';
 import { logger } from '@/utils/logger';
 import { HttpError } from '@/utils/errors';
-import { MemoryTable, SupabaseTable, type Table } from '@/database/table';
+import { MemoryTable, SupabaseTable, type Table, type UniqueRule } from '@/database/table';
 
 /** A user row as stored — the API never returns `passwordHash`. */
 export interface StoredUser extends User {
@@ -136,6 +140,121 @@ export interface Database {
   expenseCategories: Table<ExpenseCategory>;
   expenses: Table<Expense>;
   expensePayments: Table<ExpensePayment>;
+  // ── Community and ARTINU in Spaces (migration 020) ───────────────────────
+  artworkAppreciations: Table<AppreciationRecord>;
+  artworkComments: Table<CommentRecord>;
+  locations: Table<LocationRecord>;
+  locationInstallations: Table<LocationInstallationRecord>;
+  communityThemes: Table<ThemeRecord>;
+  themeSubmissions: Table<ThemeSubmissionRecord>;
+  profileVisits: Table<ProfileVisitRecord>;
+}
+
+/**
+ * One APPRECIATE. An account's when `userId` is set; otherwise a signed-out
+ * browser's, identified only by an HMAC of its random visitor id. `ipHash` is an
+ * HMAC of the address, used for the per-network caps and never reversible.
+ */
+export interface AppreciationRecord {
+  id: string;
+  artworkId: string;
+  userId: string | null;
+  visitorHash: string | null;
+  ipHash: string | null;
+  createdAt: string;
+}
+
+export interface CommentRecord {
+  id: string;
+  artworkId: string;
+  userId: string;
+  body: string;
+  status: 'visible' | 'hidden';
+  hiddenBy: string | null;
+  hiddenAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface LocationRecord {
+  id: string;
+  slug: string;
+  name: string;
+  category: LocationCategory;
+  addressLine1: string;
+  addressLine2: string | null;
+  city: string;
+  state: string | null;
+  pin: string | null;
+  country: string;
+  latitude: number;
+  longitude: number;
+  logoUrl: string | null;
+  coverUrl: string | null;
+  description: string | null;
+  phone: string | null;
+  email: string | null;
+  websiteUrl: string | null;
+  mapsUrl: string | null;
+  status: LocationStatus;
+  spaceId: string | null;
+  cafeId: string | null;
+  branch: string | null;
+  createdBy: string | null;
+  updatedBy: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface LocationInstallationRecord {
+  id: string;
+  locationId: string;
+  artworkId: string;
+  state: InstallationState;
+  /** YYYY-MM-DD. */
+  installedAt: string | null;
+  removedAt: string | null;
+  placement: string | null;
+  frameStyle: string | null;
+  notes: string | null;
+  orderId: string | null;
+  createdBy: string | null;
+  updatedBy: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ThemeRecord {
+  id: string;
+  slug: string;
+  title: string;
+  description: string | null;
+  coverUrl: string | null;
+  /** YYYY-MM-DD. */
+  startsOn: string | null;
+  endsOn: string | null;
+  status: ThemeStatus;
+  createdBy: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ThemeSubmissionRecord {
+  id: string;
+  themeId: string;
+  artworkId: string;
+  userId: string;
+  note: string | null;
+  createdAt: string;
+}
+
+export interface ProfileVisitRecord {
+  id: string;
+  artistId: string;
+  visitorHash: string;
+  /** YYYY-MM-DD - one row per visitor per profile per day. */
+  visitedOn: string;
+  createdAt: string;
 }
 
 const TABLE_NAMES = [
@@ -176,9 +295,38 @@ const TABLE_NAMES = [
   'expenseCategories',
   'expenses',
   'expensePayments',
+  'artworkAppreciations',
+  'artworkComments',
+  'locations',
+  'locationInstallations',
+  'communityThemes',
+  'themeSubmissions',
+  'profileVisits',
 ] as const;
 
 type TableName = (typeof TABLE_NAMES)[number];
+
+/**
+ * The unique indexes of migration 020, enforced by the in-memory store too, so
+ * duplicate protection is tested against the same rules production has.
+ */
+const MEMORY_UNIQUE_RULES: Partial<Record<TableName, UniqueRule<any>[]>> = {
+  artworkAppreciations: [
+    { name: 'artwork_appreciations_user_key', fields: ['artworkId', 'userId'] },
+    { name: 'artwork_appreciations_visitor_key', fields: ['artworkId', 'visitorHash'] },
+  ],
+  locations: [{ name: 'locations_slug_key', fields: ['slug'] }],
+  locationInstallations: [
+    {
+      name: 'location_installations_current_key',
+      fields: ['locationId', 'artworkId'],
+      where: (row: LocationInstallationRecord) => row.state === 'draft' || row.state === 'active',
+    },
+  ],
+  communityThemes: [{ name: 'community_themes_slug_key', fields: ['slug'] }],
+  themeSubmissions: [{ name: 'theme_submissions_theme_artwork_key', fields: ['themeId', 'artworkId'] }],
+  profileVisits: [{ name: 'profile_visits_daily_key', fields: ['artistId', 'visitorHash', 'visitedOn'] }],
+};
 
 /** camelCase in code, snake_case as the Postgres table name. */
 const sqlName = (name: string) => name.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
@@ -321,7 +469,7 @@ function buildTables(): Database {
   }
 
   memoryTables = Object.fromEntries(
-    TABLE_NAMES.map((name) => [name, new MemoryTable(name, persist)]),
+    TABLE_NAMES.map((name) => [name, new MemoryTable(name, persist, MEMORY_UNIQUE_RULES[name] ?? [])]),
   ) as Partial<Record<TableName, MemoryTable<any>>>;
 
   // The raw tables stay in `memoryTables` for persistence; services get these.
