@@ -50,10 +50,15 @@ alter table artworks add column if not exists longitude double precision;
 do $$
 begin
   if not exists (select 1 from pg_constraint where conname = 'artworks_coordinates_check') then
+    -- Both or neither. Spelled out with IS NOT NULL: "null between ..." is
+    -- unknown, and a CHECK that evaluates to unknown passes.
     alter table artworks
       add constraint artworks_coordinates_check check (
         (latitude is null and longitude is null)
-        or (latitude between -90 and 90 and longitude between -180 and 180)
+        or (
+          latitude is not null and longitude is not null
+          and latitude between -90 and 90 and longitude between -180 and 180
+        )
       );
   end if;
 end $$;
