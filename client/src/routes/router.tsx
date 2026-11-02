@@ -179,6 +179,7 @@ const artistRoutes: RouteObject = {
           path: 'installations',
           element: lazyPage(() => import('@/features/artist/pages/ArtistInstallationsPage')),
         },
+        { path: 'insights', element: lazyPage(() => import('@/features/artist/pages/ArtistInsightsPage')) },
         {
           path: 'notifications',
           element: lazyPage(() => import('@/features/shared/pages/NotificationsPage')),
@@ -420,6 +421,24 @@ const consoleRoutes: RouteObject = {
                 () => import('@/features/console/pages/ConsoleAnnouncementsPage'),
               ),
             },
+          ],
+        },
+        {
+          path: 'locations',
+          element: <ModuleRoute module="locations" />,
+          children: [{ index: true, element: lazyPage(() => import('@/features/console/pages/ConsoleLocationsPage')) }],
+        },
+        {
+          path: 'installations',
+          element: <ModuleRoute module="locations" />,
+          children: [{ index: true, element: lazyPage(() => import('@/features/console/pages/ConsoleInstallationsPage')) }],
+        },
+        {
+          path: 'community',
+          element: <ModuleRoute module="community" />,
+          children: [
+            { index: true, element: lazyPage(() => import('@/features/console/pages/ConsoleCommunityPage')) },
+            { path: 'insights', element: lazyPage(() => import('@/features/console/pages/ConsoleCommunityInsightsPage')) },
           ],
         },
         {

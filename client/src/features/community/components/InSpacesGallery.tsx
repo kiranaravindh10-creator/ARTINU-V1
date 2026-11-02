@@ -15,7 +15,7 @@ import { Photo } from '@/components/ui/photo';
 import { cn } from '@/lib/utils';
 import { communityService } from '@/services/community.service';
 import { InstalledFrame, fullAddress } from '@/features/community/components/GalleryFrame';
-import { monogram } from '@/features/community/components/MapView';
+import { monogram } from '@/features/community/monogram';
 
 const LAYOUTS = [
   { value: 'framed', label: 'Framed', icon: Square },

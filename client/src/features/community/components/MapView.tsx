@@ -3,6 +3,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import * as React from 'react';
 import { cn } from '@/lib/utils';
+import { monogram } from '@/features/community/monogram';
 
 /*
   The Explore map, on Leaflet with OpenStreetMap tiles - no key, nothing to
@@ -31,19 +32,6 @@ export interface MapFocus {
 
 const escapeHtml = (value: string) =>
   value.replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]!);
-
-/** "Nib & Nosh Cafe" → "N&N"; "The Test Kitchen" → "TK". A monogram, not a logo. */
-export function monogram(name: string): string {
-  const words = name.split(/\s+/).filter((word) => word && !/^(the|cafe|café|restaurant|hotel|bar|kitchen)$/i.test(word));
-  const amp = words.indexOf('&');
-  if (amp > 0 && words[amp + 1]) return `${words[0]![0]}&${words[amp + 1]![0]}`.toUpperCase();
-  return words
-    .filter((word) => /\w/.test(word))
-    .slice(0, 2)
-    .map((word) => word[0])
-    .join('')
-    .toUpperCase();
-}
 
 function photoIcon(photo: MapPhoto, selected: boolean) {
   return L.divIcon({
@@ -159,6 +147,24 @@ export function MapView({
     }
   }, []);
 
+  /**
+   * The first framing waits for a real size: a map measured mid-animation (the
+   * Console's page transition) has none, and fitting to zero pixels zooms out
+   * to the wrong place.
+   */
+  const fitIfReady = React.useCallback(() => {
+    const map = mapRef.current;
+    if (!map || fitted.current) return;
+    const size = map.getSize();
+    const { photos: points, locations: places } = latest.current;
+    if (size.x < 50 || size.y < 50 || (points.length === 0 && places.length === 0)) return;
+    // Open on ARTINU's spaces and the photographs around them; the world is a scroll away.
+    const home = places.length ? places : points;
+    const bounds = L.latLngBounds(home.map((point) => [point.latitude, point.longitude] as L.LatLngTuple));
+    map.fitBounds(bounds.pad(places.length ? 0.6 : 0.15), { maxZoom: places.length === 1 ? 14 : 12, animate: false });
+    fitted.current = true;
+  }, []);
+
   React.useEffect(() => {
     if (!container.current || mapRef.current) return;
     const map = L.map(container.current, { zoomControl: false, worldCopyJump: true, minZoom: 2, maxZoom: 18 }).setView([20.6, 78.9], 5);
@@ -167,7 +173,10 @@ export function MapView({
     layerRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
     map.on('zoomend moveend', draw);
-    const resize = new ResizeObserver(() => map.invalidateSize());
+    const resize = new ResizeObserver(() => {
+      map.invalidateSize();
+      fitIfReady();
+    });
     resize.observe(container.current);
     return () => {
       resize.disconnect();
@@ -179,17 +188,11 @@ export function MapView({
   }, [draw]);
 
   React.useEffect(() => {
-    const map = mapRef.current;
-    if (!map) return;
-    if (!fitted.current && (photos.length > 0 || locations.length > 0)) {
-      // Open on ARTINU's spaces and the photographs around them; the world is a scroll away.
-      const home = locations.length ? locations : photos;
-      const points = home.map((point) => [point.latitude, point.longitude] as L.LatLngTuple);
-      map.fitBounds(L.latLngBounds(points).pad(locations.length ? 0.6 : 0.15), { maxZoom: 12 });
-      fitted.current = true;
-    }
+    if (!mapRef.current) return;
+    mapRef.current.invalidateSize();
+    fitIfReady();
     draw();
-  }, [photos, locations, selectedId, draw]);
+  }, [photos, locations, selectedId, draw, fitIfReady]);
 
   React.useEffect(() => {
     if (focus && mapRef.current) mapRef.current.flyTo([focus.lat, focus.lng], focus.zoom ?? 13, { duration: 0.8 });

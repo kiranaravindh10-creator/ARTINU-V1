@@ -1,4 +1,6 @@
 import {
+  Sparkles,
+  Users,
   Bell,
   ClipboardCheck,
   Images,
@@ -26,6 +28,8 @@ const groups: DashboardNavGroup[] = [
     title: 'Your work out there',
     items: [
       { to: '/studio/installations', label: 'Installations', icon: MapPin },
+      { to: '/studio/insights', label: 'Insights', icon: Sparkles },
+      { to: '/community', label: 'Community', icon: Users },
     ],
   },
   {

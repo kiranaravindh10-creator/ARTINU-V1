@@ -17,7 +17,8 @@ import { useDebounced } from '@/hooks/useDebounced';
 import { cn } from '@/lib/utils';
 import { communityService } from '@/services/community.service';
 import { AppreciateButton } from '@/features/community/components/engagement';
-import { MapView, monogram, type MapFocus } from '@/features/community/components/MapView';
+import { MapView, type MapFocus } from '@/features/community/components/MapView';
+import { monogram } from '@/features/community/monogram';
 
 type Selection = { kind: 'photo'; photo: MapPhoto } | { kind: 'location'; location: PublicLocation };
 

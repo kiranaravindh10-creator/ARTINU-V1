@@ -8,7 +8,7 @@ import { Avatar, EmptyState, ErrorState } from '@/components/ui/display';
 import { Photo } from '@/components/ui/photo';
 import { communityService } from '@/services/community.service';
 import { InstalledFrame } from '@/features/community/components/GalleryFrame';
-import { monogram } from '@/features/community/components/MapView';
+import { monogram } from '@/features/community/monogram';
 
 /** One ARTINU space: who it is, where it is, and every photograph on its walls. */
 export default function SpaceLocationPage() {

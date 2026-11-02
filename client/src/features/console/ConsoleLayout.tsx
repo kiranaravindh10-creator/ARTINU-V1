@@ -1,9 +1,12 @@
-import { ROLE_MODULES } from '@artinu/shared';
+import { ROLE_MODULES, hasPermission, type Permission } from '@artinu/shared';
 import {
   Banknote,
   Bell,
   Building2,
   ChartNoAxesColumn,
+  ChartSpline,
+  MapPinned,
+  MessagesSquare,
   Eye,
   Frame,
   Landmark,
@@ -49,6 +52,8 @@ interface ConsoleItem {
    * Homepage and Announcements. The most specific match wins.
    */
   match: string[];
+  /** An action-level permission the row also needs (ROLE_PERMISSIONS), beyond the module. */
+  permission?: Permission;
 }
 
 const GROUPS: { title?: string; items: ConsoleItem[] }[] = [
@@ -64,6 +69,15 @@ const GROUPS: { title?: string; items: ConsoleItem[] }[] = [
       { to: '/console/printing', label: 'Print & frame', icon: Printer, modules: ['printing'], match: ['/console/printing/*'] },
       { to: '/console/frames', label: 'Frame inventory', icon: Frame, modules: ['printing'], match: ['/console/frames/*'] },
       { to: '/console/spaces', label: 'Spaces', icon: Building2, modules: ['spaces'], match: ['/console/spaces/*'] },
+    ],
+  },
+  {
+    title: 'Spaces & community',
+    items: [
+      { to: '/console/locations', label: 'Locations', icon: MapPinned, modules: ['locations'], match: ['/console/locations/*'] },
+      { to: '/console/installations', label: 'ARTINU in Spaces', icon: Frame, modules: ['locations'], match: ['/console/installations/*'], permission: 'installations.manage' },
+      { to: '/console/community', label: 'Community', icon: MessagesSquare, modules: ['community'], match: ['/console/community'] },
+      { to: '/console/community/insights', label: 'Community insights', icon: ChartSpline, modules: ['community'], match: ['/console/community/insights'], permission: 'community.insights' },
     ],
   },
   {
@@ -202,8 +216,8 @@ export default function ConsoleLayout() {
     const built: DashboardNavGroup[] = GROUPS.map((group) => ({
       title: group.title,
       items: group.items
-        .filter((item) => item.modules.some((module) => allowed.has(module)))
-        .map(({ modules, ...item }) => {
+        .filter((item) => item.modules.some((module) => allowed.has(module)) && (!item.permission || hasPermission(role, item.permission)))
+        .map(({ modules, permission, ...item }) => {
           const options = SECTION_FALLBACK[item.to];
           const reachable = options?.find((option) => allowed.has(option.module));
           return reachable && reachable.to !== item.to
