@@ -35,6 +35,7 @@ import { qk } from '@/lib/query';
 import { absoluteUrl, clampDescription, instagramUrl, ORGANIZATION_ID, SITE_URL } from '@/lib/seo';
 import { EntityMeta, NoIndex } from '@/components/seo';
 import { catalogService } from '@/services/catalog.service';
+import { communityService } from '@/services/community.service';
 import { cn } from '@/lib/utils';
 
 export default function ArtistProfilePage() {
@@ -99,6 +100,12 @@ export default function ArtistProfilePage() {
   React.useEffect(() => {
     setPages(1);
   }, [category, slug]);
+
+  // A profile visit, for the photographer's Insights: once per visitor per day,
+  // counted by the server, and never the photographer's own.
+  React.useEffect(() => {
+    if (artist?.id) void communityService.recordVisit(artist.id).catch(() => undefined);
+  }, [artist?.id]);
 
   if (isLoading) return <ProfileSkeleton />;
 

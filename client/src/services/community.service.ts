@@ -59,8 +59,11 @@ export const communityService = {
   async post(artworkId: string) {
     return (await api.get<CommunityPost>(`/community/posts/${artworkId}`, withVisitor())).data;
   },
+  async appreciationState(artworkId: string) {
+    return (await api.get<AppreciationState>(`/community/posts/${artworkId}/appreciation`, withVisitor())).data;
+  },
   async appreciate(artworkId: string) {
-    return (await api.post<AppreciationState>(`/community/posts/${artworkId}/appreciation`, null, withVisitor())).data;
+    return (await api.post<AppreciationState>(`/community/posts/${artworkId}/appreciation`, undefined, withVisitor())).data;
   },
   async withdrawAppreciation(artworkId: string) {
     return (await api.delete<AppreciationState>(`/community/posts/${artworkId}/appreciation`, withVisitor())).data;
@@ -81,7 +84,7 @@ export const communityService = {
     return (await api.get<DiscoveryShelf[]>('/community/photographers/groups')).data;
   },
   async recordVisit(artistId: string) {
-    await api.post(`/community/photographers/${artistId}/visit`, null, withVisitor());
+    await api.post(`/community/photographers/${artistId}/visit`, undefined, withVisitor());
   },
   async sidebar() {
     return (await api.get<CommunitySidebar>('/community/sidebar', withVisitor())).data;

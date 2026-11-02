@@ -6,6 +6,7 @@
   "main": "src/index.ts",
   "scripts": {
     "audit:production": "tsx src/scripts/audit-production.ts",
+    "backfill:coordinates": "tsx src/scripts/backfill-artwork-coordinates.ts",
     "backfill:image-variants": "tsx src/scripts/backfill-image-variants.ts",
     "backfill:photo-ids": "tsx src/scripts/backfill-photo-ids.ts",
     "check:schema": "tsx src/scripts/check-schema.ts",

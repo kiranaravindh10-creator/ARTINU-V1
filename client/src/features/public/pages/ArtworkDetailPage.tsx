@@ -27,6 +27,7 @@ import { Avatar, EmptyState, Skeleton } from '@/components/ui/display';
 import { Photo } from '@/components/ui/photo';
 import { ArtworkCard, ArtworkMasonry } from '@/features/public/components/ArtworkCard';
 import { ShareButton, ShareSheet } from '@/features/public/components/ShareSheet';
+import { AppreciateForArtwork } from '@/features/community/components/engagement';
 import { useAuth } from '@/contexts/AuthContext';
 import { errorMessage } from '@/lib/api';
 import { qk } from '@/lib/query';
@@ -227,6 +228,8 @@ export default function ArtworkDetailPage() {
           </Link>
 
           <div className="flex items-center gap-1">
+            {/* APPRECIATE works signed out too - the community's own button, live. */}
+            <AppreciateForArtwork artworkId={artwork.id} compact />
             <Button
               variant="ghost"
               size="icon"

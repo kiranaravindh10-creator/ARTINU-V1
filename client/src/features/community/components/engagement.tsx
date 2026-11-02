@@ -1,5 +1,5 @@
-import { formatNumber, formatRelative, type CommunityComment } from '@artinu/shared';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { formatNumber, formatRelative, type AppreciationState, type CommunityComment } from '@artinu/shared';
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Bookmark, Loader2, Send, Share2, Trash2, UserCheck, UserPlus } from 'lucide-react';
 import * as React from 'react';
@@ -50,8 +50,32 @@ export function AppreciateMark({ filled = false, className }: { filled?: boolean
   );
 }
 
+/**
+ * Writes a settled appreciation into every cached copy of the photograph - feed
+ * pages, the post, map photos, the gallery's count - so a page revisited inside
+ * the cache window shows it instead of the state from before the click.
+ */
+function rememberAppreciation(queryClient: QueryClient, result: AppreciationState) {
+  queryClient.setQueryData(['community', 'appreciation', result.artworkId], result);
+  const patch = (value: unknown): unknown => {
+    if (Array.isArray(value)) {
+      const next = value.map(patch);
+      return next.some((item, index) => item !== value[index]) ? next : value;
+    }
+    if (!value || typeof value !== 'object') return value;
+    const record = value as Record<string, unknown>;
+    if (record.id === result.artworkId && typeof record.appreciations === 'number' && typeof record.appreciated === 'boolean') {
+      return { ...record, appreciated: result.appreciated, appreciations: result.count };
+    }
+    const entries = Object.entries(record).map(([key, item]) => [key, patch(item)] as const);
+    return entries.some(([key, item]) => item !== record[key]) ? Object.fromEntries(entries) : value;
+  };
+  queryClient.setQueriesData({ queryKey: ['community'] }, patch);
+}
+
 /** One photograph's appreciation: optimistic, reconciled with the server, live. */
 export function useAppreciation(artworkId: string, initial: { appreciated: boolean; count: number }) {
+  const queryClient = useQueryClient();
   const [state, setState] = React.useState(initial);
   const busy = React.useRef(false);
 
@@ -74,13 +98,14 @@ export function useAppreciation(artworkId: string, initial: { appreciated: boole
     try {
       const result = next ? await communityService.appreciate(artworkId) : await communityService.withdrawAppreciation(artworkId);
       setState({ appreciated: result.appreciated, count: result.count });
+      rememberAppreciation(queryClient, result);
     } catch (error) {
       setState((current) => ({ appreciated: !next, count: Math.max(0, current.count + (next ? -1 : 1)) }));
       toast.error(errorMessage(error));
     } finally {
       busy.current = false;
     }
-  }, [artworkId, state.appreciated]);
+  }, [artworkId, queryClient, state.appreciated]);
 
   return { ...state, toggle };
 }
@@ -154,6 +179,17 @@ export function AppreciateButton({
       <span className={cn('tabular-nums', state.appreciated ? 'text-bronze-deep/80' : 'text-muted')}>{formatCount(state.count)}</span>
     </button>
   );
+}
+
+/** APPRECIATE for a page that has the photograph but not its count - the gallery's own detail page. */
+export function AppreciateForArtwork({ artworkId, compact = false }: { artworkId: string; compact?: boolean }) {
+  const { data } = useQuery({
+    queryKey: ['community', 'appreciation', artworkId],
+    queryFn: () => communityService.appreciationState(artworkId),
+    staleTime: 30_000,
+  });
+  if (!data) return <span className={cn('inline-block animate-pulse rounded-full bg-sand-soft', compact ? 'h-9 w-16' : 'h-10 w-36')} aria-hidden="true" />;
+  return <AppreciateButton artworkId={artworkId} appreciated={data.appreciated} count={data.count} compact={compact} />;
 }
 
 // ── Save, share, follow ─────────────────────────────────────────────────────
