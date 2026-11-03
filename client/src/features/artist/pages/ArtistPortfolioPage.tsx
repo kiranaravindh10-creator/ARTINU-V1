@@ -447,7 +447,8 @@ function EditDialog({
     patch.longitude = pin?.lng ?? null;
   }
 
-  const changedCount = Object.keys(patch).length;
+  // A pin is two coordinates but one change to the photographer.
+  const changedCount = Object.keys(patch).filter((key) => key !== 'longitude').length;
 
   // Mirrors the server schema, so the failure is shown next to the field rather
   // than as a toast after a round trip.
