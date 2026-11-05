@@ -91,6 +91,34 @@ export interface FollowRecord {
   createdAt: string;
 }
 
+/** A photograph in the sign-in page's carousel (021_signin_page.sql). */
+export interface SigninSlideRecord {
+  id: string;
+  artworkId: string;
+  position: number;
+  isActive: boolean;
+  titleOverride: string | null;
+  caption: string | null;
+  createdBy: string | null;
+  updatedBy: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** The single row of sign-in page settings; its id is always 'default'. */
+export interface SigninSettingsRecord {
+  id: string;
+  backgroundArtworkId: string | null;
+  overlay: number;
+  blur: number;
+  intervalSeconds: number;
+  autoplay: boolean;
+  pauseOnHover: boolean;
+  transition: 'fade' | 'slide';
+  updatedBy: string | null;
+  updatedAt: string;
+}
+
 import type { UiContentRecord } from '@artinu/shared';
 
 export interface Database {
@@ -148,6 +176,9 @@ export interface Database {
   communityThemes: Table<ThemeRecord>;
   themeSubmissions: Table<ThemeSubmissionRecord>;
   profileVisits: Table<ProfileVisitRecord>;
+  // ── The sign-in page's photography (migration 021) ───────────────────────
+  signinSlides: Table<SigninSlideRecord>;
+  signinPageSettings: Table<SigninSettingsRecord>;
 }
 
 /**
@@ -304,6 +335,8 @@ const TABLE_NAMES = [
   'communityThemes',
   'themeSubmissions',
   'profileVisits',
+  'signinSlides',
+  'signinPageSettings',
 ] as const;
 
 type TableName = (typeof TABLE_NAMES)[number];
@@ -328,6 +361,8 @@ const MEMORY_UNIQUE_RULES: Partial<Record<TableName, UniqueRule<any>[]>> = {
   communityThemes: [{ name: 'community_themes_slug_key', fields: ['slug'] }],
   themeSubmissions: [{ name: 'theme_submissions_theme_artwork_key', fields: ['themeId', 'artworkId'] }],
   profileVisits: [{ name: 'profile_visits_daily_key', fields: ['artistId', 'visitorHash', 'visitedOn'] }],
+  // 021_signin_page.sql
+  signinSlides: [{ name: 'signin_slides_artwork_key', fields: ['artworkId'] }],
 };
 
 /** camelCase in code, snake_case as the Postgres table name. */

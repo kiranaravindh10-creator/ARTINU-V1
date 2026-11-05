@@ -6,9 +6,11 @@ import { EmptyState, ErrorState } from '@/components/ui/display';
 import { Photo } from '@/components/ui/photo';
 import { useAuth } from '@/contexts/AuthContext';
 import { communityService } from '@/services/community.service';
+import { useCommunityPath } from '@/features/community/base';
 
 /** Collections: the photographs you saved - the same list as your wishlist. */
 export default function SavedPage() {
+  const to = useCommunityPath();
   const { isAuthenticated } = useAuth();
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['community', 'saved'],
@@ -33,11 +35,11 @@ export default function SavedPage() {
       ) : isError ? (
         <ErrorState error={error} onRetry={() => void refetch()} />
       ) : !data?.length ? (
-        <EmptyState icon={<Bookmark className="size-6" />} title="Nothing saved yet" description="Tap the bookmark on any photograph to keep it here." action={<Link to="/community" className="text-sm font-medium underline underline-offset-4">Open the feed</Link>} />
+        <EmptyState icon={<Bookmark className="size-6" />} title="Nothing saved yet" description="Tap the bookmark on any photograph to keep it here." action={<Link to={to()} className="text-sm font-medium underline underline-offset-4">Open the feed</Link>} />
       ) : (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {data.map((artwork) => (
-            <Link key={artwork.id} to={`/community/p/${artwork.id}`} className="group overflow-hidden rounded-xl border border-line-soft bg-surface">
+            <Link key={artwork.id} to={to(`/p/${artwork.id}`)} className="group overflow-hidden rounded-xl border border-line-soft bg-surface">
               <div className="aspect-square overflow-hidden" style={{ backgroundColor: artwork.dominantColor }}>
                 <Photo src={artwork.thumbnailUrl} variants={artwork.imageVariants} alt={artwork.title} thumbnail className="size-full transition-transform duration-500 group-hover:scale-105" />
               </div>

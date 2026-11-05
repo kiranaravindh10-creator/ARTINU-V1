@@ -8,6 +8,7 @@ import { Photo } from '@/components/ui/photo';
 import { useAuth } from '@/contexts/AuthContext';
 import { communityService } from '@/services/community.service';
 import { AppreciateMark } from '@/features/community/components/engagement';
+import { useCommunityPath } from '@/features/community/base';
 
 const ICONS = {
   appreciation: <AppreciateMark className="size-4" filled />,
@@ -18,6 +19,9 @@ const ICONS = {
 } satisfies Record<ActivityItem['kind'], React.ReactNode>;
 
 export function ActivityList({ items }: { items: ActivityItem[] }) {
+  const to = useCommunityPath();
+  // The server writes public community addresses; inside the Studio they stay in the Studio.
+  const href = (link: string) => (link.startsWith('/community') ? to(link.slice('/community'.length)) : link);
   return (
     <ol className="divide-y divide-line-soft overflow-hidden rounded-2xl border border-line-soft bg-surface">
       {items.map((item) => {
@@ -37,7 +41,7 @@ export function ActivityList({ items }: { items: ActivityItem[] }) {
         );
         return (
           <li key={item.id}>
-            {item.link ? <Link to={item.link} className="block transition-colors hover:bg-canvas-soft">{body}</Link> : body}
+            {item.link ? <Link to={href(item.link)} className="block transition-colors hover:bg-canvas-soft">{body}</Link> : body}
           </li>
         );
       })}
@@ -46,6 +50,7 @@ export function ActivityList({ items }: { items: ActivityItem[] }) {
 }
 
 export default function ActivityPage() {
+  const to = useCommunityPath();
   const { isAuthenticated } = useAuth();
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['community', 'activity'],
@@ -71,7 +76,7 @@ export default function ActivityPage() {
       ) : isError ? (
         <ErrorState error={error} onRetry={() => void refetch()} />
       ) : !data?.length ? (
-        <EmptyState icon={<Activity className="size-6" />} title="Nothing yet" description="Appreciate a photograph or follow a photographer and it shows up here." action={<Link to="/community" className="text-sm font-medium underline underline-offset-4">Open the feed</Link>} />
+        <EmptyState icon={<Activity className="size-6" />} title="Nothing yet" description="Appreciate a photograph or follow a photographer and it shows up here." action={<Link to={to()} className="text-sm font-medium underline underline-offset-4">Open the feed</Link>} />
       ) : (
         <ActivityList items={data} />
       )}

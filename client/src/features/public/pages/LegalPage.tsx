@@ -251,7 +251,7 @@ const DOCUMENTS: Record<string, LegalDocument> = {
         id: 'what',
         title: '1. What we store',
         paragraphs: [
-          '`artinu.token` - your signed session token, held in localStorage. It is what keeps you signed in between visits. Removing it signs you out.',
+          '`artinu.token` - your signed session token. With "Remember me" ticked it is held in localStorage and keeps you signed in between visits; without it, it is held in sessionStorage and ends when you close the browser. Removing it signs you out.',
           '`artinu.cart.v1` - the contents of your cart before checkout, held in localStorage so a refresh does not lose your selections. It never leaves your browser until you place the order.',
         ],
       },

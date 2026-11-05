@@ -2,6 +2,7 @@ import { LOCATION_CATEGORY_LABELS, type SpaceInstallation } from '@artinu/shared
 import { Link } from 'react-router-dom';
 import { Photo } from '@/components/ui/photo';
 import { cn } from '@/lib/utils';
+import { useCommunityPath } from '@/features/community/base';
 
 /*
   A photograph in a physical frame, rendered in CSS: a moulded profile with
@@ -73,9 +74,10 @@ export function fullAddress(location: SpaceInstallation['location']) {
 
 /** A framed photograph and its museum placard. */
 export function InstalledFrame({ item, size = 'default', showSpace = true }: { item: SpaceInstallation; size?: 'default' | 'compact'; showSpace?: boolean }) {
+  const to = useCommunityPath();
   return (
     <figure className="group flex flex-col">
-      <Link to={`/community/p/${item.artwork.id}`} className="block px-[6%] pt-[6%] transition-transform duration-500 group-hover:-translate-y-1" aria-label={`Open “${item.artwork.title}”`}>
+      <Link to={to(`/p/${item.artwork.id}`)} className="block px-[6%] pt-[6%] transition-transform duration-500 group-hover:-translate-y-1" aria-label={`Open “${item.artwork.title}”`}>
         <Frame
           src={size === 'compact' ? item.artwork.thumbnailUrl : item.artwork.imageUrl}
           variants={item.artwork.imageVariants}

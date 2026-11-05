@@ -7,6 +7,7 @@ import { EmptyState, ErrorState } from '@/components/ui/display';
 import { Photo } from '@/components/ui/photo';
 import { cn } from '@/lib/utils';
 import { communityService } from '@/services/community.service';
+import { useCommunityPath } from '@/features/community/base';
 
 export function themeDates(theme: Pick<CommunityThemeSummary, 'startsOn' | 'endsOn'>) {
   if (theme.startsOn && theme.endsOn) return `${formatDate(theme.startsOn)} – ${formatDate(theme.endsOn)}`;
@@ -30,6 +31,7 @@ export function ThemeStatus({ theme }: { theme: CommunityThemeSummary }) {
 }
 
 export default function ThemesPage() {
+  const to = useCommunityPath();
   const { data, isLoading, isError, error, refetch } = useQuery({ queryKey: ['community', 'themes'], queryFn: communityService.themes });
   return (
     <div className="space-y-6">
@@ -50,7 +52,7 @@ export default function ThemesPage() {
       ) : (
         <div className="space-y-4">
           {data.map((theme) => (
-            <Link key={theme.id} to={`/community/themes/${theme.slug}`} className="group flex overflow-hidden rounded-2xl border border-line-soft bg-surface shadow-subtle transition-shadow hover:shadow-card">
+            <Link key={theme.id} to={to(`/themes/${theme.slug}`)} className="group flex overflow-hidden rounded-2xl border border-line-soft bg-surface shadow-subtle transition-shadow hover:shadow-card">
               {theme.coverUrl && (
                 <div className="hidden w-40 shrink-0 sm:block">
                   <Photo src={theme.coverUrl} alt={theme.title} className="size-full" />

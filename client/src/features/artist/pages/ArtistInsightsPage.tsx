@@ -7,6 +7,7 @@ import { EmptyState, ErrorState, Skeleton } from '@/components/ui/display';
 import { StatGrid, StatTile } from '@/components/ui/stat';
 import { communityService } from '@/services/community.service';
 import { ActivityList } from '@/features/community/pages/ActivityPage';
+import { CommunityBaseContext } from '@/features/community/base';
 
 /** A photographer's own engagement - counted from real appreciations, follows and visits. */
 export default function ArtistInsightsPage() {
@@ -17,7 +18,7 @@ export default function ArtistInsightsPage() {
         icon={Sparkles}
         title="Insights"
         description="How people respond to your photographs in the ARTINU community. Every number is a real person or visit."
-        actions={<Link to="/community" className="text-sm font-medium text-ink underline decoration-line-strong underline-offset-4 hover:text-bronze">Open the community</Link>}
+        actions={<Link to="/studio/community" className="text-sm font-medium text-ink underline decoration-line-strong underline-offset-4 hover:text-bronze">Open the community</Link>}
       />
       {isLoading ? (
         <div className="grid gap-3 sm:grid-cols-3">{Array.from({ length: 6 }, (_, index) => <Skeleton key={index} className="h-24 rounded-2xl" />)}</div>
@@ -44,7 +45,7 @@ export default function ArtistInsightsPage() {
                 <ol className="space-y-2.5">
                   {data.topPhotographs.map((photo) => (
                     <li key={photo.id}>
-                      <Link to={`/community/p/${photo.id}`} className="flex items-center gap-3 hover:text-bronze">
+                      <Link to={`/studio/community/p/${photo.id}`} className="flex items-center gap-3 hover:text-bronze">
                         <img src={photo.thumbnailUrl} alt="" className="size-11 rounded-lg object-cover" />
                         <span className="min-w-0 flex-1 truncate text-sm font-medium text-ink">{photo.title}</span>
                         <span className="text-xs tabular-nums text-muted">{photo.appreciations} · {photo.views} views</span>
@@ -56,7 +57,11 @@ export default function ArtistInsightsPage() {
             </Block>
           </div>
           <Block label="Recent activity">
-            {data.recentActivity.length === 0 ? <EmptyState title="No activity yet" description="Appreciations, comments and new followers appear here." /> : <ActivityList items={data.recentActivity} />}
+            {data.recentActivity.length === 0 ? <EmptyState title="No activity yet" description="Appreciations, comments and new followers appear here." /> : (
+              <CommunityBaseContext.Provider value="/studio/community">
+                <ActivityList items={data.recentActivity} />
+              </CommunityBaseContext.Provider>
+            )}
           </Block>
         </>
       )}

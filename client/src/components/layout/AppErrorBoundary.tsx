@@ -52,6 +52,7 @@ export class AppErrorBoundary extends React.Component<{ children: React.ReactNod
                 // A corrupt token or cart is the most common cause of a boot loop.
                 try {
                   localStorage.removeItem('artinu.token');
+                  sessionStorage.removeItem('artinu.token');
                   localStorage.removeItem('artinu.cart.v1');
                 } catch {
                   /* storage unavailable — nothing to clear */

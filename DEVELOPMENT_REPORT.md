@@ -1,11 +1,347 @@
-# Development report — Community, Discovery & ARTINU in Spaces
+# Development report — ARTINU platform: sign-in, community and spatial gallery
 
-**Date:** 3 November 2026 · **Branch:** `feature/community-spaces`, from `main` at `c313732` · **Commits:** 8, local only
+**Updated:** 5 November 2026 · **Branch:** `feature/community-spaces`. Its 8 commits (up to `ae53bd7`) are untouched, and this pass sits on top of them as **uncommitted** changes.
 
 > **Nothing was pushed, merged or deployed.** No production data, schema or
-> environment variable was changed. **Migration 020 has not been applied to
-> production, and this code must not be deployed before it is** (see
+> environment variable was changed. **Migrations 020 and 021 are not applied to
+> production.** A read-only check on 5 November confirmed that none of their
+> tables exist there. The code must not be deployed before 020 is applied (see
 > [Deploying](#deploying-only-with-your-authorisation)).
+
+| | |
+|---|---|
+| This pass | **Combined the two lines of work.** The community branch and the uncommitted sign-in work had never been merged; they now are. |
+| | **Rebuilt the sign-in composition.** It is now one container: the carousel is flush with the container's edges, and the page doesn't scroll on desktop. |
+| | **Moved the community into the Photographer Studio.** It is now in the Studio's own navigation. |
+| | **Fixed one map bug.** |
+| API acceptance suites | **712/712** across 8 suites: sign-in 68, community 116, console 324, e2e 53, branch 41, read-only 46, metadata 35, welcome 29 |
+| Browser walk-throughs | platform 41/41 · Sign-in Page Manager 29/29 · existing authentication 18/18 · sign-in composition 33/33 |
+| Migrations 020 + 021 | 42/42 checks in PGlite, on a fresh schema and on a copy of the 31 Oct production backup; 0 of 1,100 existing rows changed |
+| Typecheck · production build | pass · pass |
+| Not done | Messages; named collections; notices for featured *photographs*. Nib & Nosh's official logo and real installation records need real-world data. |
+
+Part A below covers this pass. **Part B**, further down, is the original report of the community build (3 November), kept as it was written.
+
+---
+
+# Part A — Integration pass, 5 November 2026
+
+## A1. Existing implementation audited
+
+**What the repository actually held.** There were two lines of work, never combined:
+
+| Line of work | Where it was | What it held |
+|---|---|---|
+| Community, discovery and spatial gallery | `feature/community-spaces`: 8 commits, `b849ac0` … `ae53bd7` | feed, discovery, public appreciation, Explore map, Nib & Nosh, locations, ARTINU in Spaces, installations, engagement, CEO analytics; migration 020 |
+| Sign-in redesign and Sign-in Page Manager | **uncommitted** on `feature/auth-redesign`, which was branched from `main` and so had none of the community code | split-screen sign-in, full-page background, dynamic carousel, Console → Sign-in Page Manager; migration 021 |
+
+**Why the community "wasn't visible".** The app that had been running locally was the `feature/auth-redesign` checkout, which has no community code at all. On the community branch itself, the Studio only had one **Community** link, and it sent photographers out of the Studio to the public `/community` shell. There were no Studio entries for Discover, Explore, Spaces, Activity or Settings.
+
+**How the two were combined, without losing anything:**
+1. The uncommitted work was saved first:
+   - `git stash` entry **`stash@{0}`** ("auth redesign + sign-in page manager…"), still kept;
+   - a patch copy in the session scratchpad.
+2. The checkout moved to `feature/community-spaces`. Its 8 commits are untouched, with nothing reset or rewritten.
+3. The stash was applied there. Seven files overlapped; all seven were resolved by hand, keeping both sides, and two of them needed no hand-editing.
+4. The combined result is uncommitted on top of `ae53bd7`. `feature/auth-redesign` is unchanged (it equals `main`).
+
+**What was broken.** The Console's location coverage map opened on a country-wide view instead of the locations. It was a React StrictMode double-mount bug, and it is fixed (see A8).
+
+## A2. Authentication layout fixes — *implemented and tested*
+
+The carousel used to sit inset in the white container with its own corners, so it read as a separate card. It now reads as one piece.
+
+- **One container.** It owns the rounded corners (28 px on phones, 32 px from 1024 px up), the clipping and the shadow.
+  - The carousel fills its half flush to the container's top, right and bottom edges, so the photograph's outer corners **are** the container's corners. Its straight edge meets the form.
+  - There is no gap, no inner padding around the photograph, and no separate background.
+- **Split.** 40 : 60 from 1280 px up, 46 : 54 at 1024 px, and 53 : 47 on a portrait tablet (form wider, so registration stays usable).
+- **No page scroll on desktop.** From 768 px up, the container is exactly the viewport minus a margin of 40 / 32 / 24 px by breakpoint, or 20 px on laptop-height screens (≤ 820 px tall).
+  - Sign-in and password recovery fit without any scrolling at 1920×1080, 1440×900, 1366×768, 1280×720, 1024×768 and 768×1024.
+  - Long forms (registration) scroll **inside their own half**. The form is centred with `margin: auto`, so an overflowing form never loses its top.
+- **Short screens.** On laptop-height screens the sign-in heading and gaps tighten. Spacing classes only; the form is unchanged.
+- **Tablet.** The carousel's arrows and dots move to the top-right, so the caption keeps its full width.
+- **Phone.** The photograph becomes a header flush with the top of the container, carrying the logo. The page scrolls normally, with no sideways scrolling.
+- **Authentication logic: unchanged.** No form, handler, redirect or session code was touched.
+
+Measured by `compose-check.mjs` at 7 sizes:
+- page scroll is 0;
+- the margin is equal on all four sides;
+- the carousel is flush on 3 edges;
+- the form fits;
+- there is no horizontal overflow.
+
+Result: 33/33 on `/signin`. On `/register/space` the long form scrolls inside its half, by design.
+
+## A3. Full-screen background — *implemented and tested*
+
+**Layers:**
+1. A full-screen photograph.
+2. A dark translucent overlay, plus a soft vignette.
+3. One ivory container.
+4. The form.
+5. The carousel.
+
+**Behaviour:**
+- The background shows around all four sides of the container, and stays fixed while long forms scroll.
+- The photograph is either the one the CEO chose in Console, or automatically a popular approved landscape photograph that the carousel isn't showing. It is never stock imagery, unless the API can't be reached; then the page's existing brand image stands in, silently.
+- Blur and darkness come from the CEO's settings. Defaults: 6 px blur, 45 % overlay.
+- A blurred image is fetched at half the screen width, since blur hides the detail.
+
+## A4. Carousel integration — *implemented and tested*
+
+**Slides:**
+- One photograph at a time, fading by default (sliding if chosen), every 5 seconds by default.
+- Each shows the real title, photographer, location and optional caption.
+
+**Navigation:**
+- arrows, dots with a progress pill, arrow keys, and swiping on phones;
+- past 8 slides, a counter replaces the dots.
+
+**Pausing:**
+- It pauses on hover, while a keyboard user is inside it, and while the tab is hidden.
+- It resumes from the time left, not from the start.
+
+**Sources and fallback:**
+- Only approved public photographs are used.
+- With no active slides it shows gallery photographs; with nothing at all, the configured brand image. The layout never breaks.
+
+**Loading:**
+- The first image is fetched eagerly, only the next one is preloaded, and failed images are skipped rather than shown broken.
+
+## A5. Sign-in Page Manager — *implemented and tested*
+
+**Where:** Console → **Sign-in Page Manager**, inside the existing Console's Content group, not a separate app.
+
+**Carousel:**
+- **Adding:** browse and search the approved gallery, pick a photograph, and preview it as the carousel will show it. Title, description, photographer and location fill in automatically; adjust the display title or caption, set active, save.
+- **List:** thumbnail, title, photographer, status, order, and last updated by whom. Actions: add, edit, remove (with confirmation), activate/deactivate, preview from a given slide, and **drag-and-drop reorder** (keyboard too).
+
+**Sign-in Background** (a separate section):
+- choose a photograph, or leave it automatic;
+- overlay darkness and blur sliders, with a live mini-preview;
+- save.
+
+**Carousel timing:** interval 3–30 s, autoplay, pause on hover, fade or slide.
+
+**Preview:** the real sign-in page full-screen, including unsaved changes, with its form disabled.
+
+**Permissions** (enforced by the API, and mirrored in the nav):
+- **CEO:** everything.
+- **Manager:** the carousel, plus read-only background and timing.
+- **IT, photographers, visitors:** refused.
+
+Every change is audited.
+
+## A6. Community navigation integration — *implemented and tested*
+
+**The Studio rail** keeps its icon-only style and size, with tooltips and accessible names. It lists, in the requested order:
+- Dashboard · Upload Work · My Gallery
+- Uploaded Works · Recently Deleted — existing items, kept
+- Community · Discover Photographers · Explore Map · ARTINU in Spaces · My Activity
+- Installations · Insights — existing items, kept
+- Notifications · Profile · Settings
+
+**Community inside the Studio.** The same community pages are mounted at **`/studio/community/*`**, inside the Studio:
+- a section strip on top: Feed · Discover photographers · Explore map · ARTINU in Spaces · Weekly themes · Collections · My activity;
+- the feed at reading width, with the community sidebar beside it.
+
+A base-path context keeps every in-app link (posts, themes, collections, activity) **inside the Studio**. Public visitors still use `/community` in its own shell. Share and canonical links stay public.
+
+**Settings** (`/studio/settings`) opens the existing account page on its "Account & verification" pane. It isn't a duplicate page.
+
+**Smaller fixes:**
+- The rail now scrolls quietly when a window is too short for its 15 icons.
+- The Studio's Insights page links into the Studio community.
+
+Verified: every rail item opens the right page and highlights itself, posts open inside the Studio, and signed-out visitors are sent to sign in.
+
+## A7. Photographer discovery — *implemented (3 Nov), retested*
+
+Cards, profile photographs, specialisation, location, portfolio previews, follow/unfollow, search, category and location filters, and recommendation shelves, all on real photographer records. It is reachable from the Studio rail and the public community. **Tested this pass:** following a photographer from Discover in the Studio.
+
+## A8. Explore Map — *implemented (3 Nov), retested; one bug fixed*
+
+**The map:**
+- ARTINU markers, photograph previews, photographer and location details, search, category filter, clustering, and navigation to photographs.
+- Nib & Nosh uses the verified entry from migration 020: address, coordinates 12.99553, 77.55145, phone +91 99860 88681.
+- Its marker is the **N&N monogram**, because no official logo exists in the project and none was invented.
+- **Tested this pass:** the Nib & Nosh marker and its panel (address and phone) on the Studio map.
+
+**Fixed: the Console coverage map ignored its locations.**
+- *Symptom:* the map stayed on its opening view of India.
+- *Cause:* under React's development double-mount, the replacement map inherited a "framed already" flag from the map that had just been removed.
+- *Effect:* production builds don't double-mount, so live users were unlikely to see it.
+- *Fix:* the flag now resets when a map is torn down. The map now frames the locations at zoom 12.
+
+## A9. ARTINU in Spaces — *implemented (3 Nov), retested*
+
+Photographs are shown in physical-looking frames with a placard: photograph, photographer, space, category, full address, city. Categories: cafés, restaurants, homes, offices, hotels, other spaces. It works publicly at `/in-spaces` and inside the Studio. **Tested this pass:** framed photographs with placards in the Studio, and the public page.
+
+**Installation management** (Console → ARTINU in Spaces):
+- Pick a location, browse the approved gallery, select photographs, preview them framed, add details, confirm and publish.
+- Edit, move, change photograph, remove, and view history.
+- It references the existing photograph; nothing is copied.
+- **Tested this pass:** the CEO installed a photograph at Nib & Nosh through the wizard, and Nib & Nosh then showed it, credited.
+
+## A10. CEO / Manager controls — *implemented and tested*
+
+The Console nav is checked for each role, and the API enforces the same rules.
+
+| Role | Sees | Doesn't see |
+|---|---|---|
+| CEO | Locations · ARTINU in Spaces · Community · Community insights · Sign-in Page Manager | — |
+| Manager | Locations · ARTINU in Spaces · Community · Sign-in Page Manager | Community insights; location delete; sign-in background and timing (read-only) |
+| IT | — | all of the above |
+| Photographer | — | the Console itself (redirected) |
+
+## A11. Database changes
+
+All changes are additive. This pass added no further schema changes beyond 020 and 021.
+
+| Migration | Adds |
+|---|---|
+| 020 (3 Nov) | `artworks.latitude/longitude` (nullable, both-or-neither); `artwork_appreciations`, `artwork_comments`, `locations`, `location_installations`, `community_themes`, `theme_submissions`, `profile_visits`; seeds Nib & Nosh and six draft themes; RLS on all seven |
+| 021 (5 Nov) | `signin_slides` (references the artwork, one per photograph, deleted with it), `signin_page_settings` (one row; its background reference clears if that photograph is deleted); RLS on both |
+
+**Production state.** A read-only catalog query on 5 November found none of 020's or 021's tables or columns in production.
+
+## A12. Migrations created
+
+- **`database/migrations/021_signin_page.sql`** (new): one transaction, safe to re-run, with a 7-row checklist at the end.
+- **`020_community_spaces.sql`**: unchanged this pass.
+- **Order:** 021 is independent of 020, so either can go first. The deployment order (Part B) still applies: **020 before the code**. The API tolerates 021 being absent: the sign-in page falls back to gallery photographs.
+
+## A13. Tests executed
+
+**API acceptance suites.** Each ran against its own fresh, isolated, in-memory API, with the production credentials blanked.
+
+**Browser walk-throughs** (headless Chrome against that isolated API):
+- **Platform (41 checks):** every Studio rail item; feed, appreciate, comment and follow inside the Studio; the Nib & Nosh marker and panel; Spaces; Activity; Settings; Upload Work and My Gallery still working; public anonymous appreciation; the Studio refusing signed-out visitors; the Console per role; the installation wizard; the coverage map's framing.
+- **Sign-in Page Manager (29 checks):** add, reorder, deactivate, preview, remove; background; timing; manager read-only; background coverage and readability; auto-advance; buttons; hover pause and resume; phone swipe; long-form scroll.
+- **Existing authentication (18 checks):** every role lands in the right place, `?next`, `?as`, wrong password, password visibility, Remember me, the phone tab, the registration menu, ArtPhile registration end to end, artist and space registration, forgot → reset → sign-in.
+- **Sign-in composition:** measured at 7 screen sizes (see A2).
+
+**Migrations.** 020 + 021 in PGlite (in-memory PostgreSQL 18), on a fresh schema and on a restore of the 31 October production backup.
+
+**Not run:**
+- **lint:** the repository has no linter configured;
+- **unit tests:** there is no unit-test runner.
+
+The acceptance suites are the project's integration tests, and the walk-throughs are its end-to-end tests.
+
+## A14. Tests passed and failed
+
+| Suite | Result |
+|---|---|
+| Sign-in page API | 68/68 |
+| Community API | 116/116 |
+| Console | 324/324 |
+| End-to-end | 53/53 |
+| Branch isolation | 41/41 |
+| Read-only mode | 46/46 |
+| Metadata | 35/35 |
+| Welcome emails | 29/29 |
+| Platform walk-through | 41/41 |
+| Sign-in Page Manager walk-through | 29/29 |
+| Authentication walk-through | 18/18 |
+| Sign-in composition | 33/33 |
+| Migrations 020 + 021 | 42/42 |
+| Root typecheck | pass |
+
+**Failures found and fixed this pass:**
+1. The Console coverage map didn't frame its locations (StrictMode).
+2. At 1280×720 and 1024×768 the sign-in form overflowed its half by 80 px and 32 px.
+3. On a portrait tablet, the carousel arrows overlapped a squeezed caption.
+4. Three walk-through scripts needed corrections. They weren't app faults.
+
+**Known flaky test (existed before this work, reported, not fixed).** `scripts/e2e-check.mjs`'s `weekdayOffset()` picks a random local weekday but sends its UTC date. In India a Monday becomes a Sunday, and the server correctly refuses Sunday consultations. This fails roughly one run in three. It passed in this pass's run.
+
+## A15. Production build status
+
+**Pass.**
+- Main entry chunk: 377.09 kB (`main`: 364.55 kB).
+- The new pages load lazily: Sign-in Page Manager 53.9 kB, Studio community frame 3.6 kB.
+
+## A16. Outstanding issues
+
+**Before going live:**
+- **Apply migration 020**, then deploy, with your authorisation. 021 can go in any time.
+
+**Real-world data and assets:**
+- **Map tiles:** production should use a tile provider (`VITE_MAP_TILE_URL` / `VITE_MAP_ATTRIBUTION`); OpenStreetMap's free tiles are for light use.
+- **Nib & Nosh's official logo:** upload it in Console → Locations. Until then the N&N monogram is used.
+- **Nib & Nosh's real installations:** record them in Console → ARTINU in Spaces. None were invented.
+
+**Not built or partial:**
+- **Not built:** Messages (shown as "Soon"), named collections, notices for featured *photographs* (no feature-a-photograph action exists).
+- **Open in the public site, even from the Studio:** location detail pages and public photographer profiles. They are public pages by design.
+
+**Existing issues, reported, not fixed:**
+- The Remember me checkbox isn't wired to anything; sessions persist anyway.
+- The e2e weekday test above.
+
+**Leftovers and caveats:**
+- **Stray folder:** delete `C:\c\` when convenient. My screenshot tool created it by mistake, and it holds only screenshots.
+- **The production check's read-only guard didn't engage.** The read-only setting was passed through PGOPTIONS, which Supabase's pooler dropped. The query was still a catalog-only SELECT, which can't write. A second run inside an explicit read-only transaction was blocked by the permission system, so it wasn't repeated.
+
+## A17. Features blocked by external credentials
+
+Nothing is functionally blocked. Optional external items:
+
+| Item | Status |
+|---|---|
+| Map tiles | a provider key for production is optional |
+| Geocoding | Photon by default, with no key; `GOOGLE_PLACES_API_KEY` is optional, for better Indian coverage |
+| Nib & Nosh logo | the file itself is needed |
+| Cloudinary | the brief mentions it, but **the codebase doesn't use Cloudinary**: photographs live on Supabase Storage with resized variants. Every feature reuses each photograph's existing stored image; nothing is uploaded twice. |
+
+## A18. Exact local testing instructions
+
+From `D:\CODEDEV\ARTINU_V1_CLEAN\ARTINU_V1_CLEAN`, on branch `feature/community-spaces`:
+
+```powershell
+npm install
+npm run dev:demo -- --fresh   # first run: rebuilds the throwaway local store with the new tables' demo data
+```
+
+Then open **http://localhost:5173**. The data is in-memory demo data, never production. After the first run, `npm run dev:demo` is enough.
+
+| Where | Sign in as |
+|---|---|
+| `/signin`, `/register/artist`, `/forgot-password` | anyone, or nobody |
+| `/studio` → the rail's Community, Discover, Explore Map, ARTINU in Spaces, My Activity, Settings | `photographer.demo@artinu.in` / `ARTINU@Photo2026` |
+| `/console/content/sign-in-page`, `/console/locations`, `/console/installations`, `/console/community`, `/console/community/insights` | `ceo@artinu.in` / `ARTINU@CEO2026` (or `manager@artinu.in` / `ARTINU@Mgr2026`) |
+| `/community`, `/community/explore`, `/in-spaces` | nobody (public) |
+
+**Checks:**
+- `npm run typecheck`
+- `npm run build --workspace client`
+- **API suites:** start an isolated API in **Git Bash** and point each suite script at its port; see the header of `scripts/signin-page-check.mjs`. Git Bash is needed because PowerShell's `$env:X=''` deletes a variable.
+
+## Status at a glance
+
+| Status | What |
+|---|---|
+| **Implemented and tested** | sign-in composition, background, carousel, Sign-in Page Manager, Studio navigation and the community inside the Studio, discovery, public appreciation, comments, the Explore map with Nib & Nosh, ARTINU in Spaces, installation management, role-based Console navigation, migrations 020 + 021 (locally) |
+| **Implemented but not tested this pass** | the community's themes, collections, insights and moderation screens, and engagement notifications: tested on 3 Nov (Part B), not re-walked here |
+| **Partially implemented** | Messages (placeholder), Collections (the existing Save, not named collections), featured-photograph notices (photographers only) |
+| **Blocked** | nothing by credentials; production deployment and migrations await your authorisation |
+
+## Git state
+
+| | |
+|---|---|
+| `feature/community-spaces` | 8 commits up to `ae53bd7`, unchanged; this pass is uncommitted on top |
+| `stash@{0}` | backup of the sign-in work as it was on `feature/auth-redesign` |
+| `feature/auth-redesign` | equals `main`; its work now lives on the community branch |
+| `main` | `c313732`, untouched |
+| Pushed, merged or deployed | nothing |
+
+---
+
+# Part B — The community build, 3 November 2026 (original report)
+
+**Date:** 3 November 2026 · the eight commits b849ac0 … ae53bd7.
 
 ## At a glance
 

@@ -184,6 +184,9 @@ export function MapView({
       map.remove();
       mapRef.current = null;
       layerRef.current = null;
+      // The next map starts unframed too. Without this, React's development
+      // double-mount left the replacement map on the opening view of India.
+      fitted.current = false;
     };
   }, [draw]);
 

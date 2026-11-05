@@ -186,3 +186,27 @@ The repository has no linter or unit-test runner, and none was added.
 - Nib & Nosh's official logo is not in the project, so its marker is a
   monogram until one is uploaded in Console → Locations. It shows no
   installations until staff record the real ones.
+
+## Phase 9 — Integration pass (2026-11-05, uncommitted on top of ae53bd7)
+
+- **Two lines of work, combined.** The sign-in redesign and Sign-in Page
+  Manager had been built uncommitted on `feature/auth-redesign` (from `main`),
+  so the app being run had no community at all. They were stashed
+  (`stash@{0}`, kept), applied here, and seven overlapping files were
+  resolved by hand keeping both sides. The eight commits are untouched.
+- **Sign-in as one composition.** One container owns the corners, the
+  clipping and the shadow; the carousel runs flush to its top, right and
+  bottom; from a tablet up the container is the viewport less a margin, so
+  the page never scrolls (long forms scroll in their own half). Measured at
+  seven sizes: 33/33.
+- **The community inside the Studio.** The same pages are mounted at
+  `/studio/community/*`; a base-path context keeps their links in the
+  Studio; the rail gains Community, Discover Photographers, Explore Map,
+  ARTINU in Spaces, My Activity and Settings (the account page on its
+  settings pane) and scrolls when a window is too short.
+- **Fixed:** the Console coverage map stayed on its opening view of India
+  under React's development double-mount (a flag survived the removed map).
+- **Verified:** 8 API suites 712/712 · platform walk-through 41/41 · Sign-in
+  Page Manager 29/29 · authentication 18/18 · migrations 020 + 021 42/42
+  (fresh schema and production copy, 0 of 1,100 rows changed) · typecheck and
+  build pass. A read-only catalog query found neither migration in production.

@@ -254,7 +254,7 @@ function ImageField({
 
 // ── Small shared pieces ──────────────────────────────────────────────────────
 
-function SortableRows<T extends { id: string }>({
+export function SortableRows<T extends { id: string }>({
   items,
   onReorder,
   children,
@@ -344,7 +344,7 @@ function SortableRow<T extends { id: string }>({
   );
 }
 
-function Empty({
+export function Empty({
   icon: Icon,
   title,
   description,
@@ -366,7 +366,7 @@ function Empty({
 }
 
 /** Show/hide, with the word next to it so nobody has to guess what the switch does. */
-function VisibilityToggle({
+export function VisibilityToggle({
   checked,
   onChange,
   disabled,
@@ -584,7 +584,7 @@ function CarouselTab() {
 // ── How the slideshow plays ──────────────────────────────────────────────────
 
 /** A labelled on/off row, which is most of the panel below. */
-function SettingSwitch({
+export function SettingSwitch({
   id,
   label,
   description,

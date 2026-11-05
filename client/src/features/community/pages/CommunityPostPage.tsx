@@ -5,9 +5,11 @@ import { EntityMeta } from '@/components/seo';
 import { ErrorState } from '@/components/ui/display';
 import { communityService } from '@/services/community.service';
 import { PostCard, PostCardSkeleton } from '@/features/community/components/cards';
+import { useCommunityPath } from '@/features/community/base';
 
 /** One photograph with its conversation open. Opening it counts a view. */
 export default function CommunityPostPage() {
+  const to = useCommunityPath();
   const { artworkId = '' } = useParams();
   const navigate = useNavigate();
   const { data, isLoading, isError, error, refetch } = useQuery({
@@ -18,7 +20,7 @@ export default function CommunityPostPage() {
 
   return (
     <div className="space-y-4">
-      <button onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/community'))} className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink">
+      <button onClick={() => (window.history.length > 1 ? navigate(-1) : navigate(to()))} className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink">
         <ArrowLeft className="size-4" /> Back
       </button>
       {isLoading ? (

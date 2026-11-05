@@ -28,6 +28,8 @@ export interface SupportState {
   expiresAt: string;
   /** Where the administrator goes back to. */
   returnPath: string;
+  /** Whether the administrator's own session was remembered (localStorage). */
+  returnRemembered?: boolean;
 }
 
 function read(): SupportState | null {
@@ -41,7 +43,7 @@ function read(): SupportState | null {
 
 function currentToken(): string | null {
   try {
-    return localStorage.getItem(TOKEN_KEY);
+    return localStorage.getItem(TOKEN_KEY) ?? sessionStorage.getItem(TOKEN_KEY);
   } catch {
     return null;
   }
@@ -66,6 +68,7 @@ export function beginSupportSession(grant: SupportSessionGrant, returnPath: stri
 
   const state: SupportState = {
     returnToken,
+    returnRemembered: localStorage.getItem(TOKEN_KEY) === returnToken,
     supportToken: grant.token,
     sessionId: grant.session.id,
     targetId: grant.target.id,
@@ -102,7 +105,14 @@ export async function endSupportSession(reason: 'exited' | 'expired' = 'exited')
     }).catch(() => undefined);
   }
 
-  localStorage.setItem(TOKEN_KEY, state.returnToken);
+  // Put the administrator's session back where it was: a sign-in without
+  // "Remember me" stays one that ends with the browser.
+  if (state.returnRemembered === false) {
+    sessionStorage.setItem(TOKEN_KEY, state.returnToken);
+    localStorage.removeItem(TOKEN_KEY);
+  } else {
+    localStorage.setItem(TOKEN_KEY, state.returnToken);
+  }
   localStorage.removeItem(KEY);
   const separator = state.returnPath.includes('?') ? '&' : '?';
   window.location.assign(`${state.returnPath}${separator}support=${reason}`);

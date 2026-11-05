@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils';
 import { communityService } from '@/services/community.service';
 import { PostCard } from '@/features/community/components/cards';
 import { ThemeStatus, themeDates } from '@/features/community/pages/ThemesPage';
+import { useCommunityPath } from '@/features/community/base';
 
 const MAX_ENTRIES = 3;
 
@@ -84,6 +85,7 @@ function EnterPanel({ themeId, entered }: { themeId: string; entered: string[] }
 }
 
 export default function ThemeDetailPage() {
+  const to = useCommunityPath();
   const { slug = '' } = useParams();
   const { user } = useAuth();
   const { data, isLoading, isError, error, refetch } = useQuery({
@@ -98,7 +100,7 @@ export default function ThemeDetailPage() {
   return (
     <div className="space-y-6">
       <EntityMeta title={`${data.title} - weekly theme | ARTINU`} description={data.description ?? `ARTINU photography theme: ${data.title}.`} path={`/community/themes/${data.slug}`} image={data.coverUrl} />
-      <Link to="/community/themes" className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink">
+      <Link to={to('/themes')} className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink">
         <ArrowLeft className="size-4" /> All themes
       </Link>
       <header className="overflow-hidden rounded-2xl border border-line-soft bg-surface">

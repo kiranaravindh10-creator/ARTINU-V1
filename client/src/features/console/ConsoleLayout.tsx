@@ -12,6 +12,7 @@ import {
   Landmark,
   LayoutDashboard,
   LayoutTemplate,
+  LogIn,
   Megaphone,
   Printer,
   ReceiptIndianRupee,
@@ -163,6 +164,15 @@ const GROUPS: { title?: string; items: ConsoleItem[] }[] = [
         icon: LayoutTemplate,
         modules: ['content'],
         match: ['/console/content/manager'],
+      },
+      // The CEO and managers; IT holds `content` but not the sign-in page.
+      {
+        to: '/console/content/sign-in-page',
+        label: 'Sign-in Page Manager',
+        icon: LogIn,
+        modules: ['content'],
+        permission: 'signin.slides',
+        match: ['/console/content/sign-in-page'],
       },
       {
         to: '/console/content',

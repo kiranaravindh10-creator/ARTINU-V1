@@ -6,6 +6,9 @@
 @import '@fontsource/playfair-display/400-italic.css';
 @import '@fontsource-variable/inter';
 
+/* A laptop-height screen: the sign-in page tightens to stay in one view (AuthLayout.tsx). */
+@custom-variant short (@media (max-height: 820px));
+
 /* ───────────────────────────────────────────────────────────────────────────
    Curate design tokens
 
@@ -476,6 +479,71 @@
     position: fixed;
     inset: 0;
     z-index: 9999;
+  }
+
+  /*
+    The form panel of the auth pages (AuthSplit in AuthLayout.tsx). Rather than
+    restyle the shared Input and Button, it re-scopes two tokens they read:
+    fields sit on warm ivory with softer corners, and the black primary button
+    warms towards terracotta on hover - here only. Dialogs and menus render in
+    portals outside the panel and keep the standard look.
+  */
+  /* The background's margin around the sign-in container, at every size. */
+  .auth-shell {
+    --auth-gap: 0.75rem;
+  }
+
+  @media (min-width: 48rem) {
+    .auth-shell {
+      --auth-gap: 1.5rem;
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .auth-shell {
+      --auth-gap: 2rem;
+    }
+  }
+
+  @media (min-width: 80rem) {
+    .auth-shell {
+      --auth-gap: 2.5rem;
+    }
+  }
+
+  @media (min-width: 48rem) and (max-height: 820px) {
+    .auth-shell {
+      --auth-gap: 1.25rem;
+    }
+  }
+
+  .auth-form {
+    --color-surface: var(--color-canvas);
+    --radius-md: 0.875rem;
+    --radius-sm: 0.625rem;
+  }
+
+  @media (hover: hover) {
+    .auth-form .bg-ink:hover:not(:disabled) {
+      background-color: color-mix(in oklab, var(--color-ink) 80%, var(--color-bronze));
+      box-shadow: 0 12px 26px -14px var(--color-bronze);
+    }
+  }
+
+  /* The sign-in carousel's progress pill: fills over one interval, paused with the carousel. */
+  .auth-carousel-progress {
+    animation-name: auth-carousel-progress;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+  }
+}
+
+@keyframes auth-carousel-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
   }
 }
 

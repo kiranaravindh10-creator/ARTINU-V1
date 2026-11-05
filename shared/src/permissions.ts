@@ -86,6 +86,12 @@ export const PERMISSIONS = [
   'community.moderate',
   /** The community engagement dashboard: growth, activity, coverage. */
   'community.insights',
+
+  // ── Sign-in page (migration 021) ─────────────────────────────────────────
+  /** Add, edit, remove, show/hide and reorder the sign-in carousel's photographs. */
+  'signin.slides',
+  /** The sign-in background photograph, its overlay and blur, and the carousel timing. */
+  'signin.settings',
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -141,6 +147,8 @@ export const ROLE_PERMISSIONS: Record<string, readonly Permission[]> = {
     'installations.manage',
     'community.manage',
     'community.moderate',
+    // The sign-in carousel, but not its background or timing - those stay with the CEO.
+    'signin.slides',
   ],
   operations: ['expenses.create', 'payments.record_offline', 'orders.create', 'clients.manage'],
 };

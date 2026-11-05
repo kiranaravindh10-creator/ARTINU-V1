@@ -284,12 +284,16 @@ console.log('\n── CONSULTATION BOOKING ────────────�
 
 // A fresh weekday each run, so a re-run does not collide with its own
 // bookings from last time (the slot really is taken — that is the feature).
+// Calendar dates in UTC throughout. This used local midnight and getDay() but
+// printed the UTC date: east of Greenwich (IST) local midnight is still the
+// previous day in UTC, so a "Monday" went out as a Sunday and the booking was
+// refused - a failure that depended on the machine's timezone.
 function weekdayOffset(n) {
-  const d = new Date('2026-10-13T00:00:00');
+  const d = new Date(Date.UTC(2026, 9, 13));
   let added = 0;
   while (added < n) {
-    d.setDate(d.getDate() + 1);
-    if (d.getDay() !== 0) added++;
+    d.setUTCDate(d.getUTCDate() + 1);
+    if (d.getUTCDay() !== 0) added++;
   }
   return d.toISOString().slice(0, 10);
 }

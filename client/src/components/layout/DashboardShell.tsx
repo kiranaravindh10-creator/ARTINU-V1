@@ -235,7 +235,8 @@ export function DashboardShell({
           </span>
         </Link>
 
-        <nav className="mt-10 flex flex-1 flex-col items-center gap-1.5" aria-label="Dashboard">
+        {/* Scrolls, quietly, when the column is shorter than its icons - the Studio has fifteen. */}
+        <nav className="no-scrollbar mt-10 flex min-h-0 flex-1 flex-col items-center gap-1.5 overflow-y-auto py-0.5" aria-label="Dashboard">
           {items.map((item) => (
             <RailLink key={item.to} item={item} active={item === active} />
           ))}

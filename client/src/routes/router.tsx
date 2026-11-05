@@ -149,6 +149,24 @@ const spaceRoutes: RouteObject = {
   ],
 };
 
+/*
+  The photographer community's pages. Mounted twice: on the public site at
+  /community, in its own three-column shell, and inside a photographer's Studio
+  at /studio/community, so the feed, discovery, the map and ARTINU in Spaces sit
+  in the Studio's own navigation instead of sending photographers out of it.
+*/
+const communityPages: RouteObject[] = [
+  { index: true, element: lazyPage(() => import('@/features/community/pages/CommunityFeedPage')) },
+  { path: 'discover', element: lazyPage(() => import('@/features/community/pages/DiscoverPage')) },
+  { path: 'explore', element: lazyPage(() => import('@/features/community/pages/ExploreMapPage')) },
+  { path: 'spaces', element: lazyPage(() => import('@/features/community/pages/CommunitySpacesPage')) },
+  { path: 'themes', element: lazyPage(() => import('@/features/community/pages/ThemesPage')) },
+  { path: 'themes/:slug', element: lazyPage(() => import('@/features/community/pages/ThemeDetailPage')) },
+  { path: 'saved', element: lazyPage(() => import('@/features/community/pages/SavedPage')) },
+  { path: 'activity', element: lazyPage(() => import('@/features/community/pages/ActivityPage')) },
+  { path: 'p/:artworkId', element: lazyPage(() => import('@/features/community/pages/CommunityPostPage')) },
+];
+
 // ── Artist Experience (SDD Module 3) ─────────────────────────────────────────
 const artistRoutes: RouteObject = {
   path: 'studio',
@@ -185,6 +203,20 @@ const artistRoutes: RouteObject = {
           element: lazyPage(() => import('@/features/shared/pages/NotificationsPage')),
         },
         { path: 'profile', element: lazyPage(() => import('@/features/shared/pages/ProfilePage')) },
+        // The same account page, opened on its settings rather than the profile.
+        {
+          path: 'settings',
+          element: lazyPage(() =>
+            import('@/features/shared/pages/ProfilePage').then((module) => ({
+              default: () => <module.default initialPane="account" />,
+            })),
+          ),
+        },
+        {
+          path: 'community',
+          element: lazyPage(() => import('@/features/community/StudioCommunityLayout')),
+          children: [...communityPages, { path: '*', element: <Navigate to="/studio/community" replace /> }],
+        },
       ],
     },
   ],
@@ -414,6 +446,10 @@ const consoleRoutes: RouteObject = {
               element: lazyPage(() => import('@/features/console/pages/ConsoleContentManagerPage')),
             },
             {
+              path: 'sign-in-page',
+              element: lazyPage(() => import('@/features/console/pages/ConsoleSigninPage')),
+            },
+            {
               // Under `content` because that is the only module manager, IT and
               // CEO all have — the three roles the announcement feature is for.
               path: 'announcements',
@@ -527,18 +563,7 @@ const communityRoutes: RouteObject = {
   path: 'community',
   errorElement: <RouteError />,
   element: lazyPage(() => import('@/features/community/CommunityLayout')),
-  children: [
-    { index: true, element: lazyPage(() => import('@/features/community/pages/CommunityFeedPage')) },
-    { path: 'discover', element: lazyPage(() => import('@/features/community/pages/DiscoverPage')) },
-    { path: 'explore', element: lazyPage(() => import('@/features/community/pages/ExploreMapPage')) },
-    { path: 'spaces', element: lazyPage(() => import('@/features/community/pages/CommunitySpacesPage')) },
-    { path: 'themes', element: lazyPage(() => import('@/features/community/pages/ThemesPage')) },
-    { path: 'themes/:slug', element: lazyPage(() => import('@/features/community/pages/ThemeDetailPage')) },
-    { path: 'saved', element: lazyPage(() => import('@/features/community/pages/SavedPage')) },
-    { path: 'activity', element: lazyPage(() => import('@/features/community/pages/ActivityPage')) },
-    { path: 'p/:artworkId', element: lazyPage(() => import('@/features/community/pages/CommunityPostPage')) },
-    { path: '*', element: <Navigate to="/community" replace /> },
-  ],
+  children: [...communityPages, { path: '*', element: <Navigate to="/community" replace /> }],
 };
 
 export const router = createBrowserRouter([

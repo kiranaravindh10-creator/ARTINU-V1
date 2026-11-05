@@ -19,13 +19,15 @@ import { communityService } from '@/services/community.service';
 import { AppreciateButton } from '@/features/community/components/engagement';
 import { MapView, type MapFocus } from '@/features/community/components/MapView';
 import { monogram } from '@/features/community/monogram';
+import { useCommunityPath } from '@/features/community/base';
 
 type Selection = { kind: 'photo'; photo: MapPhoto } | { kind: 'location'; location: PublicLocation };
 
 function PhotoPreview({ photo }: { photo: MapPhoto }) {
+  const to = useCommunityPath();
   return (
     <div className="space-y-3">
-      <Link to={`/community/p/${photo.id}`} className="block overflow-hidden rounded-xl bg-sand">
+      <Link to={to(`/p/${photo.id}`)} className="block overflow-hidden rounded-xl bg-sand">
         <Photo src={photo.imageUrl} variants={photo.imageVariants} alt={photo.title} className="aspect-[4/3] w-full" />
       </Link>
       <div>
@@ -44,7 +46,7 @@ function PhotoPreview({ photo }: { photo: MapPhoto }) {
       </div>
       <div className="flex items-center gap-2">
         <AppreciateButton artworkId={photo.id} appreciated={photo.appreciated} count={photo.appreciations} />
-        <Link to={`/community/p/${photo.id}`} className="ml-auto inline-flex items-center gap-1 text-sm font-medium text-ink hover:text-bronze">
+        <Link to={to(`/p/${photo.id}`)} className="ml-auto inline-flex items-center gap-1 text-sm font-medium text-ink hover:text-bronze">
           Open <ArrowRight className="size-4" />
         </Link>
       </div>
@@ -54,6 +56,7 @@ function PhotoPreview({ photo }: { photo: MapPhoto }) {
 
 /** What a space shows when it is clicked: branding, address, cover, the installation and who made it. */
 export function LocationPanel({ location }: { location: PublicLocation }) {
+  const to = useCommunityPath();
   const { data, isLoading } = useQuery({ queryKey: ['community', 'location', location.slug], queryFn: () => communityService.location(location.slug) });
   const detail = data ?? { ...location, installations: [], photographers: [] };
   const address = [detail.addressLine1, detail.addressLine2, detail.city, [detail.state, detail.pin].filter(Boolean).join(' '), detail.country].filter(Boolean).join(', ');
@@ -120,7 +123,7 @@ export function LocationPanel({ location }: { location: PublicLocation }) {
           <>
             <div className="grid grid-cols-3 gap-2">
               {detail.installations.slice(0, 6).map((item) => (
-                <Link key={item.id} to={`/community/p/${item.artwork.id}`} className="block bg-ink p-[3px] shadow-frame" title={`${item.artwork.title} - ${item.artist.name}`}>
+                <Link key={item.id} to={to(`/p/${item.artwork.id}`)} className="block bg-ink p-[3px] shadow-frame" title={`${item.artwork.title} - ${item.artist.name}`}>
                   <span className="block bg-[#f7f4ee] p-[6%]">
                     <Photo src={item.artwork.thumbnailUrl} variants={item.artwork.imageVariants} alt={item.artwork.title} thumbnail className="aspect-square w-full" />
                   </span>

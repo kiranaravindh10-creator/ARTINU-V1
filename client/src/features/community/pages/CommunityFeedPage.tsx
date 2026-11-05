@@ -9,11 +9,13 @@ import { cn } from '@/lib/utils';
 import { communityService } from '@/services/community.service';
 import { PostCard, PostCardSkeleton } from '@/features/community/components/cards';
 import { AppreciateMark } from '@/features/community/components/engagement';
+import { useCommunityPath } from '@/features/community/base';
 
 type Position = { lat: number; lng: number };
 
 /** The feed: five ways in, one photograph at a time, loaded as you scroll. */
 export default function CommunityFeedPage() {
+  const to = useCommunityPath();
   const [params, setParams] = useSearchParams();
   const tab = (FEED_TABS as readonly string[]).includes(params.get('tab') ?? '') ? (params.get('tab') as FeedTab) : 'for_you';
   const category = (GALLERY_CATEGORIES as readonly string[]).includes(params.get('category') ?? '') ? (params.get('category') as GalleryCategory) : undefined;
@@ -132,7 +134,7 @@ export default function CommunityFeedPage() {
           action={
             <div className="flex flex-wrap justify-center gap-2">
               <Link to="/signin?next=/community?tab=following" className="inline-flex h-10 items-center rounded-full bg-ink px-5 text-sm font-medium text-canvas">Sign in</Link>
-              <Link to="/community/discover" className="inline-flex h-10 items-center rounded-full border border-line-strong px-5 text-sm font-medium text-ink">Discover photographers</Link>
+              <Link to={to('/discover')} className="inline-flex h-10 items-center rounded-full border border-line-strong px-5 text-sm font-medium text-ink">Discover photographers</Link>
             </div>
           }
         />
@@ -153,7 +155,7 @@ export default function CommunityFeedPage() {
           description={
             tab === 'nearby' ? 'No pinned photographs within 100 km yet.' : tab === 'featured' ? 'Featured photographs appear here as ARTINU selects them.' : 'Try another category.'
           }
-          action={<Link to="/community/discover" className="text-sm font-medium text-ink underline underline-offset-4">Discover photographers</Link>}
+          action={<Link to={to('/discover')} className="text-sm font-medium text-ink underline underline-offset-4">Discover photographers</Link>}
         />
       ) : (
         <div className="space-y-6">

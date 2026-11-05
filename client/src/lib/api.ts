@@ -4,17 +4,33 @@ import { activeSupportSession, endSupportSession } from '@/lib/support-session';
 
 const TOKEN_KEY = 'artinu.token';
 
+/**
+ * Where the session token lives.
+ *
+ * "Remember me" keeps it in localStorage, so it outlives the browser. Without
+ * it the token goes to sessionStorage and ends when the browser closes. Reads
+ * check both; clearing clears both, so signing out always signs out.
+ */
 export const tokenStore = {
   get(): string | null {
     try {
-      return localStorage.getItem(TOKEN_KEY);
+      return localStorage.getItem(TOKEN_KEY) ?? sessionStorage.getItem(TOKEN_KEY);
     } catch {
       return null;
     }
   },
-  set(token: string) {
+  /**
+   * `remember` left out keeps the token where the current one lives, so a
+   * re-issued session (password change, email verification) does not quietly
+   * turn a session-only sign-in into a remembered one. A new sign-in with no
+   * existing token is remembered, as it always was.
+   */
+  set(token: string, remember?: boolean) {
     try {
-      localStorage.setItem(TOKEN_KEY, token);
+      const keep =
+        remember ?? !(sessionStorage.getItem(TOKEN_KEY) && !localStorage.getItem(TOKEN_KEY));
+      (keep ? localStorage : sessionStorage).setItem(TOKEN_KEY, token);
+      (keep ? sessionStorage : localStorage).removeItem(TOKEN_KEY);
     } catch {
       /* storage unavailable — the session simply won't persist */
     }
@@ -22,6 +38,7 @@ export const tokenStore = {
   clear() {
     try {
       localStorage.removeItem(TOKEN_KEY);
+      sessionStorage.removeItem(TOKEN_KEY);
     } catch {
       /* no-op */
     }

@@ -22,6 +22,7 @@ import { Avatar } from '@/components/ui/display';
 import { Photo } from '@/components/ui/photo';
 import { useAuth } from '@/contexts/AuthContext';
 import { cn } from '@/lib/utils';
+import { useCommunityPath } from '@/features/community/base';
 import { communityService } from '@/services/community.service';
 import { PhotographerRow } from '@/features/community/components/cards';
 
@@ -157,6 +158,7 @@ function SidebarSection({ title, icon: Icon, children, action }: { title: string
 }
 
 export function CommunitySidebar() {
+  const to = useCommunityPath();
   const { data } = useQuery({ queryKey: ['community', 'sidebar'], queryFn: communityService.sidebar, staleTime: 60_000 });
   if (!data) {
     return (
@@ -174,7 +176,7 @@ export function CommunitySidebar() {
         <section className="overflow-hidden rounded-2xl border border-line-soft bg-surface">
           <div className="grid grid-cols-3 gap-0.5 bg-line-soft">
             {spotlight.previews.slice(0, 3).map((preview) => (
-              <Link key={preview.id} to={`/community/p/${preview.id}`} className="aspect-square overflow-hidden" style={{ backgroundColor: preview.dominantColor }}>
+              <Link key={preview.id} to={to(`/p/${preview.id}`)} className="aspect-square overflow-hidden" style={{ backgroundColor: preview.dominantColor }}>
                 <Photo src={preview.thumbnailUrl} variants={preview.imageVariants} alt={preview.title} thumbnail className="size-full" />
               </Link>
             ))}
@@ -201,11 +203,11 @@ export function CommunitySidebar() {
       )}
 
       {data.themes.length > 0 && (
-        <SidebarSection title="Photography themes" icon={Lightbulb} action={<Link to="/community/themes" className="text-xs text-muted hover:text-bronze">All</Link>}>
+        <SidebarSection title="Photography themes" icon={Lightbulb} action={<Link to={to('/themes')} className="text-xs text-muted hover:text-bronze">All</Link>}>
           <ul className="space-y-2.5">
             {data.themes.map((theme) => (
               <li key={theme.id}>
-                <Link to={`/community/themes/${theme.slug}`} className="block rounded-xl bg-canvas-soft p-3 transition-colors hover:bg-sand-soft">
+                <Link to={to(`/themes/${theme.slug}`)} className="block rounded-xl bg-canvas-soft p-3 transition-colors hover:bg-sand-soft">
                   <p className="flex items-center gap-2 text-sm font-medium text-ink">
                     {theme.title}
                     {theme.active && <span className="rounded-full bg-success-soft px-2 py-0.5 text-[0.625rem] uppercase tracking-[0.1em] text-success">Open</span>}
@@ -226,7 +228,7 @@ export function CommunitySidebar() {
             {data.trendingCategories.map((trend) => (
               <Link
                 key={trend.category}
-                to={`/community?category=${trend.category}`}
+                to={to(`?category=${trend.category}`)}
                 className="rounded-full border border-line px-3 py-1.5 text-xs text-ink-soft transition-colors hover:border-bronze/40 hover:text-bronze"
               >
                 {trend.label}
@@ -240,7 +242,7 @@ export function CommunitySidebar() {
         <SidebarSection title="Featured photographs" icon={Images}>
           <div className="grid grid-cols-3 gap-1.5">
             {data.featuredPhotographs.map((post) => (
-              <Link key={post.id} to={`/community/p/${post.id}`} className="aspect-square overflow-hidden rounded-lg" style={{ backgroundColor: post.dominantColor }} title={`${post.title} - ${post.artist.name}`}>
+              <Link key={post.id} to={to(`/p/${post.id}`)} className="aspect-square overflow-hidden rounded-lg" style={{ backgroundColor: post.dominantColor }} title={`${post.title} - ${post.artist.name}`}>
                 <Photo src={post.thumbnailUrl} variants={post.imageVariants} alt={post.title} thumbnail className="size-full transition-transform duration-500 hover:scale-105" />
               </Link>
             ))}
@@ -265,7 +267,7 @@ export function CommunitySidebar() {
       )}
 
       {data.recommended.length > 0 && (
-        <SidebarSection title="Recommended for you" icon={Compass} action={<Link to="/community/discover" className="text-xs text-muted hover:text-bronze">More</Link>}>
+        <SidebarSection title="Recommended for you" icon={Compass} action={<Link to={to('/discover')} className="text-xs text-muted hover:text-bronze">More</Link>}>
           <div className="space-y-3">{data.recommended.map((photographer) => <PhotographerRow key={photographer.id} photographer={photographer} />)}</div>
         </SidebarSection>
       )}

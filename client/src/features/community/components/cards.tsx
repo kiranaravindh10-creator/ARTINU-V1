@@ -6,6 +6,7 @@ import { Link } from 'react-router-dom';
 import { Avatar } from '@/components/ui/display';
 import { Photo } from '@/components/ui/photo';
 import { cn } from '@/lib/utils';
+import { useCommunityPath } from '@/features/community/base';
 import {
   AppreciateButton,
   CommentsPanel,
@@ -26,6 +27,7 @@ export function PostCard({ post, priority = false, openComments = false }: { pos
   const [showComments, setShowComments] = React.useState(openComments);
   const [comments, setComments] = React.useState(post.comments);
   const { ratio, fitted } = frameRatio(post.width, post.height);
+  const to = useCommunityPath();
 
   React.useEffect(() => setComments(post.comments), [post.comments]);
   React.useEffect(() => {
@@ -69,7 +71,7 @@ export function PostCard({ post, priority = false, openComments = false }: { pos
       </header>
 
       <Link
-        to={`/community/p/${post.id}`}
+        to={to(`/p/${post.id}`)}
         className="group relative block overflow-hidden"
         style={{ aspectRatio: String(ratio), backgroundColor: `${post.dominantColor}22` }}
         aria-label={`Open “${post.title}”`}
@@ -105,7 +107,7 @@ export function PostCard({ post, priority = false, openComments = false }: { pos
         </div>
 
         <div className="space-y-1.5">
-          <Link to={`/community/p/${post.id}`} className="block font-display text-lg leading-snug text-ink hover:text-bronze">
+          <Link to={to(`/p/${post.id}`)} className="block font-display text-lg leading-snug text-ink hover:text-bronze">
             {post.title}
           </Link>
           {post.caption && <p className="line-clamp-3 text-sm leading-relaxed text-ink-soft">{post.caption}</p>}
