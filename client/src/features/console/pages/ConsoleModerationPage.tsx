@@ -231,7 +231,7 @@ export default function ConsoleModerationPage() {
                   </h3>
                   <ValidationResults results={current.validation} className="mt-3" />
 
-                  <div className="mt-7 flex gap-3">
+                  <div className="mt-7 flex flex-wrap gap-3">
                     <Button
                       className="flex-1"
                       loading={review.isPending}

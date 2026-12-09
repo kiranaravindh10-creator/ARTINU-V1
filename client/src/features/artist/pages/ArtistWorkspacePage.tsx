@@ -184,7 +184,9 @@ export default function ArtistWorkspacePage() {
     <div>
       {/* ── Opening ──────────────────────────────────────────────────────── */}
       <section className="bleed-top grid items-stretch lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
-        <div className="flex flex-col justify-center px-5 pb-10 pt-14 sm:px-8 lg:py-12 lg:pl-11 lg:pr-12 relative">
+        {/* Phones: the date starts below the account controls floating at the
+            top right (they end 68px down); at 320px it ran under them. */}
+        <div className="flex flex-col justify-center px-5 pb-10 pt-14 max-sm:pt-[4.75rem] sm:px-8 lg:py-12 lg:pl-11 lg:pr-12 relative">
           {/* Cover photo backdrop */}
           {profile?.coverUrl && (
             <div className="absolute inset-0 -z-10 overflow-hidden" aria-hidden="true">

@@ -359,7 +359,7 @@ export function OrderMoneyPanel({ order, onChanged }: { order: Order; onChanged:
         <CardHeader className="flex-row flex-wrap items-center justify-between gap-3">
           <CardTitle>Costs linked to this order</CardTitle>
           {can('expenses.create') && (
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Button size="sm" variant="ghost" onClick={() => setLinkingCost(true)}>
                 <Link2 /> Link an expense
               </Button>

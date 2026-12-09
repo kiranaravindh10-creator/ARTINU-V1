@@ -95,7 +95,7 @@ export default function ConsoleFramesPage() {
 
       {/* Reusable-now is the number that prevents an unnecessary purchase, so it
           leads rather than sitting in a table somewhere. */}
-      <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         <Card className="border-bronze/40 bg-bronze-soft/30">
           <CardContent className="p-5">
             <p className="text-xs uppercase tracking-wide text-bronze">Reusable now</p>

@@ -135,7 +135,18 @@ export function Photo({
   const fetchPriority = priority ? 'high' : 'low';
 
   return (
-    <div className={cn('relative overflow-hidden', tone, ratio, className)}>
+    <div
+      className={cn(
+        // max-w-full: an aspect ratio plus a minimum height derives a width from
+        // the height (512px x 16/10 = 819px), and that box ran past the
+        // screen edge - the photographers hero by 49px at 1440px and 271px at
+        // 1024px. A frame is never wider than what holds it.
+        'relative max-w-full overflow-hidden',
+        tone,
+        ratio,
+        className,
+      )}
+    >
       {state !== 'error' ? (
         <>
           <img

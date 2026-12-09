@@ -245,7 +245,7 @@ export default function ArtistPortfolioPage() {
               >
                 <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink/80 to-transparent p-3 opacity-0 transition-opacity group-hover:opacity-100">
                   <p className="truncate text-sm text-canvas">{artwork.title}</p>
-                  <div className="mt-1 flex items-center gap-3 text-[0.6875rem] text-canvas/70">
+                  <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.6875rem] text-canvas/70">
                     <span className="flex items-center gap-1">
                       <Eye className="size-3" /> {formatNumber(artwork.views)}
                     </span>

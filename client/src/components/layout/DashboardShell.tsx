@@ -550,20 +550,33 @@ export function PanelHeader({
         'mb-9 flex flex-wrap items-start justify-between gap-x-6 gap-y-4',
         // The account pill floats over this corner, so screen actions have to
         // sit clear of it rather than underneath.
-        actions && 'pr-[9.5rem]',
+        actions && 'sm:pr-[9.5rem]',
         className,
       )}
     >
-      <div className="min-w-0">
+      <div className="w-full min-w-0 sm:w-auto">
+        {/*
+          Phones. Reserving the pill's 9.5rem down the whole header left a
+          320px screen about 130px for the title, its description and every
+          action, so titles overran their box and action rows ran off the
+          screen. Below sm the pill only needs its corner: a float of its size
+          (the Studio's pill, 162px, is the widest) takes that corner. A short
+          eyebrow can sit beside it; the title clears it - a flex heading is
+          squeezed beside a float even when a word cannot fit there - and the
+          title, description and actions get the full width underneath.
+        */}
+        <span aria-hidden className="float-right ml-3 h-[3.25rem] w-[9.75rem] sm:hidden" />
         {eyebrow && <p className="eyebrow mb-3">{eyebrow}</p>}
-        <h1 className="flex items-center gap-2.5 font-display text-[2rem] leading-none text-ink sm:text-[2.25rem]">
+        {/* overflow-wrap:anywhere - a title that is one long word (a person's
+            name in People & access) breaks instead of running off a phone. */}
+        <h1 className="flex items-center gap-2.5 font-display text-[2rem] leading-none text-ink [overflow-wrap:anywhere] max-sm:clear-right sm:text-[2.25rem]">
           {Icon && <Icon className="size-5 shrink-0 stroke-[1.4] text-bronze" aria-hidden />}
           {title}
         </h1>
         {description && <p className="mt-2.5 max-w-2xl text-sm text-muted">{description}</p>}
         {rule && <span className="rule mt-5" />}
       </div>
-      {actions && <div className="flex shrink-0 flex-wrap items-center gap-3">{actions}</div>}
+      {actions && <div className="flex min-w-0 flex-wrap items-center gap-3 sm:shrink-0">{actions}</div>}
     </div>
   );
 }

@@ -10,9 +10,17 @@ import { cn } from '@/lib/utils';
  *   · product surfaces (auth, dashboards, detail pages) use soft rectangles
  *     in sentence case
  * `shape="pill"` switches between them; everything else is shared.
+ *
+ * On a phone a label may wrap. "JOIN OUR ARTIST COMMUNITY" in letterspaced
+ * capitals is about 335px; a 320px screen has 280 to give it, and a label that
+ * cannot wrap pushed its whole section wider than the screen. Below sm a
+ * button is never wider than its container and wraps instead. min-w-fit
+ * (fit-content) keeps what nowrap gave it in a row: it does not shrink below
+ * its one-line label unless that label is wider than the container, and a
+ * w-full button beside another still shrinks to make room, as it always did.
  */
 const buttonVariants = cva(
-  'relative inline-flex select-none items-center justify-center gap-2 whitespace-nowrap font-medium transition-all duration-200 ease-[var(--ease-out-soft)] disabled:pointer-events-none disabled:opacity-45 [&_svg]:pointer-events-none [&_svg]:shrink-0',
+  'relative inline-flex select-none items-center justify-center gap-2 whitespace-nowrap max-sm:min-w-fit max-sm:max-w-full max-sm:whitespace-normal max-sm:text-center font-medium transition-all duration-200 ease-[var(--ease-out-soft)] disabled:pointer-events-none disabled:opacity-45 [&_svg]:pointer-events-none [&_svg]:shrink-0',
   {
     variants: {
       variant: {

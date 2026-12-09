@@ -200,7 +200,8 @@ export default function ConsoleUserDetailPage() {
   if (isLoading || !data) {
     return (
       <div className="space-y-6">
-        <Skeleton className="h-16 w-80" />
+        {/* max-w-full: 20rem is wider than a 320px phone's content. */}
+        <Skeleton className="h-16 w-80 max-w-full" />
         <Skeleton className="h-64 w-full rounded-lg" />
       </div>
     );

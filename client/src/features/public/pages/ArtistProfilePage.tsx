@@ -252,7 +252,9 @@ export default function ArtistProfilePage() {
 
         <div className="mt-5 grid gap-8 px-4 sm:px-8 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:items-start">
           <div>
-            <h1 className="flex items-center gap-2 font-display text-[2rem] leading-tight text-ink">
+            {/* overflow-wrap:anywhere - a name that is one long word
+                ("Satyanarayanamurthy") breaks instead of running off a phone. */}
+            <h1 className="flex items-center gap-2 font-display text-[2rem] leading-tight text-ink [overflow-wrap:anywhere]">
               {artist.name}
               {artist.verified && <BadgeCheck className="size-6 text-bronze" aria-label="Verified artist" />}
             </h1>
@@ -299,7 +301,9 @@ export default function ArtistProfilePage() {
               {artist.following ? 'Following' : 'Follow'}
             </Button>
 
-            <dl className="flex items-center gap-6">
+            {/* Wraps on phones, where four stats did not fit beside Follow (41px
+                off a 360px screen); one row from lg up, as designed. */}
+            <dl className="flex flex-wrap items-center gap-x-6 gap-y-3 lg:flex-nowrap">
               <Stat label="Photographs" value={formatNumber(artist.artworkCount)} />
               <Stat
                 label="Likes"

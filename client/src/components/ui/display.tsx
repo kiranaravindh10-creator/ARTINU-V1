@@ -90,7 +90,10 @@ export const AccordionTrigger = React.forwardRef<
     <AccordionPrimitive.Trigger
       ref={ref}
       className={cn(
-        'flex flex-1 items-center justify-between gap-4 py-4 text-left text-sm font-medium text-ink transition-colors',
+        // min-w-0: a flex item never shrinks below its content by default, so
+        // a truncated line inside the trigger still widened it to the line's
+        // full length - the applications list ran 142px off a phone.
+        'flex min-w-0 flex-1 items-center justify-between gap-4 py-4 text-left text-sm font-medium text-ink transition-colors',
         'hover:text-bronze focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bronze/30',
         '[&[data-state=open]>svg]:rotate-180',
         className,

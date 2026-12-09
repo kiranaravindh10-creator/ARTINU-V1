@@ -161,24 +161,35 @@ export default function NotificationsPage() {
                           }}
                           className="min-w-0 flex-1 text-left"
                         >
-                          <p className="flex items-center gap-2 text-sm font-medium text-ink">
+                          {/* overflow-wrap:anywhere - a name longer than the line
+                              ("Venkataraghavan…") breaks instead of running out of
+                              the card; nothing changes for words that fit. */}
+                          <p className="flex items-center gap-2 text-sm font-medium text-ink [overflow-wrap:anywhere]">
                             {notification.title}
                             {!notification.read && (
                               <span className="size-1.5 shrink-0 rounded-full bg-bronze" aria-label="Unread" />
                             )}
                           </p>
+                          {/* Phones: the time sits under the title. Beside it, it took a
+                              ~90px column and left a 320px screen ~95px for the title
+                              and the message. */}
+                          <span className="mt-0.5 block text-xs text-subtle sm:hidden">
+                            {formatRelative(notification.createdAt)}
+                          </span>
                           <p className="mt-0.5 text-sm leading-relaxed text-muted">{notification.body}</p>
                         </button>
 
                         <div className="flex shrink-0 flex-col items-end gap-2">
-                          <span className="whitespace-nowrap text-xs text-subtle">
+                          <span className="whitespace-nowrap text-xs text-subtle max-sm:hidden">
                             {formatRelative(notification.createdAt)}
                           </span>
+                          {/* Phones keep a compact column of its own for dismiss: the
+                              icon's 16px, with a 28px tap area that does not widen it. */}
                           <button
                             type="button"
                             onClick={() => archive.mutate(notification.id)}
                             aria-label="Archive notification"
-                            className="text-subtle opacity-0 transition-opacity hover:text-ink focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
+                            className="text-subtle opacity-0 transition-opacity hover:text-ink focus-visible:opacity-100 group-hover:opacity-100 max-sm:-m-1.5 max-sm:p-1.5 [@media(hover:none)]:opacity-100"
                           >
                             <X className="size-4" />
                           </button>

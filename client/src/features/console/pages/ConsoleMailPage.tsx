@@ -83,7 +83,7 @@ export default function ConsoleMailPage() {
         title="Email log"
         description="Every message ARTINU has sent, and exactly how it looked."
         actions={
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button size="sm" onClick={() => setTestOpen(true)}>
               <Send /> Send a test
             </Button>

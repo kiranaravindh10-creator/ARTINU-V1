@@ -91,17 +91,26 @@ export function StatTile({
  * needs to generate. `:not(:nth-child(Nn+1))` is every tile that is not the
  * first in its row.
  *
- * Only drawn at `lg`, where the grid genuinely has that many columns. Below it
- * the tiles wrap two-up and a vertical hairline would either land at the start
- * of a row or crowd figures that already have gap between them.
+ * Only drawn where the grid genuinely has that many columns. Below it the
+ * tiles wrap two-up and a vertical hairline would either land at the start of
+ * a row or crowd figures that already have gap between them.
+ *
+ * Four and five across wait for xl. Only the Console uses them, and at lg its
+ * sidebar leaves a 1024px screen about 700px: five tiles of ~96px, which
+ * "₹16,975" in the display face does not fit, and four of ~132px, which
+ * "₹1,33,180.22" does not. Five-across is three-across between lg and xl.
  */
 const RULE = {
   between: '[&>*]:border-line',
   lg: (n: number) =>
     ({
       3: 'lg:[&>*:not(:nth-child(3n+1))]:border-l lg:[&>*:not(:nth-child(3n+1))]:pl-6',
-      4: 'lg:[&>*:not(:nth-child(4n+1))]:border-l lg:[&>*:not(:nth-child(4n+1))]:pl-6',
-      5: 'lg:[&>*:not(:nth-child(5n+1))]:border-l lg:[&>*:not(:nth-child(5n+1))]:pl-6',
+    })[n] ?? '',
+  lgOnly3: 'lg:max-xl:[&>*:not(:nth-child(3n+1))]:border-l lg:max-xl:[&>*:not(:nth-child(3n+1))]:pl-6',
+  xl: (n: number) =>
+    ({
+      4: 'xl:[&>*:not(:nth-child(4n+1))]:border-l xl:[&>*:not(:nth-child(4n+1))]:pl-6',
+      5: 'xl:[&>*:not(:nth-child(5n+1))]:border-l xl:[&>*:not(:nth-child(5n+1))]:pl-6',
     })[n] ?? '',
 } as const;
 
@@ -125,8 +134,8 @@ export function StatGrid({
         RULE.between,
         columns === 2 && 'sm:grid-cols-2',
         columns === 3 && ['sm:grid-cols-2 lg:grid-cols-3', RULE.lg(3)],
-        columns === 4 && ['sm:grid-cols-2 lg:grid-cols-4', RULE.lg(4)],
-        columns === 5 && ['sm:grid-cols-2 lg:grid-cols-5', RULE.lg(5)],
+        columns === 4 && ['sm:grid-cols-2 xl:grid-cols-4', RULE.xl(4)],
+        columns === 5 && ['sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5', RULE.lgOnly3, RULE.xl(5)],
         className,
       )}
     >

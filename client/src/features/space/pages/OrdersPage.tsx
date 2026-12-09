@@ -78,7 +78,7 @@ export default function OrdersPage() {
                     tone="bg-sand"
                   />
 
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-0 flex-[1_1_8rem]">
                     <p className="font-mono text-xs text-ink">{order.reference}</p>
                     <p className="mt-0.5 text-xs text-subtle">
                       {formatDate(order.placedAt)} · {order.pricing.quantity}{' '}
@@ -86,13 +86,13 @@ export default function OrdersPage() {
                     </p>
                   </div>
 
-                  <Status tone={ORDER_TONE[order.status] ?? 'neutral'} className="w-44 shrink-0">
+                  <Status tone={ORDER_TONE[order.status] ?? 'neutral'} className="shrink-0 sm:w-44">
                     {order.status === 'pending_payment'
                       ? 'Awaiting payment - finish it'
                       : ORDER_STATUS_LABELS[order.status]}
                   </Status>
 
-                  <span className="w-24 shrink-0 text-right text-sm tabular-nums text-ink">
+                  <span className="ml-auto shrink-0 text-right text-sm tabular-nums text-ink sm:ml-0 sm:w-24">
                     {formatCurrency(order.pricing.total)}
                   </span>
 
