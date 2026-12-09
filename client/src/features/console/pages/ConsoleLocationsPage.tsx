@@ -417,7 +417,7 @@ export default function ConsoleLocationsPage() {
               <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-bronze bg-surface">
                 {location.logoUrl ? <img src={location.logoUrl} alt="" className="size-full object-contain p-1" /> : <span className="font-display text-sm text-bronze-deep">{monogram(location.name)}</span>}
               </div>
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 flex-[1_1_10rem]">
                 <p className="flex flex-wrap items-center gap-2 font-medium text-ink">
                   {location.name}
                   <Badge variant={location.status === 'active' ? 'success' : 'neutral'}>{location.status === 'active' ? 'Active' : 'Inactive'}</Badge>

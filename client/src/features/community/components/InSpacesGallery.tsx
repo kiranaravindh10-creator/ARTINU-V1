@@ -119,7 +119,7 @@ export function InSpacesGallery({ compact = false }: { compact?: boolean }) {
               role="radio"
               aria-checked={layout === option.value}
               onClick={() => setLayout(option.value)}
-              className={cn('inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors', layout === option.value ? 'bg-ink text-canvas' : 'text-ink-soft hover:text-ink')}
+              className={cn('inline-flex items-center gap-1.5 rounded-full px-2 py-1.5 text-xs font-medium transition-colors sm:px-3', layout === option.value ? 'bg-ink text-canvas' : 'text-ink-soft hover:text-ink')}
             >
               <option.icon className="size-3.5" /> {option.label}
             </button>

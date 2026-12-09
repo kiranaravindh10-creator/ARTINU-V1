@@ -158,7 +158,7 @@ export default function ConsoleCommunityPage() {
           <ul className="divide-y divide-line-soft overflow-hidden rounded-2xl border border-line-soft bg-surface">
             {themes.data.map((theme) => (
               <li key={theme.id} className="flex flex-wrap items-center gap-4 px-4 py-3">
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-[1_1_14rem]">
                   <p className="flex flex-wrap items-center gap-2 font-medium text-ink">
                     {theme.title}
                     <Badge variant={theme.active ? 'success' : theme.status === 'draft' ? 'warning' : 'neutral'}>{theme.active ? 'Open' : theme.status === 'draft' ? 'Draft' : theme.status === 'archived' ? 'Archived' : 'Published'}</Badge>

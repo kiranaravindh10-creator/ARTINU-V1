@@ -125,7 +125,7 @@ function BottomNav() {
     '/community/activity': 'You',
   };
   return (
-    <nav aria-label="Community" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 backdrop-blur lg:hidden">
+    <nav aria-label="Community" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
       <div className="mx-auto grid max-w-lg grid-cols-5">
         {items.map((item) => (
           <NavLink
@@ -297,7 +297,7 @@ export function CommunitySidebar() {
 export default function CommunityLayout() {
   const wide = Boolean(useMatch('/community/explore'));
   return (
-    <div className="min-h-screen bg-canvas pb-20 lg:pb-0">
+    <div className="min-h-screen bg-canvas pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-0">
       <header className="sticky top-0 z-40 flex items-center justify-between border-b border-line-soft bg-canvas/90 px-4 py-3 backdrop-blur lg:hidden">
         <Logo size="small" to="/community" />
         <Link to="/" className="text-xs text-muted hover:text-ink">artinu.in</Link>

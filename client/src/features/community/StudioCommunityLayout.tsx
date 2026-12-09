@@ -25,8 +25,15 @@ export default function StudioCommunityLayout() {
 
   return (
     <CommunityBaseContext.Provider value="/studio/community">
-      {/* Clear of the Studio's floating account controls at the top right. */}
-      <nav aria-label="Community" className="no-scrollbar -mx-1 mb-6 flex gap-1 overflow-x-auto px-1 pb-1 pr-40">
+      {/*
+        Clear of the Studio's floating account controls at the top right. They
+        end 68px down and reach ~10rem in from the edge. Padding (pr-40) only
+        kept them clear while the row fit: once it scrolls - every width up to
+        1024px - the padding sits at the END of the scroll and the visible
+        links ran under the controls. So: below sm the row starts beneath them
+        and keeps the full width; from sm up its box stops 10rem short of them.
+      */}
+      <nav aria-label="Community" className="no-scrollbar -mx-1 mb-6 flex gap-1 overflow-x-auto px-1 pb-1 max-sm:mt-12 sm:mr-40">
         {SECTIONS.map((section) => (
           <NavLink
             key={section.to}

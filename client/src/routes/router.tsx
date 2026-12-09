@@ -2,7 +2,7 @@ import { INTERNAL_ROLES, type Role } from '@artinu/shared';
 import * as React from 'react';
 import { createBrowserRouter, Navigate, type RouteObject } from 'react-router-dom';
 import { PublicLayout } from '@/components/layout/PublicLayout';
-import { GuestOnlyRoute, ModuleRoute, ProtectedRoute } from '@/routes/guards';
+import { GuestOnlyRoute, ModuleRoute, PermissionRoute, ProtectedRoute } from '@/routes/guards';
 import { RouteError, RouteFallback } from '@/routes/route-states';
 
 /**
@@ -474,7 +474,15 @@ const consoleRoutes: RouteObject = {
           element: <ModuleRoute module="community" />,
           children: [
             { index: true, element: lazyPage(() => import('@/features/console/pages/ConsoleCommunityPage')) },
-            { path: 'insights', element: lazyPage(() => import('@/features/console/pages/ConsoleCommunityInsightsPage')) },
+            {
+              path: 'insights',
+              // The CEO's alone (community.insights) inside a module the manager also has.
+              element: (
+                <PermissionRoute permission="community.insights" label="community insights">
+                  {lazyPage(() => import('@/features/console/pages/ConsoleCommunityInsightsPage'))}
+                </PermissionRoute>
+              ),
+            },
           ],
         },
         {

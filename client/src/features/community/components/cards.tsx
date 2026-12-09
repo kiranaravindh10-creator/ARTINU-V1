@@ -187,8 +187,8 @@ export function PhotographerCard({ photographer, className }: { photographer: Co
           ['Followers', followers],
           ['Appreciations', photographer.appreciations],
         ].map(([label, value]) => (
-          <div key={label as string} className="px-2 py-2.5">
-            <dt className="text-[0.625rem] uppercase tracking-[0.1em] text-subtle">{label}</dt>
+          <div key={label as string} className="px-1 py-2.5">
+            <dt className="text-[0.5625rem] uppercase tracking-[0.06em] text-subtle">{label}</dt>
             <dd className="font-display text-base text-ink tabular-nums">{formatCount(value as number)}</dd>
           </div>
         ))}

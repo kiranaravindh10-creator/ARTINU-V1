@@ -1,4 +1,4 @@
-import { INTERNAL_ROLES, ROLE_MODULES, type Role } from '@artinu/shared';
+import { INTERNAL_ROLES, ROLE_MODULES, hasPermission, type Permission, type Role } from '@artinu/shared';
 import * as React from 'react';
 import { Link, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { Logo } from '@/components/layout/Logo';
@@ -73,14 +73,32 @@ export function ModuleRoute({ module, children }: { module: string | string[]; c
   return <>{children ?? <Outlet />}</>;
 }
 
-function ModuleDenied({ module }: { module: string }) {
+/**
+ * One permission inside a module the role can open - the module guard lets
+ * the person in, this keeps them out of the part their role does not include
+ * (community insights is the CEO's; the manager runs the community module).
+ * Without it the page opened and only its data request was refused, which
+ * showed "That did not load" instead of saying why.
+ */
+export function PermissionRoute({ permission, label, children }: { permission: Permission; label: string; children?: React.ReactNode }) {
+  const { user, isBooting } = useAuth();
+
+  if (isBooting) return <BootSplash />;
+  if (!user) return <Navigate to="/signin" replace />;
+  if (!hasPermission(user.role, permission)) {
+    return <ModuleDenied module={label} reason="Your role doesn’t include this part of the Console." />;
+  }
+
+  return <>{children ?? <Outlet />}</>;
+}
+
+function ModuleDenied({ module, reason = 'Your role doesn’t include this module.' }: { module: string; reason?: string }) {
   return (
     <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 text-center">
       <p className="eyebrow">Restricted</p>
       <h1 className="font-display text-3xl text-ink">You don&rsquo;t have access to {module}.</h1>
       <p className="max-w-md text-sm text-muted">
-        Your role doesn&rsquo;t include this module. If you think that&rsquo;s wrong, ask the CEO or
-        IT team to update your access.
+        {reason} If you think that&rsquo;s wrong, ask the CEO or IT team to update your access.
       </p>
       <Button variant="outline" asChild className="mt-2">
         {/* A Link, not <a href>: the plain anchor reloaded the whole app. */}

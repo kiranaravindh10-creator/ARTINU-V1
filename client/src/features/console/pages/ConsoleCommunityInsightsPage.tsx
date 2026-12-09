@@ -90,26 +90,30 @@ export default function ConsoleCommunityInsightsPage() {
               {data.mostActive.length === 0 ? (
                 <EmptyState title="No activity in this period" />
               ) : (
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="text-left text-xs uppercase tracking-[0.1em] text-subtle">
-                      <th className="pb-2 font-medium">Photographer</th>
-                      <th className="pb-2 text-right font-medium">Uploads</th>
-                      <th className="pb-2 text-right font-medium">Appreciated</th>
-                      <th className="pb-2 text-right font-medium">Comments</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-line-soft">
-                    {data.mostActive.map((row) => (
-                      <tr key={row.id}>
-                        <td className="py-2"><Link to={`/artists/${row.slug}`} target="_blank" className="text-ink hover:text-bronze">{row.name}</Link></td>
-                        <td className="py-2 text-right tabular-nums">{row.uploads}</td>
-                        <td className="py-2 text-right tabular-nums">{row.appreciationsReceived}</td>
-                        <td className="py-2 text-right tabular-nums">{row.comments}</td>
+                // Scrolls sideways inside its block on a phone, like every other
+                // table (ui/table.tsx) - it ran 55px off a 320px screen.
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="text-left text-xs uppercase tracking-[0.1em] text-subtle">
+                        <th className="pb-2 font-medium">Photographer</th>
+                        <th className="pb-2 text-right font-medium">Uploads</th>
+                        <th className="pb-2 text-right font-medium">Appreciated</th>
+                        <th className="pb-2 text-right font-medium">Comments</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody className="divide-y divide-line-soft">
+                      {data.mostActive.map((row) => (
+                        <tr key={row.id}>
+                          <td className="py-2"><Link to={`/artists/${row.slug}`} target="_blank" className="text-ink hover:text-bronze">{row.name}</Link></td>
+                          <td className="py-2 text-right tabular-nums">{row.uploads}</td>
+                          <td className="py-2 text-right tabular-nums">{row.appreciationsReceived}</td>
+                          <td className="py-2 text-right tabular-nums">{row.comments}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               )}
             </Block>
           </div>
