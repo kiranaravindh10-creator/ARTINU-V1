@@ -46,7 +46,7 @@ export const tokenStore = {
 };
 
 export const api: AxiosInstance = axios.create({
-  baseURL: import.meta.env.VITE_API_URL ?? '/api',
+  baseURL: process.env.NEXT_PUBLIC_API_URL ?? '/api',
   /*
     60s, not 30s, and the reason is measured rather than cautious.
 

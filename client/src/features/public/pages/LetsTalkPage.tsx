@@ -186,7 +186,7 @@ export default function LetsTalkPage() {
   // visitor, another space type, the console — has to disappear here too. The
   // server pushes the booking and we refetch the day being looked at.
   React.useEffect(() => {
-    const base = (import.meta.env.VITE_API_URL ?? '/api').replace(/\/+$/, '');
+    const base = (process.env.NEXT_PUBLIC_API_URL ?? '/api').replace(/\/+$/, '');
     const source = new EventSource(`${base}/events/content`);
 
     const onBooked = () => {

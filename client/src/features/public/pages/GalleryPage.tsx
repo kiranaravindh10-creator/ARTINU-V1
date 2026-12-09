@@ -69,7 +69,7 @@ const GALLERY_FIRST_PAGE_CACHE = 'gallery.firstPage';
   under a minute old it was not even re-requested. That is how seeded demo
   photographs sat in the grid beneath a photographer list that was already real.
 */
-const PERSIST_FIRST_PAGE = !import.meta.env.DEV;
+const PERSIST_FIRST_PAGE = process.env.NODE_ENV === 'production';
 
 /**
  * The public view of a page of results - per-user state removed.

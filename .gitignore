@@ -30,3 +30,8 @@ shared/dist/
 # Local demo database and packaged releases
 .data/
 release/
+
+# Next.js (migration)
+.next/
+client/.next/
+next-env.d.ts

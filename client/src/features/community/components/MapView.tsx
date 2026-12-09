@@ -8,7 +8,7 @@ import { monogram } from '@/features/community/monogram';
 /*
   The Explore map, on Leaflet with OpenStreetMap tiles - no key, nothing to
   sign up for. A different tile provider is two environment variables
-  (VITE_MAP_TILE_URL, VITE_MAP_ATTRIBUTION); the attribution must travel with it.
+  (NEXT_PUBLIC_MAP_TILE_URL, NEXT_PUBLIC_MAP_ATTRIBUTION; the VITE_ names still work); the attribution must travel with it.
 
   Markers are ARTINU's own rather than stock pins: a photograph is a framed
   thumbnail, nearby photographs gather into a stack with a count, and an ARTINU
@@ -17,9 +17,9 @@ import { monogram } from '@/features/community/monogram';
   hundreds of pins ARTINU has, without another dependency.
 */
 
-const TILE_URL = import.meta.env.VITE_MAP_TILE_URL || 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
+const TILE_URL = process.env.NEXT_PUBLIC_MAP_TILE_URL || 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
 const ATTRIBUTION =
-  import.meta.env.VITE_MAP_ATTRIBUTION || '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+  process.env.NEXT_PUBLIC_MAP_ATTRIBUTION || '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 const CELL = 76;
 
 export interface MapFocus {

@@ -98,7 +98,7 @@ export async function endSupportSession(reason: 'exited' | 'expired' = 'exited')
   if (!state) return;
 
   if (reason === 'exited' && currentToken() === state.supportToken) {
-    const base = import.meta.env.VITE_API_URL ?? '/api';
+    const base = process.env.NEXT_PUBLIC_API_URL ?? '/api';
     await fetch(`${base}/support-session/end`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${state.supportToken}` },
