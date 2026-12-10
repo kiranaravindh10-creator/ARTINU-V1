@@ -2,7 +2,7 @@ import { formatCurrency, formatDate, ORDER_STATUS_LABELS } from '@artinu/shared'
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, Frame } from 'lucide-react';
 import * as React from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from '@/lib/router';
 import { PanelHeader } from '@/components/layout/DashboardShell';
 import { Rows, Status } from '@/components/layout/panel';
 import { Button } from '@/components/ui/button';

@@ -2,7 +2,7 @@ import { formatRelative, themeInputSchema, type CommunityThemeSummary, type Them
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Eye, EyeOff, Lightbulb, Loader2, MessagesSquare, Pencil, Plus, Trash2 } from 'lucide-react';
 import * as React from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from '@/lib/router';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/layout/DashboardShell';
 import { Badge } from '@/components/ui/badge';

@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 import { Check, Loader2, TriangleAlert } from 'lucide-react';
 import * as React from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from '@/lib/router';
 import { AuthCard, AuthSplit } from '@/components/layout/AuthLayout';
 import { Button } from '@/components/ui/button';
 import { errorMessage } from '@/lib/api';

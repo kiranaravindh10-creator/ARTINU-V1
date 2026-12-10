@@ -291,7 +291,7 @@ The Stage 1 measurement showed the app "mounting" 0.4–1.2 s later on `/gallery
   - Real Supabase image resizing in previews: the test environment stores images locally.
   - Vercel's runtime: ISR, function limits and crawler handling there. That happens at deployment.
 
-## Stage 3 — the community rendered natively by Next.js (verified, awaiting commit approval)
+## Stage 3 — the community rendered natively by Next.js (verified, committed `4e00b68`)
 
 Approved by the user on 2026-12-10 after the Stage 2 commit, with the same zero-regression standard. Everything stays local.
 
@@ -432,3 +432,131 @@ Approved by the user on 2026-12-10 after the Stage 2 commit, with the same zero-
   - Feed infinite scroll past page one: the test data has 15 photographs.
   - Vercel's runtime: twins, ISR and redirects there. That happens at Stage 5.
 - **Deployment note (Stage 5):** server-side data requests come from the server's IP. If the API's rate limiter counts per IP, the Next.js server should be exempted. ISR keeps the volume low; `/artists?q=` renders per request.
+
+**Stage 3 status:** committed locally on 2026-12-10 with the user's approval, as three commits:
+- `a41d4d1`: the artists genre-filter rendering fix.
+- `bc9bb1d`: the signed-in header fix.
+- `4e00b68`: the community migration.
+
+Each diff was inspected before committing. Nothing was pushed or deployed.
+
+## Stage 4 — Studio, Space and Console on Next.js routing; React Router removed (verified, awaiting commit approval)
+
+Approved by the user on 2026-12-10. No redesign, no schema, API or authentication-architecture changes, and no weaker permissions.
+
+### Audit: what used React Router
+
+- **Imports:** 100 files imported `react-router-dom`.
+- **What screens used:** `Link` (82 files), `useNavigate` (25), `useSearchParams` (13), `useParams` (11), `useLocation` (10), `Outlet` (5 layouts), `NavLink` (4), `useMatch` (2) and `Navigate` (guards).
+- **Infrastructure:** `createBrowserRouter`, `RouterProvider`, `matchRoutes` (DashboardShell's active row), `useRouteError` and `isRouteErrorResponse` (the error screen), the bridge's `Router`/`Routes`/`Route`, and the live `router` object (DashboardShell's pending-navigation signal).
+- **Addresses:** none relative. Every `to` and `navigate()` is absolute, a query string or a hash. Options in use: `replace`, `state`, and `target` on links.
+- **Route table:** about 110 routes.
+  - Public and community, already native.
+  - Guest-only sign-in and registration.
+  - Three unguarded email-link pages.
+  - The account (any role).
+  - Space (`space_owner`), Studio (`artist`, with its own copy of the community) and Console (internal roles, with module and permission guards per section).
+  - Redirects: `/register` → `/register/artist`, `/console/accounts` → `/console/finance`, `*` under `/community` and `/studio/community`.
+  - A `*` not-found page.
+
+### What changed
+
+- **`src/lib/router.tsx`** replaces `react-router-dom`. It provides the same names and signatures, on Next.js:
+  - `Link`, `NavLink`, `Navigate`, `Outlet`, `useLocation`, `useNavigate`, `useSearchParams`, `useParams`, `useMatch`, `matchPath`, `matchRoutes` and `createPath`.
+  - It keeps React Router's rules: same-page query and hash changes go straight to the address bar; navigation state lives at `history.state.usr`; React Router's resolution of `#hash` and `?query`; NavLink's active rule, `active` class and `aria-current`; replace when linking to the current address; React Router's route ranking for the dashboard's active row; and no scrolling on navigation.
+  - The bridge's address store moved in. `NavigationProvider` sits once in the root layout. `usePendingPathname` gives the dashboard sidebar its same-frame response.
+  - Every import changed from `'react-router-dom'` to `'@/lib/router'`. No screen's code changed otherwise.
+- **`src/app/(app)`:** 105 generated route files, one per entry of the old table, with the same parameter names.
+  - Each guard (`GuestOnlyRoute`, `ProtectedRoute` with the same roles, `ModuleRoute`, `PermissionRoute`) sits in the `layout.tsx` of the folder it guarded.
+  - Each area layout (`SpaceLayout`, `ArtistLayout`, `ConsoleLayout`, `StudioCommunityLayout`) renders through `OutletProvider` and its unchanged `<Outlet />`.
+- **Browser-only, as before:** these screens still render only in the browser, because their data needs the session, which lives in the browser. `app-shell.tsx` sends `index.html`'s fallback head and an empty frame, renders the screen straight after hydration, and sets `__ARTINUMounted`. Heads come from react-helmet-async, as before. Every route is built ahead (`force-static`); only the three address twins render per request.
+- **Errors:** `error.tsx` in `(app)`, `(public)` and `(community)` renders the same `RouteError` screen. `RouteError` now takes the error as a prop.
+- **Not found:** the root catch-all renders the not-found page in the public frame, still with status 200. `/community/*` and `/studio/community/*` redirect as before.
+  - Mis-cased addresses redirect to their lowercase form. React Router matched case-insensitively, while Next.js routes are case-sensitive.
+- **Removed:**
+  - `routes/router.tsx`, `App.tsx` and `main.tsx` (the Vite entry), `app/app-entry.tsx`, `app/[...slug]/client-app.tsx` and `lib/next-router-bridge.tsx`.
+  - `client/index.html` and `client/vite.config.ts`.
+  - The packages `react-router-dom`, `vite`, `@vitejs/plugin-react` and `@tailwindcss/vite`, from `client/package.json` and the lockfile.
+  - The `window.__ARTINUMounted` declaration moved to `src/global.d.ts`.
+  - No code, config or lockfile reference to React Router or the bridge remains.
+- **`lib/server-prefetch.ts`:** a 429 or 408 from the API is now "unknown", not "missing". See below.
+
+### API rate limiting: findings (no security policy changed)
+
+- **The limits** (`server/src/middleware/index.ts`), via `express-rate-limit` with the default in-memory store, one per API instance:
+
+  | Limiter | Applies to | Limit |
+  |---|---|---|
+  | `apiLimiter` | all `/api` | 300 requests a minute per client IP |
+  | `authLimiter` | sign-in routes | 20 per 15 minutes |
+  | `uploadLimiter` | uploads | 40 a minute |
+
+  - The client IP comes from `X-Forwarded-For`, because of `trust proxy 1`.
+  - All three are skipped in development, which is why local tests never hit them.
+  - The community's own burst limits (`allowBurst`) apply only to appreciations and other writes. The Next.js server never writes.
+- **What the Next.js server adds:** browser traffic is unchanged (every page still fetches its data in the browser). The server adds its own reads, counted against its outgoing IP:
+  - ISR refreshes, at most one per page per `revalidate` window (60 s to 1 h).
+  - The first visit to each uncached photograph, photographer, location, post or theme page: 1–3 reads.
+  - Every `/artists?q=` request: 2 reads.
+  - Normal traffic stays well under 300 a minute. A crawler requesting many uncached record pages in one minute could pass it, if the server's requests leave from one IP. Vercel's outgoing IPs vary, so this is not guaranteed either way.
+- **The risk this exposed, and the fix:** the server's lookup treated any 4xx as "this record does not exist". A 429 would have cached an existing photograph's page as "not found" (`noindex`) for five minutes. `lookup()` now treats 429 and 408 as "unknown": the page renders as while loading, the browser fetches the record, and the next refresh tries again. The API, its limits and its policies are unchanged.
+- **Recommendation for Stage 5 (needs approval; no change made):** watch the API's 429s from the Next.js server after deployment. If needed, exempt the server's reads with a signed header, or raise its limit; neither should weaken limits for browsers.
+
+### Carried forward from Stage 3: still to verify before production approval
+
+1. **Entering a weekly theme:** the test data has no theme open for entries. Verify with a theme opened in a staging copy before production approval.
+2. **The feed's "Nearby" tab** with real browser location sharing: verify manually in a real browser before production approval.
+3. **Feed infinite scroll past page one:** the test data has 15 photographs. Verify with more than 10 published photographs (the page size is 10) before production approval.
+
+### Stage 4 verification (final build on 5502, original on 5500, test API on 4400)
+
+- **Build and types:** `next build --webpack` passes: 111 pages, all built ahead except the three address twins. The repository typecheck passes: shared, server, client and edge.
+- **Dependencies:** no reference to `react-router`, `react-router-dom`, the bridge, `RouterProvider` or `createBrowserRouter` remains in code, configuration or the lockfile.
+  - `package-lock.json` drops 109 entries (React Router and Vite's tree).
+  - The 8 entries it adds were already in the lockfile and were only moved by npm.
+- **Role walk-through** (`walk.mjs`: CEO, Manager, Photographer and Venue; sign-in through the form, every navigation item clicked, restricted pages by URL, sign-out, Back/Forward without reloading): 0 failures on both builds. All 245 recorded values are identical.
+- **Access matrix** (`access-matrix.mjs`: 5 roles × 40 direct URLs, including query parameters, unknown sections, email links and mis-cased addresses, plus a three-click Back/Back/Forward history per signed-in role): 204 checks.
+  - Final address, heading, restricted screen and sign-in prompt are identical everywhere except two kinds of address:
+  - **Mis-cased addresses** (`/Studio`, `/CONSOLE/users`) now redirect to their lowercase form, then reach the same page with the same access outcome for every role.
+  - **`/verify-email` and `/confirm-email-change` with an invalid token:** the original never leaves "Confirming…" (measured to 9 s). The page's one-time request, inside React Router's lazily loaded, Suspense-wrapped route, loses its result. On Next.js the same unchanged page shows its designed "That link did not work". This is a pre-existing defect that Stage 4 incidentally removes. `/reset-password` behaves the same on both.
+- **Functional flows** (21, both builds): identical.
+- **Routes** (`routes-check`, 87 addresses including every new app route): 0 problems. Every status matches the original. Headers, `robots.txt`, the sitemap and link previews are unchanged.
+- **SEO:**
+  - All 38 server-rendered pages are as in Stage 3: 36 identical, plus 2 empty-title equivalents.
+  - The browser-rendered screens (`/signin`, registration, password reset, not-found) match the original after JavaScript. Their raw HTML carries `index.html`'s fallback head, as the original's did.
+  - The visible title is identical everywhere. An extra empty, React-owned `<title>` element is present, as with the Stage 1–3 catch-all.
+- **Hydration** (48 pages × 4 modes: signed out, signed in, reduced motion, Los Angeles time zone; a fresh context per page): 192 loads, 0 hydration errors, 0 errors other than the four not-found records' API 404s, and the boot panel never appeared.
+- **Visual** (856 page-widths, API reset to its snapshot, rebuilt, nothing else running): 0 capture errors and 0 sideways overflow.
+  - Against Stage 3: 810 identical. The 46 others are data that the test runs change: view counters, the System page's event log, a user row, the community feed's order, relative times, and an image caught mid-fade.
+  - 9 page-widths had console errors (`ERR_EMPTY_RESPONSE`), all on Studio community pages captured while the hydration check ran alongside. Re-captured on a quiet machine: 70/72 identical to Stage 3 and 0 console errors.
+  - Against the original: 514 identical, the rest in the categories explained in Stages 2–3.
+- **Performance** (cold loads, median of 3; ms):
+
+  | Page | Phone FCP | Phone LCP | Phone TBTall | Desktop LCP |
+  |---|---|---|---|---|
+  | `/signin` | 4488 → 764 | 8288 → 5692 | 2930 → 2337 | 748 → 440 |
+  | `/community` | 3444 → 1108 | 7208 → 5656 | 2460 → 2231 | 840 → 488 |
+  | `/space` (venue) | 3652 → 728 | 5136 → 3520 | 1102 → 905 | 1072 → 724 |
+  | `/studio` (photographer), re-run | 4444 → 728 | 6508 → 4744 | 2229 → 1336 | 656 → 328 |
+  | `/console` (CEO), re-run | 3952 → 752 | 6672 → 4068 | 2072 → 1536 | 656 → 372 |
+  | `/gallery` | 4040 → 1184 | 6056 → 6888 | 2061 → 1754 | 784 → 1256 |
+
+  - On the browser-rendered screens, the earlier FCP is the page's background texture; LCP is the measure that matters there.
+  - JavaScript transferred is down 6–23% on these pages. React Router is gone, and each area's code is split per route.
+  - `/gallery`'s LCP is slower: phone 6.1 → 6.9 s (a re-run gave 6.2 → 7.8 s), desktop 0.8 → 1.3 s. Hydration ends where it did in Stage 2. The photographs then wait for hydration before showing, because `Photo` fades them in from JavaScript (Stage 2 open item 4), and the delay depends on which photographs lead the gallery. Showing a server-rendered photograph as soon as it has loaded would remove it. That changes a shared component, so it awaits approval.
+
+### Stage 4: behaviour changes, open items, not tested
+
+- **Deliberate changes:**
+  - Mis-cased addresses redirect to lowercase.
+  - Email-link pages with a bad token show their error instead of "Confirming…" indefinitely.
+  - The Vite entry and its tooling are gone. `npm run dev` and `npm run build` were already Next.js.
+- **Open items for approval:**
+  1. `/gallery` LCP: the photo reveal (see above).
+  2. Rate limiting: the recommendation above (Stage 5).
+  3. The three Stage 3 verification items above, before production approval.
+  4. Unknown addresses still answer 200, as the single-page app did. Next.js could answer 404, which is better for search engines; not changed.
+- **Not tested:**
+  - An account whose home is `/`.
+  - Real email links with valid tokens (the test API prints emails to its console). The pages and their API calls are unchanged.
+  - Vercel's runtime (Stage 5).

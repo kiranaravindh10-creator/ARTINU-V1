@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link } from '@/lib/router';
 import { Container } from '@/components/layout/primitives';
 import { EntityMeta } from '@/components/seo';
 import { IN_SPACES_ENTITY_META } from '@/features/public/entity-meta';

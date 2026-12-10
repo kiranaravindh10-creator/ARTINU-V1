@@ -1,6 +1,6 @@
 import { CONTACT } from '@artinu/shared';
 import { Instagram, Linkedin, Mail, MessageCircle, Phone } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link } from '@/lib/router';
 import { Logo } from '@/components/layout/Logo';
 import { Container } from '@/components/layout/primitives';
 

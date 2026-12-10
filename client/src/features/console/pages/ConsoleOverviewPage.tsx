@@ -12,7 +12,7 @@ import {
   Truck,
   Users,
 } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link } from '@/lib/router';
 import { PageHeader } from '@/components/layout/DashboardShell';
 import { RankBars, TrendChart } from '@/components/charts/charts';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';

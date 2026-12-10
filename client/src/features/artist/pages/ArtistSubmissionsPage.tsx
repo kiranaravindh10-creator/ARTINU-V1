@@ -2,7 +2,7 @@ import { formatDate, GALLERY_CATEGORY_LABELS, type ArtworkStatus } from '@artinu
 import { useQuery } from '@tanstack/react-query';
 import { ClipboardCheck, Upload } from 'lucide-react';
 import * as React from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from '@/lib/router';
 import { PanelHeader } from '@/components/layout/DashboardShell';
 import { Status, type StatusTone } from '@/components/layout/panel';
 import { Button } from '@/components/ui/button';

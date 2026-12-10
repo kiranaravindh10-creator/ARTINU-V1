@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from '@/lib/router';
 import { Container } from '@/components/layout/primitives';
 import { Reveal } from '@/components/motion/reveal';
 import { Typewriter } from '@/components/motion/typewriter';

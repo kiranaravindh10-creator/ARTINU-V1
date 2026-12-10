@@ -25,7 +25,7 @@ import {
 } from 'lucide-react';
 import * as React from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from '@/lib/router';
 import { toast } from 'sonner';
 import { Container, Section } from '@/components/layout/primitives';
 import { Reveal } from '@/components/motion/reveal';

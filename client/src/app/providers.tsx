@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from 'react';
 import { AppProviders } from '@/components/AppProviders';
+import { NavigationProvider } from '@/lib/router';
 import { createQueryClient, queryClient } from '@/lib/query';
 
 /**
@@ -14,5 +15,10 @@ import { createQueryClient, queryClient } from '@/lib/query';
  */
 export function Providers({ children }: { children: ReactNode }) {
   const [client] = useState(() => (typeof window === 'undefined' ? createQueryClient() : queryClient));
-  return <AppProviders client={client}>{children}</AppProviders>;
+  // The location and navigation every screen reads (lib/router.tsx), around everything.
+  return (
+    <NavigationProvider>
+      <AppProviders client={client}>{children}</AppProviders>
+    </NavigationProvider>
+  );
 }

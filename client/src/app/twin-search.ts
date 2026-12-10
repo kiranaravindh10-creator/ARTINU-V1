@@ -1,7 +1,7 @@
 /**
  * The query string an address twin renders with: the parameters its page
  * reads, in the order given, first value of each (as URLSearchParams.get
- * returns it). See "Address twins" in src/lib/next-router-bridge.tsx.
+ * returns it). See "Address twins" in src/lib/router.tsx.
  */
 export function twinSearch(
   params: Record<string, string | string[] | undefined>,

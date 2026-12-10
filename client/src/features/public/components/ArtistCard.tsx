@@ -1,6 +1,6 @@
 import type { PublicArtist } from '@artinu/shared';
 import { ArrowRight, BadgeCheck } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link } from '@/lib/router';
 import { Photo } from '@/components/ui/photo';
 import { Skeleton } from '@/components/ui/display';
 import { cn } from '@/lib/utils';

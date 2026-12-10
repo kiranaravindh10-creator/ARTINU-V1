@@ -98,8 +98,9 @@ export class ServerPrefetch {
  * each route so generateMetadata and the page share a single request.
  *
  *   found    the record
- *   missing  the API answered 4xx: there is no such record, and the page will
- *            say so - the app marks that page noindex (components/seo/NoIndex)
+ *   missing  the API answered 4xx (not 408 or 429): there is no such record,
+ *            and the page will say so - the app marks that page noindex
+ *            (components/seo/NoIndex)
  *   unknown  no answer in time, or a server error: the page renders as it did
  *            while loading, and the browser fetches the record
  */
@@ -117,6 +118,10 @@ export async function lookup<T>(queryFn: () => Promise<T>): Promise<Lookup<T>> {
     return data === undefined || data === null ? { status: 'missing' } : { status: 'found', data };
   } catch (error) {
     const status = axios.isAxiosError(error) ? (error.response?.status ?? 0) : 0;
+    // 429 (rate limited) and 408 say nothing about the record: treated as
+    // missing, an existing photograph's page would be cached as "not found"
+    // (noindex) until it revalidated. See the stage 4 rate-limit notes.
+    if (status === 429 || status === 408) return { status: 'unknown' };
     return status >= 400 && status < 500 ? { status: 'missing' } : { status: 'unknown' };
   } finally {
     clearTimeout(timer);

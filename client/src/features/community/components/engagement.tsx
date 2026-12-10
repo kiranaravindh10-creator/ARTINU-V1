@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tansta
 import { AnimatePresence, motion } from 'framer-motion';
 import { Bookmark, Loader2, Send, Share2, Trash2, UserCheck, UserPlus } from 'lucide-react';
 import * as React from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from '@/lib/router';
 import { toast } from 'sonner';
 import { Avatar } from '@/components/ui/display';
 import { useAuth } from '@/contexts/AuthContext';

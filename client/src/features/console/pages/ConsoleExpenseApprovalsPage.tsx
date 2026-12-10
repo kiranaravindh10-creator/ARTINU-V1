@@ -2,7 +2,7 @@ import { EXPENSE_STATUS_LABELS, formatAmount, formatDate, type ExpenseView } fro
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CircleCheck, Inbox, Paperclip } from 'lucide-react';
 import * as React from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from '@/lib/router';
 import { toast } from 'sonner';
 import { Block, PageHeader } from '@/components/layout/DashboardShell';
 import { Badge } from '@/components/ui/badge';

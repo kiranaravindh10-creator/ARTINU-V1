@@ -2,7 +2,7 @@ import { GALLERY_CATEGORY_LABELS, formatRelative, type CommunityPhotographer, ty
 import { motion } from 'framer-motion';
 import { Eye, MapPin, MessageCircle, Sparkles } from 'lucide-react';
 import * as React from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from '@/lib/router';
 import { Avatar } from '@/components/ui/display';
 import { Photo } from '@/components/ui/photo';
 import { cn } from '@/lib/utils';

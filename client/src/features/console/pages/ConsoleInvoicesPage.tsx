@@ -2,7 +2,7 @@ import { formatAmount, formatDate, type OrderPaymentState } from '@artinu/shared
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Download, FileText, Search } from 'lucide-react';
 import * as React from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from '@/lib/router';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/layout/DashboardShell';
 import { Badge, type BadgeProps } from '@/components/ui/badge';

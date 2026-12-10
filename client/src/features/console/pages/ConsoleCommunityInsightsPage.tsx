@@ -2,7 +2,7 @@ import { GALLERY_CATEGORY_LABELS } from '@artinu/shared';
 import { useQuery } from '@tanstack/react-query';
 import { Camera, ChartSpline, Frame, MapPinned, Sparkles, UserPlus, Users } from 'lucide-react';
 import * as React from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from '@/lib/router';
 import { Block, PageHeader } from '@/components/layout/DashboardShell';
 import { RankBars, TrendChart } from '@/components/charts/charts';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/display';

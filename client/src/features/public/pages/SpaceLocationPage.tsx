@@ -1,7 +1,7 @@
 import { LOCATION_CATEGORY_LABELS } from '@artinu/shared';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, Globe, Map as MapIcon, Navigation, Phone } from 'lucide-react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams } from '@/lib/router';
 import { Container } from '@/components/layout/primitives';
 import { EntityMeta, NoIndex } from '@/components/seo';
 import { locationAddress, locationEntityMeta } from '@/features/public/entity-meta';

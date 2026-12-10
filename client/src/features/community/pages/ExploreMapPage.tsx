@@ -9,7 +9,7 @@ import {
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { ArrowRight, ExternalLink, Globe, Loader2, MapPin, Navigation, Phone, Search, X } from 'lucide-react';
 import * as React from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from '@/lib/router';
 import { EntityMeta } from '@/components/seo';
 import { EXPLORE_META } from '@/features/community/entity-meta';
 import { Avatar } from '@/components/ui/display';

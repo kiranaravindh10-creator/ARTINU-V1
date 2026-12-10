@@ -2,7 +2,7 @@ import { FEED_TABS, FEED_TAB_LABELS, GALLERY_CATEGORIES, GALLERY_CATEGORY_LABELS
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { Loader2, LocateFixed, UserPlus } from 'lucide-react';
 import * as React from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from '@/lib/router';
 import { EntityMeta } from '@/components/seo';
 import { COMMUNITY_FEED_META } from '@/features/community/entity-meta';
 import { EmptyState, ErrorState } from '@/components/ui/display';

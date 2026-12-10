@@ -1,7 +1,7 @@
 'use client';
 
 import ArtistsPage from '@/features/public/pages/ArtistsPage';
-import { RouteParams } from '@/lib/next-router-bridge';
+import { RouteParams } from '@/lib/router';
 
 /**
  * The page component, as the single-page app renders it; see app/(public)/layout.tsx.

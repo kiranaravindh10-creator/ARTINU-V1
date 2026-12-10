@@ -4,7 +4,7 @@ import { useMutation } from '@tanstack/react-query';
 import { Mail, Phone } from 'lucide-react';
 import * as React from 'react';
 import { useForm } from 'react-hook-form';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from '@/lib/router';
 import { toast } from 'sonner';
 import { AuthCard, AuthFootnote, AuthSplit } from '@/components/layout/AuthLayout';
 import { Button } from '@/components/ui/button';

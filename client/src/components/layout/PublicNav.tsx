@@ -1,6 +1,6 @@
 import { ArrowUpRight, Bell, LayoutGrid, LogOut, Menu, Search, Frame, User } from 'lucide-react';
 import * as React from 'react';
-import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from '@/lib/router';
 import { Logo } from '@/components/layout/Logo';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetClose, SheetContent, SheetTrigger } from '@/components/ui/dialog';

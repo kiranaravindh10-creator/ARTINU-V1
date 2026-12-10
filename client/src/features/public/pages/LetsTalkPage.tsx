@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 import * as React from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from '@/lib/router';
 import { toast } from 'sonner';
 import { CircleArrowLink, Container, Section } from '@/components/layout/primitives';
 import { Reveal } from '@/components/motion/reveal';

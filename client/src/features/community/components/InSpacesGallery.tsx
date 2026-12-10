@@ -9,7 +9,7 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, Building2, Frame as FrameIcon, LayoutGrid, MapPin, Square } from 'lucide-react';
 import * as React from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from '@/lib/router';
 import { EmptyState, ErrorState } from '@/components/ui/display';
 import { Photo } from '@/components/ui/photo';
 import { cn } from '@/lib/utils';

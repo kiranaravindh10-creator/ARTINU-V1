@@ -2,7 +2,7 @@ import type { PublicArtist } from '@artinu/shared';
 import { useQuery } from '@tanstack/react-query';
 import { motion, useReducedMotion } from 'framer-motion';
 import * as React from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from '@/lib/router';
 import { Container, Section, SectionHeading } from '@/components/layout/primitives';
 import { EASE, Reveal, Stagger, StaggerItem } from '@/components/motion/reveal';
 import { Button } from '@/components/ui/button';

@@ -2,7 +2,7 @@ import { ART_STYLE_LABELS, ART_STYLES } from '@artinu/shared';
 import { useQuery } from '@tanstack/react-query';
 import { Eye, UserSearch } from 'lucide-react';
 import * as React from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from '@/lib/router';
 import { CircleArrowLink, Container, Section } from '@/components/layout/primitives';
 import { Reveal, Stagger, StaggerItem } from '@/components/motion/reveal';
 import { Typewriter } from '@/components/motion/typewriter';

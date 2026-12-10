@@ -14,7 +14,7 @@ import ArtistsView from './view';
     /artists?q=…                  ./%5Fsearch, rendered per request
 
   next.config.mjs rewrites the last two to their twin (see "Address twins" in
-  lib/next-router-bridge.tsx), so the directory is filtered in the page's
+  lib/router.tsx), so the directory is filtered in the page's
   HTML, with the very keys and calls ArtistsPage makes - never the full
   directory first and the filtered one after hydration. A filter chosen on the
   page itself changes the address in place, as it always did.

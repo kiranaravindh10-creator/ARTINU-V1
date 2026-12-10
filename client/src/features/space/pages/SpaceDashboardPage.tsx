@@ -7,7 +7,7 @@ import {
 } from '@artinu/shared';
 import { useQuery } from '@tanstack/react-query';
 import { Building2, Frame } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link } from '@/lib/router';
 import {
   CircleArrow,
   Figure,

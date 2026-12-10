@@ -1,7 +1,7 @@
 import { formatDate, type CommunityThemeSummary } from '@artinu/shared';
 import { useQuery } from '@tanstack/react-query';
 import { CalendarDays, Lightbulb } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link } from '@/lib/router';
 import { EntityMeta } from '@/components/seo';
 import { THEMES_META } from '@/features/community/entity-meta';
 import { EmptyState, ErrorState } from '@/components/ui/display';

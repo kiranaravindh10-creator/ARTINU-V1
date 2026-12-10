@@ -62,7 +62,7 @@ const apiOrigin = () => (clientEnv.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000
     /community/discover   group, category, q, city    DiscoverPage
 
   An address with none of them is served by the page itself, and
-  src/lib/next-router-bridge.tsx maps the twins' paths back to the address the
+  src/lib/router.tsx maps the twins' paths back to the address the
   visitor sees. Their paths can never be a real page's:
 
     /artists/genre/<genre>   two segments, where an artist's page has one
@@ -124,7 +124,7 @@ const nextConfig = {
           Address twins (migration stage 3): pages whose first paint depends on
           their query string, sent to a twin that renders with it on the server.
           The visitor's address does not change. See "Address twins" in
-          src/lib/next-router-bridge.tsx, which maps these paths back.
+          src/lib/router.tsx, which maps these paths back.
         */
         ...addressTwins(),
         /*

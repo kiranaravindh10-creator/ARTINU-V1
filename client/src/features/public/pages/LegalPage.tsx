@@ -1,6 +1,6 @@
 import { COMMUNITY_GUIDELINES_VERSION, CONTACT, MIN_ORDER_QUANTITY } from '@artinu/shared';
 import * as React from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams } from '@/lib/router';
 import { Container, Section } from '@/components/layout/primitives';
 import { cn } from '@/lib/utils';
 

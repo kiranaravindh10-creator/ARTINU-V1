@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft } from 'lucide-react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from '@/lib/router';
 import { EntityMeta } from '@/components/seo';
 import { communityPostEntityMeta } from '@/features/community/entity-meta';
 import { ErrorState } from '@/components/ui/display';

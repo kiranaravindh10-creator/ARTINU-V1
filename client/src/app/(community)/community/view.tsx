@@ -1,7 +1,7 @@
 'use client';
 
 import CommunityFeedPage from '@/features/community/pages/CommunityFeedPage';
-import { RouteParams } from '@/lib/next-router-bridge';
+import { RouteParams } from '@/lib/router';
 
 /**
  * The page component, as the single-page app renders it; see app/(community)/layout.tsx.

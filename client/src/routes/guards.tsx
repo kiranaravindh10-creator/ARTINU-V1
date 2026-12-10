@@ -1,6 +1,6 @@
 import { INTERNAL_ROLES, ROLE_MODULES, hasPermission, type Permission, type Role } from '@artinu/shared';
 import * as React from 'react';
-import { Link, Navigate, Outlet, useLocation } from 'react-router-dom';
+import { Link, Navigate, Outlet, useLocation } from '@/lib/router';
 import { Logo } from '@/components/layout/Logo';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';

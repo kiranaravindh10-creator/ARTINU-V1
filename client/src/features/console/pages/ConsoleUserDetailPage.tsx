@@ -15,7 +15,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Copy, KeyRound, LifeBuoy, ShieldAlert, Trash2, UserRound } from 'lucide-react';
 import * as React from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from '@/lib/router';
 import { toast } from 'sonner';
 import { Block, PageHeader } from '@/components/layout/DashboardShell';
 import { AssistUserDialog } from '@/components/support/AssistUserDialog';

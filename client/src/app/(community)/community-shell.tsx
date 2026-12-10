@@ -3,7 +3,6 @@
 import { useEffect, type ReactNode } from 'react';
 import { HeadOwnerProvider } from '@/components/seo';
 import CommunityLayout from '@/features/community/CommunityLayout';
-import { NextRouterBridge } from '@/lib/next-router-bridge';
 
 /**
  * The community's frame around a page Next.js rendered: the same
@@ -11,7 +10,7 @@ import { NextRouterBridge } from '@/lib/next-router-bridge';
  * of an <Outlet />.
  *
  * As in the public site's frame (src/app/(public)/public-shell.tsx):
- * NextRouterBridge keeps the React Router links and hooks working, and
+ * The location and navigation come from lib/router.tsx (root layout), and
  * HeadOwnerProvider tells the pages' EntityMeta that the route's metadata has
  * already written the <head>.
  */
@@ -23,10 +22,10 @@ export function CommunityShell({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <NextRouterBridge>
+    <>
       <HeadOwnerProvider value="next">
         <CommunityLayout>{children}</CommunityLayout>
       </HeadOwnerProvider>
-    </NextRouterBridge>
+    </>
   );
 }

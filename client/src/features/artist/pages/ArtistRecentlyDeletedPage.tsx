@@ -1,7 +1,7 @@
 import { ARTWORK_RECOVERY_DAYS, formatDateTime } from '@artinu/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { RotateCcw, Trash2 } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link } from '@/lib/router';
 import { toast } from 'sonner';
 import { PanelHeader } from '@/components/layout/DashboardShell';
 import { Status } from '@/components/layout/panel';

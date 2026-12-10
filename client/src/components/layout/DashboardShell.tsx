@@ -1,7 +1,7 @@
 import { Bell, ChevronLeft, LogOut, Menu, Settings, User } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import * as React from 'react';
-import { Link, matchRoutes, Outlet, useLocation } from 'react-router-dom';
+import { Link, matchRoutes, Outlet, useLocation, usePendingPathname } from '@/lib/router';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/dialog';
 import { Avatar } from '@/components/ui/display';
@@ -16,7 +16,6 @@ import {
 import { useAuth } from '@/contexts/AuthContext';
 import { useUnreadNotifications } from '@/hooks/useNotifications';
 import { cn } from '@/lib/utils';
-import { router } from '@/routes/router';
 
 export interface DashboardNavItem {
   to: string;
@@ -24,7 +23,8 @@ export interface DashboardNavItem {
   icon: LucideIcon;
   end?: boolean;
   /**
-   * The routes that select this row, in React Router's path syntax. Without
+   * The routes that select this row, in React Router's path syntax (matched by
+   * lib/router.tsx's matchRoutes, with React Router's rules). Without
    * it the row owns `to` and, unless `end` is set, everything below it.
    */
   match?: string[];
@@ -40,7 +40,7 @@ export interface DashboardNavGroup {
 /**
  * Which row the current address belongs to - at most one.
  *
- * Every row's patterns go to React Router's own matcher as one flat route
+ * Every row's patterns go to React Router's matcher (lib/router.tsx) as one flat route
  * list, so the most specific route wins the way it does in the router itself:
  * `/console/users/employees` is Employees, not People & access, and
  * `/console/content/manager` is Homepage, not Curated lists. Asking each link
@@ -63,8 +63,8 @@ function useActiveRow(items: DashboardNavItem[], pathname: string): DashboardNav
 /**
  * The address the router is on, read the moment it changes.
  *
- * React Router renders every navigation as a React transition, and each screen
- * is a lazily loaded component (router.tsx). When the next screen's code is
+ * Next.js renders every navigation as a React transition, and each screen
+ * is its own code chunk (src/app/(app)). When the next screen's code is
  * not in the browser yet, React keeps the whole previous render on screen
  * until it arrives - and `useLocation()` with it. A sidebar driven by
  * `useLocation()` therefore kept the old row selected for as long as the
@@ -76,11 +76,9 @@ function useActiveRow(items: DashboardNavItem[], pathname: string): DashboardNav
  * follows every navigation - a click, a link in a page, Back, Forward - in the
  * same frame, while the screen still swaps only once it is ready.
  */
-const subscribeToRouter = (notify: () => void) => router.subscribe(() => notify());
-const routerPathname = () => router.state.location.pathname;
-
 function useRouterPathname(): string {
-  return React.useSyncExternalStore(subscribeToRouter, routerPathname);
+  // The pathname a navigation is heading to, the moment it starts (lib/router.tsx).
+  return usePendingPathname();
 }
 
 /**

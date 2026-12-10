@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, CalendarDays, Check, Loader2, Plus } from 'lucide-react';
 import * as React from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams } from '@/lib/router';
 import { toast } from 'sonner';
 import { EntityMeta } from '@/components/seo';
 import { themeEntityMeta } from '@/features/community/entity-meta';

@@ -12,7 +12,7 @@ import { BadgeCheck, Building2, Plus, TriangleAlert, Upload, X } from 'lucide-re
 import * as React from 'react';
 import { ErrorState } from '@/components/ui/display';
 import { Controller, useForm } from 'react-hook-form';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from '@/lib/router';
 import { toast } from 'sonner';
 import { PanelHeader } from '@/components/layout/DashboardShell';
 import { Status } from '@/components/layout/panel';

@@ -1,5 +1,5 @@
 import { RotateCw } from 'lucide-react';
-import { isRouteErrorResponse, Link, useRouteError } from 'react-router-dom';
+import { Link } from '@/lib/router';
 import { Logo } from '@/components/layout/Logo';
 import { Button } from '@/components/ui/button';
 import { Container } from '@/components/layout/primitives';
@@ -15,17 +15,19 @@ export function RouteFallback() {
 }
 
 /** Anything a route throws lands here rather than a white screen. */
-export function RouteError() {
-  const error = useRouteError();
-
-  const status = isRouteErrorResponse(error) ? error.status : null;
+/** A screen that failed to render. Given the error by each route group's error.tsx. */
+export function RouteError({ error }: { error?: unknown }) {
+  const status =
+    typeof error === 'object' && error !== null && typeof (error as { status?: unknown }).status === 'number'
+      ? (error as { status: number }).status
+      : null;
   const title =
     status === 404 ? 'We could not find that page.' : 'Something went wrong on our side.';
   const detail =
     error instanceof Error
       ? error.message
-      : isRouteErrorResponse(error)
-        ? error.statusText
+      : status !== null && typeof (error as { statusText?: unknown }).statusText === 'string'
+        ? (error as { statusText: string }).statusText
         : 'An unexpected error interrupted this page.';
 
   return (

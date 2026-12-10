@@ -1,6 +1,6 @@
 import { CONTACT } from '@artinu/shared';
 import { Check, Instagram, Linkedin, Mail } from 'lucide-react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation } from '@/lib/router';
 import { ArrowLink, Container, Section } from '@/components/layout/primitives';
 import { Reveal } from '@/components/motion/reveal';
 import { Button } from '@/components/ui/button';

@@ -5,7 +5,7 @@ interface State {
 }
 
 /**
- * The outermost safety net. React Router handles errors thrown inside routes,
+ * The outermost safety net. Each route group's error.tsx handles errors thrown inside routes,
  * but anything that fails above it — a provider, the router itself — would
  * otherwise unmount the tree and leave a blank page. This catches that and
  * says what happened.

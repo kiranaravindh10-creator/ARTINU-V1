@@ -2,7 +2,7 @@ import { SUGGESTED_TAGS, type Artwork, type ArtworkUploadInput } from '@artinu/s
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Info, Loader2, Upload, X } from 'lucide-react';
 import * as React from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from '@/lib/router';
 import { toast } from 'sonner';
 import { PanelHeader } from '@/components/layout/DashboardShell';
 import { Button } from '@/components/ui/button';

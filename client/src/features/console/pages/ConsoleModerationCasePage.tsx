@@ -8,7 +8,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Ban, PauseCircle, RotateCcw, ShieldAlert, TriangleAlert } from 'lucide-react';
 import * as React from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams } from '@/lib/router';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/layout/DashboardShell';
 import { Status } from '@/components/layout/panel';

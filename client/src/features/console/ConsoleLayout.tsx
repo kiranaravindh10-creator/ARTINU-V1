@@ -47,7 +47,7 @@ interface ConsoleItem {
   /** Any one of these modules is enough to see the section. */
   modules: string[];
   /**
-   * The routes that select this row (see router.tsx). Written out rather than
+   * The routes that select this row (see src/app/(app)/console). Written out rather than
    * inferred from `to`, because "everything under /console/users" would claim
    * Employees as well, and "everything under /console/content" would claim
    * Homepage and Announcements. The most specific match wins.

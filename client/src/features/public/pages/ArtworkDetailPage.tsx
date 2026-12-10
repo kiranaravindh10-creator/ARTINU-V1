@@ -19,7 +19,7 @@ import {
   Fingerprint,
 } from 'lucide-react';
 import * as React from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from '@/lib/router';
 import { toast } from 'sonner';
 import { Container, Section } from '@/components/layout/primitives';
 import { Button } from '@/components/ui/button';

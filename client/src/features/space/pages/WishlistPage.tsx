@@ -2,7 +2,7 @@ import { DEFAULT_FRAME, GALLERY_CATEGORY_LABELS, type ArtworkWithArtist } from '
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Heart, Frame } from 'lucide-react';
 import * as React from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from '@/lib/router';
 import { toast } from 'sonner';
 import { PanelHeader } from '@/components/layout/DashboardShell';
 import { Button } from '@/components/ui/button';

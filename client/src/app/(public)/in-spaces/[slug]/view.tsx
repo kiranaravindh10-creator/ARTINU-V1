@@ -1,7 +1,7 @@
 'use client';
 
 import SpaceLocationPage from '@/features/public/pages/SpaceLocationPage';
-import { RouteParams } from '@/lib/next-router-bridge';
+import { RouteParams } from '@/lib/router';
 
 /** The page component, as the single-page app renders it; see app/(public)/layout.tsx. */
 export default function SpaceLocationView() {

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Eye, Frame, MessageCircle, Sparkles, UserPlus, Users } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link } from '@/lib/router';
 import { Block, PageHeader } from '@/components/layout/DashboardShell';
 import { TrendChart } from '@/components/charts/charts';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/display';

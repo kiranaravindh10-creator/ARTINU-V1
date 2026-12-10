@@ -23,7 +23,7 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import * as React from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@/lib/router';
 import { PageHeader } from '@/components/layout/DashboardShell';
 import { Button } from '@/components/ui/button';
 import { EmptyState, Skeleton } from '@/components/ui/display';

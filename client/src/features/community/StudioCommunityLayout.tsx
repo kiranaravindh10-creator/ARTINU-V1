@@ -1,4 +1,4 @@
-import { NavLink, Outlet, useMatch } from 'react-router-dom';
+import { NavLink, Outlet, useMatch } from '@/lib/router';
 import { CommunitySidebar } from '@/features/community/CommunityLayout';
 import { CommunityBaseContext } from '@/features/community/base';
 import { cn } from '@/lib/utils';

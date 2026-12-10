@@ -1,7 +1,7 @@
 import { formatRelative, type ActivityItem } from '@artinu/shared';
 import { useQuery } from '@tanstack/react-query';
 import { Activity, MessageCircle, UserPlus, Lightbulb, Frame } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link } from '@/lib/router';
 import { EntityMeta } from '@/components/seo';
 import { ACTIVITY_META } from '@/features/community/entity-meta';
 import { EmptyState, ErrorState } from '@/components/ui/display';

@@ -16,7 +16,7 @@ import {
   Users,
 } from 'lucide-react';
 import * as React from 'react';
-import { Link, NavLink, Outlet, useMatch } from 'react-router-dom';
+import { Link, NavLink, Outlet, useMatch } from '@/lib/router';
 import { Logo } from '@/components/layout/Logo';
 import { Avatar } from '@/components/ui/display';
 import { Photo } from '@/components/ui/photo';

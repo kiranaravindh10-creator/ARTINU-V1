@@ -1,7 +1,7 @@
 import { OTP } from '@artinu/shared';
 import { useMutation } from '@tanstack/react-query';
 import * as React from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from '@/lib/router';
 import { toast } from 'sonner';
 import { AuthCard, AuthSplit } from '@/components/layout/AuthLayout';
 import { Button } from '@/components/ui/button';

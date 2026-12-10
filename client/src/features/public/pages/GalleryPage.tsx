@@ -7,7 +7,7 @@ import {
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowRight, ChevronLeft, ChevronRight, Filter, Heart, ImageOff, RotateCw, Search, Frame } from 'lucide-react';
 import * as React from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from '@/lib/router';
 import { toast } from 'sonner';
 import { Container, Section } from '@/components/layout/primitives';
 import { PageHeader } from '@/components/layout/DashboardShell';

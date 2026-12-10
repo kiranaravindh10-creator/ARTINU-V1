@@ -1,5 +1,5 @@
 import { LOCATION_CATEGORY_LABELS, type SpaceInstallation } from '@artinu/shared';
-import { Link } from 'react-router-dom';
+import { Link } from '@/lib/router';
 import { Photo } from '@/components/ui/photo';
 import { cn } from '@/lib/utils';
 import { useCommunityPath } from '@/features/community/base';

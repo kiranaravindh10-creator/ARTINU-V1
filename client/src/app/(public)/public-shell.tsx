@@ -3,15 +3,14 @@
 import { useEffect, type ReactNode } from 'react';
 import { PublicLayout } from '@/components/layout/PublicLayout';
 import { HeadOwnerProvider } from '@/components/seo';
-import { NextRouterBridge } from '@/lib/next-router-bridge';
 
 /**
  * The public site's frame - navigation, footer, help desk - around a page
  * Next.js rendered. The same PublicLayout the single-page app uses, given the
  * page as children instead of an <Outlet />.
  *
- * NextRouterBridge lets the frame and the pages keep their React Router links
- * and hooks (see lib/next-router-bridge.tsx). HeadOwnerProvider tells their
+ * The frame and the pages read the location and navigate through lib/router.tsx
+ * (provided once, in the root layout). HeadOwnerProvider tells their
  * MetaTags and EntityMeta that the route's generateMetadata has already
  * written the <head>.
  */
@@ -23,10 +22,10 @@ export function PublicShell({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <NextRouterBridge>
+    <>
       <HeadOwnerProvider value="next">
         <PublicLayout>{children}</PublicLayout>
       </HeadOwnerProvider>
-    </NextRouterBridge>
+    </>
   );
 }
