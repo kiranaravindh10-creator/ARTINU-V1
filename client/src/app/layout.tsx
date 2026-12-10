@@ -1,7 +1,7 @@
 import type { Viewport } from 'next';
 import type { ReactNode } from 'react';
-import { preload } from 'react-dom';
-import { BOOT_PANEL_HTML, BOOT_SCRIPT, BOOT_STYLE } from './boot-shell';
+import { BOOT_SCRIPT_NEXT, BOOT_STYLE } from './boot-shell';
+import { Providers } from './providers';
 import '../styles/globals.css';
 
 /*
@@ -10,6 +10,14 @@ import '../styles/globals.css';
 
   The viewport, theme-color and color-scheme tags come from `viewport` below,
   because Next.js writes its own viewport tag and two would conflict.
+
+  Stage 2 moved three things out:
+    - the title, description and social tags: each public page's own come from
+      its generateMetadata; the generic set for the single-page app's screens
+      from the catch-all route (src/app/[...slug]/client-app.tsx);
+    - the homepage hero preload, to the pages that use it (the homepage, and
+      the catch-all route as index.html had it);
+    - the boot panel's markup, which the boot script now creates (boot-shell.ts).
 */
 export const viewport: Viewport = {
   width: 'device-width',
@@ -20,20 +28,6 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
-  /*
-    The homepage hero photograph - the Largest Contentful Paint element -
-    requested while the HTML is still parsing. Through React's preload() rather
-    than a <link> element: React 19 hoists a rendered <link rel="preload"> into
-    its own resource list and also keeps the element, which wrote the tag twice.
-  */
-  preload('/image/home-hero-cafe-1440.webp', {
-    as: 'image',
-    imageSrcSet:
-      '/image/home-hero-cafe-640.webp 640w, /image/home-hero-cafe-1024.webp 1024w, /image/home-hero-cafe-1440.webp 1440w, /image/home-hero-cafe-1920.webp 1672w',
-    imageSizes: '100vw',
-    fetchPriority: 'high',
-  });
-
   return (
     <html lang="en">
       <head>
@@ -56,35 +50,13 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <link rel="preconnect" href="https://fonts.googleapis.com" crossOrigin="" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
 
-        {/*
-          Fallback title, description and social card for crawlers that never run
-          JavaScript. Each carries data-rh="true" so app-entry.tsx removes them
-          before the first render, leaving only the tags the route writes.
-        */}
-        <title data-rh="true">ARTINU | Photography &amp; Art Curation for Cafés in Bengaluru</title>
-        <meta data-rh="true" name="description" content="Curated photography for cafés, restaurants and offices in Bengaluru (Bangalore). ARTINU prints, frames, installs and rotates artists' work every month." />
-        <meta data-rh="true" property="og:site_name" content="ARTINU" />
-        <meta data-rh="true" property="og:type" content="website" />
-        <meta data-rh="true" property="og:title" content="ARTINU - Photography that brings spaces to life" />
-        <meta data-rh="true" property="og:description" content="Curated photography on rotation for cafés, restaurants, offices and hotels in Bangalore. We print, frame, install and rotate the work." />
-        <meta data-rh="true" property="og:image" content="https://artinu.in/image/artinu-share.jpg" />
-        <meta data-rh="true" property="og:image:width" content="1122" />
-        <meta data-rh="true" property="og:image:height" content="1402" />
-        <meta data-rh="true" property="og:image:alt" content="A framed ARTINU print of Mahajala, a photograph of a tiger by S R Kiran Aravindh" />
-        <meta data-rh="true" property="og:locale" content="en_IN" />
-        <meta data-rh="true" name="twitter:card" content="summary_large_image" />
-        <meta data-rh="true" name="twitter:title" content="ARTINU - Photography that brings spaces to life" />
-        <meta data-rh="true" name="twitter:description" content="Curated photography on rotation for cafés, restaurants, offices and hotels in Bangalore." />
-        <meta data-rh="true" name="twitter:image" content="https://artinu.in/image/artinu-share.jpg" />
-        <meta data-rh="true" name="twitter:image:alt" content="A framed ARTINU print of Mahajala, a photograph of a tiger by S R Kiran Aravindh" />
-
         <style dangerouslySetInnerHTML={{ __html: BOOT_STYLE }} />
       </head>
       <body>
-        {/* The app mounts here, in the browser only - nothing is rendered into it on the server. */}
-        <div id="root">{children}</div>
-        <div id="boot" role="alert" aria-live="polite" suppressHydrationWarning dangerouslySetInnerHTML={{ __html: BOOT_PANEL_HTML }} />
-        <script dangerouslySetInnerHTML={{ __html: BOOT_SCRIPT }} />
+        <div id="root">
+          <Providers>{children}</Providers>
+        </div>
+        <script dangerouslySetInnerHTML={{ __html: BOOT_SCRIPT_NEXT }} />
       </body>
     </html>
   );

@@ -32,8 +32,8 @@ import { useAuth } from '@/contexts/AuthContext';
 import { errorMessage } from '@/lib/api';
 import { IMAGES } from '@/lib/images';
 import { qk } from '@/lib/query';
-import { absoluteUrl, clampDescription, instagramUrl, ORGANIZATION_ID, SITE_URL } from '@/lib/seo';
 import { EntityMeta, NoIndex } from '@/components/seo';
+import { artistEntityMeta } from '@/features/public/entity-meta';
 import { catalogService } from '@/services/catalog.service';
 import { communityService } from '@/services/community.service';
 import { cn } from '@/lib/utils';
@@ -136,54 +136,6 @@ export default function ArtistProfilePage() {
     })),
   ];
 
-  /*
-    Real metadata and Person schema, now that the profile has actually loaded.
-    Until this ran, every photographer page shared a title built from the URL
-    slug ("vk — Photographer on ARTINU") and carried no entity markup at all,
-    so Google had nothing connecting the page to a named person, their city or
-    their work.
-
-    Every field below comes from the profile. Nothing is invented: a
-    photographer with no bio, city or links simply contributes fewer fields.
-  */
-  const artistPath = `/artists/${artist.slug}`;
-  const artistLocation = [artist.city, artist.country].filter(Boolean).join(', ');
-  const photographyBy = `Photography by ${artist.name}${artistLocation ? ` from ${artistLocation}` : ''} on ARTINU`;
-  // The bio alone never said whose page this was, or where.
-  const artistMetaDescription = clampDescription(
-    artist.bio?.trim()
-      ? `${photographyBy}. ${artist.bio.trim()}`
-      : `${photographyBy}, curated for cafés, restaurants and offices in Bengaluru.`,
-  );
-  // sameAs is a claim of ownership, so only links the photographer gave us,
-  // and only in a form that is actually a URL (a bare "@handle" is not).
-  const profileLinks = [absoluteUrl(artist.website), instagramUrl(artist.instagram)].filter(
-    (link): link is string => Boolean(link),
-  );
-
-  const artistJsonLd: Record<string, unknown> = {
-    '@context': 'https://schema.org',
-    '@type': 'ProfilePage',
-    mainEntity: {
-      '@type': 'Person',
-      // Artwork pages name the same id as their creator, linking the two.
-      '@id': `${SITE_URL}${artistPath}#person`,
-      name: artist.name,
-      url: `${SITE_URL}${artistPath}`,
-      jobTitle: 'Photographer',
-      ...(artist.bio ? { description: artist.bio } : {}),
-      ...(artist.avatarUrl ? { image: artist.avatarUrl } : {}),
-      ...(artist.genres?.length ? { knowsAbout: artist.genres } : {}),
-      ...(artistLocation
-        ? { homeLocation: { '@type': 'Place', name: artistLocation } }
-        : {}),
-      ...(profileLinks.length ? { sameAs: profileLinks } : {}),
-      // A member of the ARTINU community, not an employee: `worksFor` claimed
-      // a job for every photographer with a profile.
-      memberOf: { '@type': 'Organization', '@id': ORGANIZATION_ID, name: 'ARTINU', url: SITE_URL },
-    },
-  };
-
   const firstName = artist.name.split(' ')[0];
   const shortBio = artist.bio?.slice(0, 180) ?? '';
   const hasMoreBio = (artist.bio?.length ?? 0) > 180;
@@ -205,20 +157,8 @@ export default function ArtistProfilePage() {
 
   return (
     <>
-      <EntityMeta
-        title={`${artist.name} - Photographer${artist.city ? `, ${artist.city}` : ''} | ARTINU`}
-        description={artistMetaDescription}
-        path={artistPath}
-        image={artist.coverUrl || artist.avatarUrl}
-        imageAlt={`Photography by ${artist.name}`}
-        jsonLd={artistJsonLd}
-        ogType="profile"
-        breadcrumbs={[
-          { name: 'Home', url: SITE_URL },
-          { name: 'Artists', url: `${SITE_URL}/artists` },
-          { name: artist.name, url: `${SITE_URL}${artistPath}` },
-        ]}
-      />
+      {/* Real metadata and Person schema, from the profile: see ../entity-meta. */}
+      <EntityMeta {...artistEntityMeta(artist)} />
       <Container size="wide" className="pt-8">
         <div className="flex items-center justify-between gap-4">
           <Link

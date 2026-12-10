@@ -1,4 +1,6 @@
-import { motion, useReducedMotion, type Variants } from 'framer-motion';
+import { motion, type Variants } from 'framer-motion';
+// Hydration-safe in server-rendered pages; see lib/motion.ts.
+import { useReducedMotion } from '@/lib/motion';
 import * as React from 'react';
 import { cn } from '@/lib/utils';
 
@@ -9,6 +11,22 @@ import { cn } from '@/lib/utils';
  */
 
 export const EASE = [0.22, 1, 0.36, 1] as const;
+
+/*
+  data-reveal: reduced motion for server-rendered pages.
+
+  A page rendered on the server cannot know the visitor asked for reduced
+  motion, so its HTML carries the full-motion starting state - and the
+  starting state is what framer-motion keeps when the preference arrives one
+  render later (lib/motion.ts). A StaggerItem, which has no animation at all
+  with reduced motion, would be left invisible and 14px low. The rules in
+  globals.css (search "data-reveal") give these elements their reduced-motion
+  appearance from the first paint, before any script runs:
+    fade     - no movement; the fade still plays, as before (Reveal, PageTransition)
+    instant  - simply there, no fade either, as before (StaggerItem)
+  In a screen rendered only in the browser the rules change nothing: there the
+  components start from their reduced-motion state anyway.
+*/
 
 export function Reveal({
   children,
@@ -30,6 +48,7 @@ export function Reveal({
 
   return (
     <Component
+      data-reveal="fade"
       className={className}
       initial={reduced ? { opacity: 0 } : { opacity: 0, y }}
       whileInView={{ opacity: 1, y: 0 }}
@@ -85,7 +104,7 @@ export function StaggerItem({
   const reduced = useReducedMotion();
   const Component = motion[as];
   return (
-    <Component className={className} variants={reduced ? undefined : staggerChild}>
+    <Component data-reveal="instant" className={className} variants={reduced ? undefined : staggerChild}>
       {children}
     </Component>
   );
@@ -102,6 +121,7 @@ export function PageTransition({
   const reduced = useReducedMotion();
   return (
     <motion.div
+      data-reveal="fade"
       className={cn('min-h-[60vh]', className)}
       initial={reduced ? { opacity: 0 } : { opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}

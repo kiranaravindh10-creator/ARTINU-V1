@@ -94,4 +94,197 @@ Goal: the existing app running on Next.js 16.5.1, indistinguishable from the ori
   - The app now mounts within run-to-run spread on `/`, `/signin` and `/community`, where the per-run ranges overlap.
   - **Open item:** on `/gallery` the app still mounts later, at 3,783–4,622 ms against 3,212–3,884 ms. Its largest image still paints earlier. Stage 2 replaces this path for public pages: they become server-rendered. Re-measure `/gallery` then.
 
-**Stage 1 status:** built and verified. Not committed; waiting for approval.
+**Stage 1 status:** committed locally as `f52fe9c` on 2026-12-09, with the user's approval. Nothing pushed or deployed.
+
+## Stage 2 — public pages rendered natively by Next.js (verified, awaiting commit approval)
+
+### The `/gallery` "startup delay": what it actually was
+
+The Stage 1 measurement showed the app "mounting" 0.4–1.2 s later on `/gallery`. Investigated with a Chrome trace of the Stage 1 build against the original, on the same mobile profile with cold loads, 3 runs each (`trace.mjs`, `runs/trace-gallery-*.json`):
+
+| Milestone (median ms) | Original | Stage 1 |
+|---|---|---|
+| App's own JavaScript requested | 26 | 1,446 |
+| App's own JavaScript arrived | 2,250 | 2,435 |
+| Gallery page code requested | 3,064 | 2,816 |
+| Gallery data requested (`/api/users/artists`) | 5,206 | 3,984 |
+| First photograph arrived | 6,044 | 5,492 |
+| Largest Contentful Paint | 4,647 | 4,870 (ranges overlap) |
+| `__ARTINUMounted` marker | 2,795 | 3,119 |
+
+- **Cause:** the delay was in the marker, not in the page.
+  - The original sets `window.__ARTINUMounted` synchronously right after calling `createRoot().render()`, before React has rendered anything.
+  - Stage 1 set it in an effect after the app's first commit.
+  - The two numbers measure different moments, and the gap is that difference.
+- **Evidence:** on every milestone a visitor experiences (the page's code, its data, the first photograph), Stage 1 was already as early as the original or earlier. The largest paint was within run-to-run spread.
+- **Real but compensated:** Stage 1 requests the app's JavaScript in two waves.
+  - The framework comes first. The app is requested only once the framework has run (1.4 s later), because `client-app.tsx` imports it from inside the framework's module graph.
+  - The original sends one larger wave (354 kB) straight from the HTML.
+  - The smaller first wave and the lighter main thread make up the difference.
+  - Stage 2 removes the two-wave path for the public pages: their code is referenced from the HTML directly and their data is in the HTML.
+
+### What changed
+
+- **Routes:** `src/app/(public)` holds 15 routes:
+  - `/`, `/spaces`, `/gallery`, `/gallery/[artworkId]`;
+  - `/artists`, `/artists/[slug]`;
+  - `/about`, `/lets-talk`;
+  - `/join`, `/join/apply`, `/join/submitted`;
+  - `/in-spaces`, `/in-spaces/[slug]`;
+  - `/legal/[document]`, `/help`.
+- **Route files:**
+  - Each route has a server `page.tsx`, which provides the metadata, the cache lifetime and the server data, plus a client `view.tsx` that renders the existing page component unchanged.
+  - Pages without API data are static and re-rendered hourly. Pages with data re-render at most every minute. Record pages render on first request and are cached for 5 minutes, as the edge middleware's previews were.
+- **Metadata** (`lib/page-head.tsx`, `features/public/entity-meta.ts`):
+  - Every tag the app wrote in the browser through `MetaTags` and `EntityMeta` is now produced on the server, from the same functions and records: title, description, canonical, robots, Open Graph, Twitter and JSON-LD.
+  - The pages' own metadata code moved, verbatim, into shared functions that both the page and `generateMetadata` call.
+  - In the native pages, `MetaTags` and `EntityMeta` stand down (`components/seo/head-owner.ts`).
+- **Data** (`lib/server-prefetch.ts`):
+  - The server fetches what each page's components ask for, under the same React Query keys and through the same service functions. It hands the data over inside the page (`HydrationBoundary`).
+  - The data is marked stale, so the browser refetches on mount exactly as before: a cached page never delays a content change.
+  - One 3-second budget per render. Anything slower is left to the browser, as it always was, and an API that is asleep can never block or fail a page.
+- **Link previews:**
+  - The record pages' HTML now carries their own Open Graph tags for every reader. That replaces the Vercel edge middleware, which answered only recognised crawlers.
+  - `htmlLimitedBots` includes every crawler the middleware served, so they receive the tags inside `<head>`.
+- **Sitemap and robots:**
+  - `app/sitemap.ts` ports `scripts/generate-sitemap.mjs`, rule for rule.
+  - Generation is held to 50 s, because Next.js gives a page 60 s at build time. It regenerates hourly.
+  - `public/robots.txt` is unchanged. `public/sitemap.xml` (the dev fallback) was removed, because it would conflict with `app/sitemap.ts`.
+- **Navigation:**
+  - `lib/next-router-bridge.tsx` gives the existing components a React Router context whose location comes from Next.js and whose navigation goes through the Next.js router. Their `Link`, `NavLink`, `useNavigate`, `useParams` and `useSearchParams` keep working with no edits.
+  - The single-page app (`[...slug]`) hands its own links to native pages over to Next.js (`createAppRouter` in `routes/router.tsx`), so the visitor always gets the native page.
+- **Providers:** the providers moved to the root layout (`components/AppProviders.tsx`). The session, the query cache and the live-update connection persist across native pages and the single-page app. The DOM inside `#root` is unchanged.
+- **Boot panel:** the boot script now creates the panel itself, and "app is up" means `#root` has a `<main>` or `<header>`. Its markup in the layout would have been removed before hydration on server-rendered pages.
+- **Hydration safety:**
+  - Browser-only state is read one render after hydration. This covers the gallery's localStorage first page, the support-session banner and reduced motion (`lib/hydration.ts`, `lib/motion.ts`).
+  - The footer year suppresses a New Year mismatch.
+  - `Photo` takes an image the browser finished before hydration as loaded.
+  - Entrance-motion elements carry `data-reveal`, so reduced-motion visitors get the original appearance from the first paint (`components/motion/reveal.tsx`, `globals.css`).
+- **Let's Talk:** the route, layout and metadata are native. The body renders in the browser right after hydration: its first render depends on `?type=` and on today's date, which a static page cannot know.
+
+### Verification so far (Stage 2 build on port 5502 against the original on 5500)
+
+- **Routes (`routes-check.mjs`): 0 problems.**
+  - Status codes: every public, single-page-app, unknown and case-variant address returns 200, as before.
+  - Legacy redirects: the five `/artists/*.html` addresses redirect 308 to `/`, as `vercel.json` specifies.
+  - Headers: security headers as in `vercel.json`, no `X-Powered-By`, and static assets cached as immutable.
+  - `robots.txt`: byte-identical.
+  - Sitemap: identical to the original generator's output against the same API (30 URLs, the same dates and images).
+  - **Behaviour change:** a trailing slash (`/gallery/`) now redirects 308 to `/gallery`. Vercel served it as 200 with the app.
+- **SEO (`seo-check.mjs`): 23 of 23 pages identical.**
+  - Every head tag in the server HTML, and again after hydration, equals what the original wrote after its JavaScript ran.
+  - Crawlers that read the original's HTML got 6–17 wrong tags on these pages.
+- **Link previews:** WhatsApp, Facebook, X, LinkedIn, Slack, Telegram, Discord, Pinterest and Instagram all receive complete tags in `<head>`, and the share image loads.
+  - The card's title is now the page's own ("Title by Photographer | ARTINU"); the middleware wrote "Title — Photographer".
+  - Its description is the page's meta description.
+- **Functional flows (`flows.mjs`, both builds): 9 flows, 0 differences, 0 new errors.**
+  - Native ↔ single-page-app navigation, including Back and Forward, with no full reloads.
+  - Gallery search, sort, lightbox and the photograph's page.
+  - The artist genre filter in the address, and deep links to it.
+  - The application form's submission, carrying navigation state to `/join/submitted`, including after a reload.
+  - Let's Talk `?type=` presets.
+  - Signed in: the account menu, Dashboard and back, and sign-out on native pages.
+  - A legal page opened at a section, and "not found" leading into the site.
+- **Hydration (`hydration-check.mjs`):** no hydration errors on any public page, signed out, signed in or with reduced motion requested.
+  - The first run caught reduced-motion mismatches on five pages. They were fixed with `lib/motion.ts`.
+- **Visual comparison, first pass (`s2a`, 856 page-widths):** two real regressions found and fixed.
+  - **Photographs stuck invisible on server-rendered pages.**
+    - `Photo` starts at opacity 0 and fades in from its `onLoad` handler.
+    - A photograph in the server HTML can finish loading before React hydrates, and React never hears that event, so the photograph stayed behind its blur for good. A failed load would likewise never show its fallback.
+    - **Fix:** `components/ui/photo.tsx` checks once on mount whether the browser has already finished the image.
+  - **Reduced motion left `StaggerItem` content invisible and 14 px low.**
+    - The server renders the full-motion starting state. With reduced motion the item has no animation at all, so once the visitor's preference arrives the item is stranded in that state.
+    - The harness captures with reduced motion requested, which is how this showed up.
+    - **Fix:** a `data-reveal` attribute on the entrance-motion elements and two `prefers-reduced-motion` rules in `globals.css`. They give reduced-motion visitors the original appearance from the first paint, before any script: no movement, a fade where there was one, `StaggerItem` simply shown. In the single-page app the rules change nothing.
+  - Both fixes were confirmed by a targeted re-capture (18 page-widths: nothing moved, no invisible images).
+  - **About page under reduced motion:** a third fix. Its scroll-linked parallax values are fixed when created, so with the hydration-safe hook they kept the full-motion ranges. `AboutPage` uses `reduced` only for animation values that framer-motion writes itself, so it is back on framer-motion's own hook, its original file. That is the original reduced-motion behaviour, with no hydration error.
+- **Visual comparison, final pass** (`s2b`, 856 page-widths; About re-captured as `s2about`):
+  - **Tallies:** 568 identical, and layout changes on 9 page-widths (from 54). Nothing changed in SEO, overflow, errors or redirects.
+  - **No new errors:** the 24 captures with console errors are the same 404s as the original's (records that do not exist).
+  - **Every remaining difference:**
+    - **Gradient notation:** `0%` written as `0px`, also in `oklab()` colours. It renders the same.
+    - **Calendar effects:** this run crossed midnight, so "24 days ago" reads "25 days ago", "9 December" reads "10 December", and the `/lets-talk` calendar disables one more past day.
+    - **Timing text:** Console uptime and request share; "signed in N minutes ago".
+    - **Image resolution:** some photographs are a different `srcset` file.
+    - **One timing flake:** a reveal on `/artists` at 1920 px had not fired under four parallel captures. Three repeat captures on each build show it visible every time.
+    - **The original's capture hides content:** at 320 px both original baselines leave several About sections hidden (a quote, two photographs, two text blocks), because their reveals never fired during the capture's fast scroll. Stage 2 shows them.
+  - **Screenshots** (`_migration-harness/report-stage2/index.html`, original | Stage 2 | differing pixels, top 2,600 px):
+    - 24 of 28 key page-widths are pixel-identical.
+    - The home page and About at 1440 differ by 0.40% and 0.13%, from reveal timing, and Let's Talk at 390 by 0.01%.
+    - The gallery at 1440 shows 30%. That is the screenshot method: Chrome stretches the viewport to the page's height to shoot a full page, and the original re-flows its masonry at that moment. The element fingerprints, taken at the real 1440×900 viewport, are identical in both builds, and so is a plain viewport screenshot (`tmp/gallery-viewport.png`).
+  - **Explained, not regressions:**
+    - The `/lets-talk` calendar greys out one more day: the baselines were captured on 9 December and this run after midnight on 10 December.
+    - Timing text on the Console pages, as in Stage 1.
+    - Gradient notation on the single-page-app pages, as in Stage 1.
+    - **Image resolution:** some photographs are the same picture at another resolution. For example, an artist's work tile loads its 400 px file where the original used the 1600 px one. The server HTML starts all a page's images at once, while the app rendered them in sequence, so the browser's `srcset` choice (which prefers a file it already has) can differ.
+- **Performance** (`perf.mjs`; the same gzip proxy for both builds and 3 cold loads per page, as in Stage 1; medians, original → Stage 2; `runs/perf-stage2*.json`):
+
+  Phone profile: 4× CPU, 1.6 Mbps, 150 ms.
+
+  | Page | FCP ms | LCP ms | CLS | Blocking from start ms | Busy until ms |
+  |---|---|---|---|---|---|
+  | `/` | 5,052 → 1,676 | 7,872 → 4,460 | 0.211 → 0.0004 | 3,819 → 2,020 | 8,390 → 6,061 |
+  | `/gallery` | 4,520 → 2,324 | 6,600 → 6,072 | 0.211 → 0.0002 | 3,272 → 1,442 | 7,749 → 5,775 |
+  | `/gallery/[id]` | 5,552 → 1,784 | 8,888 → 5,316 | 0.165 → 0.001 | 4,006 → 1,574 | 8,162 → 5,575 |
+  | `/artists` | 4,840 → 1,824 | 7,792 → 5,692 | 0.211 → 0.0004 | 2,323 → 1,634 | 6,250 → 5,490 |
+  | `/artists/[slug]` | 4,616 → 1,816 | 7,000 → 5,044 | 0.446 → 0.007 | – | – |
+  | `/about` | 4,828 → 2,108 | 7,704 → 6,196 | 0.411 → 0.202 | – | – |
+  | `/signin` (app) | 3,856 → 1,056 | 6,684 → 5,940 | 0 → 0 | 2,157 → 1,025 | 6,530 → 5,018 |
+  | `/community` (app) | 4,072 → 1,080 | 8,656 → 6,216 | 0.0004 → 0.0004 | – | – |
+
+  FCP, LCP and CLS are from `perf-stage2`. The two blocking columns are from `perf-stage2-blocking`, a second run on the same builds and the same profile, made to add those measures.
+
+  - **Blocking time:**
+    - Measured the standard way (long tasks *after first paint*), blocking time rose on most native pages, for example 973 → 1,817 ms on `/gallery`.
+    - That window starts at first paint, which server rendering moved 2–4 s earlier. The original's long tasks ran before its late first paint and were never counted.
+    - Counted from navigation start, Stage 2 blocks the main thread 30–60% less on every page measured, and finishes its startup work 0.8–2.6 s earlier.
+  - **Desktop** (no throttling): first paint is earlier everywhere and the largest paint earlier or equal, except `/` (808 → 884 ms). CLS drops from about 0.22 to 0.0003. Blocking time is 0–149 ms on both, apart from `/` going 0 → 139 ms.
+  - **JavaScript and requests:** JavaScript transferred is within ±4% (346–400 kB). Native pages make 4–19 more requests, because their images are now in the HTML and start at once.
+  - **`/gallery` trace on Stage 2:**
+    - The first photograph is requested at about 40 ms, straight from the HTML (original 5,861 ms), and arrives at about 1.8 s (original 6.0 s).
+    - It becomes visible once the page hydrates, because `Photo` fades photographs in from JavaScript, as before.
+    - Showing server-rendered photographs without waiting for hydration is possible and would bring the largest paint forward further. It is left as a proposal.
+- **Final build:**
+  - All nine functional flows again identical (`runs/flows-stage2-final.json`), and no hydration errors (`runs/hydration-stage2-final.log`).
+  - The role walk-through (`walk.mjs`) gives identical results on both builds, with 0 failures:
+    - CEO, Manager, Photographer and Venue sign in through the form and open every navigation item by clicking (25, 19, 15 and 11);
+    - each is refused on every restricted page and signs out;
+    - there are no full reloads or remounts, and no page errors.
+  - Shared, server, client and edge typechecks pass.
+- **Local-harness artefact, not a regression:**
+  - In a reused browser tab, a full page load sometimes waits 18–50 s. The original waits longer, about 50 s against 18–23 s.
+  - Both local servers proxy the app's live-update stream (`useContentSSE`'s relative `/api/events/content`). On Vercel that address serves no stream.
+  - The capture and performance tools use a fresh browser context per page and are unaffected.
+
+### Stage 2: behaviour changes, open items and what was not tested
+
+- **Behaviour changes, deliberate:**
+  - **Trailing slash:** `/gallery/` redirects (308) to `/gallery`, Next.js's default. Vercel served it as 200.
+  - **Link-preview text:** a shared photograph's card now uses the page's own title and description ("Title by Photographer | ARTINU"). The edge middleware wrote "Title — Photographer" and its own blurb. The image is the same 1200 px resized copy.
+  - **Hero preload:** the homepage hero preload is requested by `/` and the single-page app's addresses only, no longer by every public page, where it competed with the page's own photographs.
+- **Open items:**
+  1. **`/artists?genre=…` or `?q=…` opened directly:**
+     - The server renders the unfiltered directory. A cached static page cannot see the query string, and the filter applies once the page hydrates.
+     - The original showed nothing until its JavaScript ran.
+     - Options: render filtered addresses per request (slower for those links), or hide the directory until hydration when the address carries a filter.
+  2. **Let's Talk:**
+     - Its body renders in the browser after hydration. Its first render depends on `?type=` and today's date.
+     - The frame and metadata are server-rendered.
+  3. **`/in-spaces` and `/in-spaces/[slug]` are `noindex`** (pre-existing): `lib/seo.ts` has no entry for them, so they fall into the "not found" defaults. This was kept, not fixed.
+  4. **Photographs wait for hydration:**
+     - Server-rendered photographs download early but become visible only after hydration, because `Photo` fades them in from JavaScript.
+     - Showing them as soon as they load would bring LCP forward. Proposed, not done.
+  5. **Reduced motion:**
+     - The homepage hero and the typed headings show their full-motion first state until hydration, then switch.
+     - `StaggerItem` and the reveals look as before from the first paint (`data-reveal`). The About page is unchanged.
+  6. **Stage 5 (deployment), needing approval:**
+     - Switch the Vercel project to Next.js with root directory `client`.
+     - Move `vercel.json`'s redirects and headers out; `next.config.mjs` has them.
+     - Retire the root `middleware.ts`.
+     - Drop `npm run sitemap` from the root `build` script.
+     - Set `NEXT_PUBLIC_API_URL`, or keep `VITE_API_URL`, which is mapped.
+- **Not tested:**
+  - An account whose home is `/`: no such test account. The hand-over path it would use is the one tested.
+  - Gallery infinite scroll beyond page 1: the test data has 15 photographs, fewer than one page of 24.
+  - Real Supabase image resizing in previews: the test environment stores images locally.
+  - Vercel's runtime: ISR, function limits and crawler handling there. That happens at deployment.

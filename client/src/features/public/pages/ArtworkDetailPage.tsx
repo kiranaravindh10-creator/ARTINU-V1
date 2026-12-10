@@ -31,11 +31,10 @@ import { AppreciateForArtwork } from '@/features/community/components/engagement
 import { useAuth } from '@/contexts/AuthContext';
 import { errorMessage } from '@/lib/api';
 import { qk } from '@/lib/query';
-import { clampDescription, ORGANIZATION_ID, SITE_URL } from '@/lib/seo';
 import { EntityMeta, NoIndex } from '@/components/seo';
+import { artworkEntityMeta } from '@/features/public/entity-meta';
 import { catalogService } from '@/services/catalog.service';
 import { cn } from '@/lib/utils';
-import { resizedUpload } from '@/lib/imageOptimization';
 
 export default function ArtworkDetailPage() {
   const { artworkId = '' } = useParams();
@@ -151,73 +150,12 @@ export default function ArtworkDetailPage() {
   const strip = [artwork, ...related].slice(0, 8);
   const index = related.findIndex((entry) => entry.id === artworkId);
 
-  /*
-    These pages carried `noindex` until now, so none of this existed. Each one
-    is a distinct photograph with a title, a photographer and often a place —
-    exactly the sort of page that answers a long-tail search the homepage never
-    will.
-
-    Every value comes from the artwork record. `creator` links the photograph to
-    the photographer's own page, which is the relationship Google needs to treat
-    them as connected entities rather than two unrelated URLs.
-  */
-  const artworkPath = `/gallery/${artwork.id}`;
   const credit = `${artwork.title} by ${artwork.artist.name}`;
-  const artworkTitle = `${credit} | ARTINU`;
-  // Whichever text is used, the snippet names the photograph and the photographer.
-  const artworkDescription = clampDescription(
-    artwork.description?.trim()
-      ? `${credit}. ${artwork.description.trim()}`
-      : `"${artwork.title}", a ${GALLERY_CATEGORY_LABELS[artwork.category] ?? artwork.category} ` +
-          `photograph by ${artwork.artist.name}${artwork.location ? ` shot in ${artwork.location}` : ''}. ` +
-          `Printed, framed and installed by ARTINU for cafés, restaurants and offices in Bengaluru.`,
-  );
-  const artistUrl = `${SITE_URL}/artists/${artwork.artist.slug}`;
-
-  const artworkJsonLd: Record<string, unknown> = {
-    '@context': 'https://schema.org',
-    '@type': 'ImageObject',
-    name: artwork.title,
-    contentUrl: artwork.imageUrl,
-    ...(artwork.thumbnailUrl ? { thumbnailUrl: artwork.thumbnailUrl } : {}),
-    url: `${SITE_URL}${artworkPath}`,
-    ...(artwork.description ? { description: artwork.description } : {}),
-    ...(artwork.width ? { width: artwork.width } : {}),
-    ...(artwork.height ? { height: artwork.height } : {}),
-    ...(artwork.location ? { contentLocation: { '@type': 'Place', name: artwork.location } } : {}),
-    ...(artwork.tags?.length ? { keywords: artwork.tags.join(', ') } : {}),
-    // The same id as the Person on the photographer's own page, so the two are one entity.
-    creator: {
-      '@type': 'Person',
-      '@id': `${artistUrl}#person`,
-      name: artwork.artist.name,
-      url: artistUrl,
-    },
-    // The credit line Google Images shows beside the photograph.
-    creditText: artwork.artist.name,
-    // The photographer keeps copyright; ARTINU licenses and installs the print.
-    copyrightHolder: { '@type': 'Person', name: artwork.artist.name },
-    provider: { '@type': 'Organization', '@id': ORGANIZATION_ID, name: 'ARTINU', url: SITE_URL },
-  };
 
   return (
     <>
-      <EntityMeta
-        title={artworkTitle}
-        description={artworkDescription}
-        path={artworkPath}
-        /* WhatsApp and Facebook refuse preview images past a few megabytes,
-           so a shared photograph must unfurl from a resized copy. */
-        image={resizedUpload(artwork.imageUrl, 1200)}
-        imageAlt={credit}
-        jsonLd={artworkJsonLd}
-        ogType="article"
-        breadcrumbs={[
-          { name: 'Home', url: SITE_URL },
-          { name: 'Gallery', url: `${SITE_URL}/gallery` },
-          { name: artwork.title, url: `${SITE_URL}${artworkPath}` },
-        ]}
-      />
+      {/* Title, description, share image and structured data: see ../entity-meta. */}
+      <EntityMeta {...artworkEntityMeta(artwork)} />
       <Container size="wide" className="pt-8">
         <div className="flex items-center justify-between gap-4">
           <Link

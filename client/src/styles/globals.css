@@ -587,6 +587,17 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+
+  /* Entrance motion in server-rendered pages, which arrive in their
+     full-motion starting state: the reduced-motion appearance from the first
+     paint. See the note on data-reveal in components/motion/reveal.tsx. */
+  [data-reveal] {
+    transform: none !important;
+  }
+
+  [data-reveal='instant'] {
+    opacity: 1 !important;
+  }
 }
 
 /* ── Explore Through Frames: the map and its markers ───────────────────────── */

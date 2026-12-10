@@ -28,7 +28,9 @@ import { catalogService } from '@/services/catalog.service';
 import { SLIDESHOW_CONTENT_ID, contentService } from '@/services/content.service';
 import { cn } from '@/lib/utils';
 import * as React from 'react';
-import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
+// Hydration-safe in server-rendered pages; see lib/motion.ts.
+import { useReducedMotion } from '@/lib/motion';
 import { preloadImage, getBlurPlaceholderSync } from '@/lib/imageOptimization';
 
 /**

@@ -4,6 +4,7 @@ import { ArrowLeft, Globe, Map as MapIcon, Navigation, Phone } from 'lucide-reac
 import { Link, useParams } from 'react-router-dom';
 import { Container } from '@/components/layout/primitives';
 import { EntityMeta, NoIndex } from '@/components/seo';
+import { locationAddress, locationEntityMeta } from '@/features/public/entity-meta';
 import { Avatar, EmptyState, ErrorState } from '@/components/ui/display';
 import { Photo } from '@/components/ui/photo';
 import { communityService } from '@/services/community.service';
@@ -25,10 +26,10 @@ export default function SpaceLocationPage() {
     );
   }
 
-  const address = [data.addressLine1, data.addressLine2, data.city, [data.state, data.pin].filter(Boolean).join(' '), data.country].filter(Boolean).join(', ');
+  const address = locationAddress(data);
   return (
     <Container className="space-y-12 py-10 sm:py-14">
-      <EntityMeta title={`${data.name} - ARTINU in Spaces | ARTINU`} description={`ARTINU photographs at ${data.name}, ${address}.`} path={`/in-spaces/${data.slug}`} image={data.coverUrl} />
+      <EntityMeta {...locationEntityMeta(data)} />
       <Link to="/in-spaces" className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink">
         <ArrowLeft className="size-4" /> ARTINU in Spaces
       </Link>

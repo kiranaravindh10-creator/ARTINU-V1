@@ -1,6 +1,6 @@
 import { INTERNAL_ROLES, type Role } from '@artinu/shared';
 import * as React from 'react';
-import { createBrowserRouter, Navigate, type RouteObject } from 'react-router-dom';
+import { createBrowserRouter, Navigate, type LoaderFunctionArgs, type RouteObject } from 'react-router-dom';
 import { PublicLayout } from '@/components/layout/PublicLayout';
 import { GuestOnlyRoute, ModuleRoute, PermissionRoute, ProtectedRoute } from '@/routes/guards';
 import { RouteError, RouteFallback } from '@/routes/route-states';
@@ -574,15 +574,135 @@ const communityRoutes: RouteObject = {
   children: [...communityPages, { path: '*', element: <Navigate to="/community" replace /> }],
 };
 
-export const router = createBrowserRouter([
-  verifyEmailRoute,
-  resetPasswordRoute,
-  confirmEmailChangeRoute,
-  authRoutes,
-  accountRoutes,
-  spaceRoutes,
-  artistRoutes,
-  consoleRoutes,
-  communityRoutes,
-  { path: '/', ...publicRoutes },
-]);
+// ── Pages Next.js renders natively (migration stage 2) ──────────────────────
+
+/**
+ * The public pages that are Next.js routes of their own (src/app/(public)).
+ * Written exactly as Next.js matches them: case-sensitive, no trailing slash.
+ * `/About` is not here, so the single-page app keeps serving it as it always
+ * has (React Router matches case-insensitively) instead of handing it to a
+ * Next.js route that does not exist and getting it straight back.
+ */
+const NATIVE_PUBLIC_PATHS: RegExp[] = [
+  /^\/$/,
+  /^\/spaces$/,
+  /^\/gallery$/,
+  /^\/gallery\/[^/]+$/,
+  /^\/artists$/,
+  /^\/artists\/[^/]+$/,
+  /^\/about$/,
+  /^\/lets-talk$/,
+  /^\/join$/,
+  /^\/join\/apply$/,
+  /^\/join\/submitted$/,
+  /^\/in-spaces$/,
+  /^\/in-spaces\/[^/]+$/,
+  /^\/legal\/[^/]+$/,
+  /^\/help$/,
+];
+
+export function isNativePath(pathname: string): boolean {
+  return NATIVE_PUBLIC_PATHS.some((pattern) => pattern.test(pathname));
+}
+
+/** Moves a navigation over to the Next.js router: `push` unless `replace`. */
+export type NativeHandoff = (href: string, replace: boolean) => void;
+
+let handoff: NativeHandoff | null = null;
+/** What the last navigate() call asked for, until that navigation settles. */
+let intent: { replace: boolean } | null = null;
+
+/*
+  The single-page app still contains the public pages, and its own links,
+  redirects and navigate() calls lead to them: the logo in a dashboard, a guard
+  sending someone home, the "not found" page's links. Under Next.js those
+  addresses belong to native pages, so instead of rendering its own copy the
+  app hands the navigation to the Next.js router, which renders the native page
+  and unmounts the app.
+
+  A loader is where React Router lets a navigation wait, and while it waits the
+  current screen stays up - so the visitor sees the page they clicked from
+  until the native one is ready, as with any lazily loaded screen. It never
+  settles: by the time it could, the app is gone.
+
+  Back and Forward arrive here with no navigate() call behind them. Next.js has
+  the same popstate and restores the native page itself, so nothing is handed
+  over, or the visit would gain a second history entry.
+*/
+function nativeHandoffLoader({ request }: LoaderFunctionArgs) {
+  if (!handoff) return null;
+  const url = new URL(request.url);
+  if (!isNativePath(url.pathname)) return null;
+  const asked = intent;
+  intent = null;
+  if (asked) handoff(`${url.pathname}${url.search}${url.hash}`, asked.replace);
+  return new Promise<never>(() => {});
+}
+
+function withNativeHandoff(route: RouteObject): RouteObject {
+  return {
+    ...route,
+    children: route.children?.map((child) =>
+      child.path === '*' ? child : ({ ...child, loader: nativeHandoffLoader } as RouteObject),
+    ),
+  } as RouteObject;
+}
+
+export type AppRouter = ReturnType<typeof createBrowserRouter>;
+
+/**
+ * The router the app is currently running on. Assigned by createAppRouter;
+ * DashboardShell reads it through this live binding.
+ */
+export let router: AppRouter;
+
+/** Makes `instance` the router DashboardShell reads. createAppRouter does this too. */
+export function activateRouter(instance: AppRouter): void {
+  router = instance;
+}
+
+/**
+ * Creates the app's router at the current address.
+ *
+ * A function rather than a module-level constant: under Next.js the app mounts
+ * and unmounts as a visitor moves between it and the native pages, and each
+ * mount needs a router created at the address it mounted on, after Next.js has
+ * written that address. (A module-level router was created whenever this file
+ * was first imported, at whatever address that happened to be, and kept a
+ * popstate listener for the rest of the visit.) Importing this file creates
+ * nothing, which also keeps it safe to import from a server-rendered page.
+ *
+ * `handoff` is given under Next.js only; see nativeHandoffLoader.
+ */
+export function createAppRouter(options: { handoff?: NativeHandoff } = {}): AppRouter {
+  handoff = options.handoff ?? null;
+  intent = null;
+  const instance = createBrowserRouter([
+    verifyEmailRoute,
+    resetPasswordRoute,
+    confirmEmailChangeRoute,
+    authRoutes,
+    accountRoutes,
+    spaceRoutes,
+    artistRoutes,
+    consoleRoutes,
+    communityRoutes,
+    { path: '/', ...(handoff ? withNativeHandoff(publicRoutes) : publicRoutes) },
+  ]);
+
+  if (handoff) {
+    // Every link, <Navigate> and navigate() goes through router.navigate.
+    const navigate = instance.navigate.bind(instance) as (to: unknown, opts?: unknown) => Promise<void>;
+    instance.navigate = ((to: unknown, opts?: { replace?: boolean }) => {
+      intent = typeof to === 'number' ? null : { replace: Boolean(opts?.replace) };
+      return navigate(to, opts);
+    }) as AppRouter['navigate'];
+    // A navigation that ended inside the app leaves nothing behind for the next one.
+    instance.subscribe((state) => {
+      if (state.navigation.state === 'idle') intent = null;
+    });
+  }
+
+  router = instance;
+  return instance;
+}

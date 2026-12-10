@@ -28,6 +28,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useCart } from '@/contexts/CartContext';
 import { qk } from '@/lib/query';
 import { readCached, writeCached } from '@/lib/persistedCache';
+import { useHydrated } from '@/lib/hydration';
 import { errorMessage } from '@/lib/api';
 import { catalogService } from '@/services/catalog.service';
 import { spaceService } from '@/services/space.service';
@@ -181,9 +182,21 @@ export default function GalleryPage({ variant = 'public' }: { variant?: 'public'
     and parses JSON, and this sits directly in the render path of the grid.
   */
   const cacheKey = `${GALLERY_FIRST_PAGE_CACHE}.${sortBy}`;
+  /*
+    Not while hydrating. A server-rendered gallery arrives with its first page
+    already in the query cache (from the server), and when the server could not
+    reach the API it arrives with skeletons; painting this visitor's copy from
+    localStorage during that first render would not match either. Once
+    hydration is over the copy is read, and the effect below hands it over if
+    the grid is still empty - the same first paint as before, one render later.
+  */
+  const hydrated = useHydrated();
   const cachedFirstPage = React.useMemo(
-    () => (searchQuery || !PERSIST_FIRST_PAGE ? null : readCached<Paginated<ArtworkWithArtist>>(cacheKey)),
-    [cacheKey, searchQuery],
+    () =>
+      !hydrated || searchQuery || !PERSIST_FIRST_PAGE
+        ? null
+        : readCached<Paginated<ArtworkWithArtist>>(cacheKey),
+    [hydrated, cacheKey, searchQuery],
   );
 
   const {
@@ -227,6 +240,26 @@ export default function GalleryPage({ variant = 'public' }: { variant?: 'public'
         }
       : {}),
   });
+
+  /*
+    The hand-over for a grid that was hydrated empty (see `hydrated` above).
+    `initialData` only applies when a query is first created, which for a
+    hydrated page was during hydration, so the copy is put in directly - with
+    its own timestamp, for the same reason as `initialDataUpdatedAt`. A request
+    already in flight still lands on top of it.
+  */
+  React.useEffect(() => {
+    if (!cachedFirstPage) return;
+    const key = qk.galleryInfinite({ sort: sortBy, search: searchQuery || undefined });
+    if (queryClient.getQueryData(key) !== undefined) return;
+    queryClient.setQueryData(
+      key,
+      { pages: [cachedFirstPage.data], pageParams: [1] },
+      { updatedAt: cachedFirstPage.at },
+    );
+    // Only when a copy is read: the key is derived from the same sort and search.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cachedFirstPage]);
 
   /*
     Persist the first page, but only when it came off the network.

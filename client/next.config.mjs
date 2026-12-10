@@ -90,6 +90,50 @@ const nextConfig = {
       ],
     };
   },
+  /*
+    vercel.json's redirects and security headers, so the Next.js server behaves
+    the same wherever it runs, locally included. When the Vercel project is
+    switched to Next.js (migration stage 5) vercel.json drops its copies.
+  */
+  async redirects() {
+    return ['siya', 'ayush', 'kiran', 'oum', 'alen'].map((name) => ({
+      source: `/artists/${name}.html`,
+      destination: '/',
+      permanent: true,
+    }));
+  },
+  async headers() {
+    return [
+      {
+        source: '/(.*)',
+        headers: [
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+        ],
+      },
+    ];
+  },
+  /*
+    Visitors who must get a page's metadata inside its <head>.
+
+    For a page rendered at request time Next.js can send the metadata after the
+    page has started streaming. That is fine for browsers, but link-preview
+    crawlers read only the <head> and run no JavaScript, so for them it renders
+    the whole head first. Its built-in list (the first line, as in Next.js
+    16.5.1) misses some of the services the old edge middleware served
+    (lib/share-preview.ts, the second line): Telegram, Instagram, Pinterest,
+    Embedly, Iframely and others. This is both lists.
+  */
+  htmlLimitedBots: new RegExp(
+    [
+      /[\w-]-Google|Google-[\w-]|Chrome-Lighthouse|Slurp|DuckDuckBot|baiduspider|yandex|sogou|bitlybot|tumblr|vkShare|quora link preview|redditbot|ia_archiver|Bingbot|BingPreview|applebot|facebookexternalhit|facebookcatalog|Twitterbot|LinkedInBot|Slackbot|Discordbot|WhatsApp|SkypeUriPreview|Yeti|googleweblight/
+        .source,
+      /Instagram|TelegramBot|Pinterest|W3C_Validator|Iframely|Embedly|nuzzel|outbrain|developers\.google\.com\/\+\/web\/snippet/
+        .source,
+    ].join('|'),
+    'i',
+  ),
 };
 
 export default nextConfig;
