@@ -142,9 +142,9 @@ const nextConfig = {
     };
   },
   /*
-    vercel.json's redirects and security headers, so the Next.js server behaves
-    the same wherever it runs, locally included. When the Vercel project is
-    switched to Next.js (migration stage 5) vercel.json drops its copies.
+    The redirects and security headers the Vite site set in vercel.json, so the
+    Next.js server behaves the same wherever it runs, locally included. Since
+    migration stage 5 these are the only copies (vercel.json is gone).
   */
   async redirects() {
     return [

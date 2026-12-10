@@ -1,7 +1,8 @@
 {
-  // The Vercel Edge Middleware and its helpers sit outside the three
-  // workspaces, so nothing else typechecks them. This file exists so
-  // `npm run typecheck` still does.
+  // lib/ sits outside the three workspaces, so nothing else typechecks it.
+  // (It held the Vercel Edge Middleware's helpers; the middleware itself was
+  // retired when the site moved to Next.js, which serves link previews from
+  // each page's metadata.) This file exists so `npm run typecheck` still does.
   "compilerOptions": {
     "strict": true,
     "noEmit": true,
@@ -15,5 +16,5 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true
   },
-  "include": ["middleware.ts", "lib/**/*.ts"]
+  "include": ["lib/**/*.ts"]
 }

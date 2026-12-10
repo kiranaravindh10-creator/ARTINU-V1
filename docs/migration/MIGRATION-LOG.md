@@ -440,7 +440,7 @@ Approved by the user on 2026-12-10 after the Stage 2 commit, with the same zero-
 
 Each diff was inspected before committing. Nothing was pushed or deployed.
 
-## Stage 4 — Studio, Space and Console on Next.js routing; React Router removed (verified, awaiting commit approval)
+## Stage 4 — Studio, Space and Console on Next.js routing; React Router removed (verified, committed `e4130de`)
 
 Approved by the user on 2026-12-10. No redesign, no schema, API or authentication-architecture changes, and no weaker permissions.
 
@@ -560,3 +560,67 @@ Approved by the user on 2026-12-10. No redesign, no schema, API or authenticatio
   - An account whose home is `/`.
   - Real email links with valid tokens (the test API prints emails to its console). The pages and their API calls are unchanged.
   - Vercel's runtime (Stage 5).
+
+## Gallery photographs shown on download (Stage 4 open item 1, user-approved 2026-12-10)
+
+- **The problem:** `Photo` holds each image at opacity 0 and fades it in once React has seen it load. In `/gallery`'s server-rendered HTML the photographs download early but stayed hidden until hydration.
+- **The fix,** gallery-only, with `Photo` untouched (`app/(public)/gallery/photo-reveal.ts`, inlined after the gallery's markup):
+  - A Photo image inside `<main>` that has finished downloading gets opacity 1, so Photo's own 300 ms fade plays the moment the file arrives.
+  - Once the page is interactive, Photo has marked those images loaded, and the script removes its inline opacity.
+  - No other page carries it, and no dimensions, crops or other animations change.
+- **Verified** (throttled phone, CPU 4×):
+  - The first photograph is visible at 1.8 s, and 6 are visible before hydration at 5.1 s. The original showed its first at 8.0 s.
+  - Phone LCP 6440 → 5852 ms, now faster than the original. Before the fix it was 6888/7776 ms.
+  - Desktop LCP 1244 → 1320 ms, within noise; the page hydrates within 0.5 s and the photographs' downloads decide it.
+  - No inline styles left after hydration, and no downloaded photo left hidden.
+  - Hydration in 4 modes: 0 errors. Capture at 390 px and 1440 px: identical (1440 px shows only the known full-page screenshot artifact). Flows F1 and F2 identical.
+
+## Stage 5 — cleanup and deployment configuration (local; nothing deployed)
+
+### Changes
+
+- **Removed:**
+  - `vercel.json`: the Vite site's settings (`outputDirectory: client/dist`, SPA rewrite to `/index.html`). Its redirects and headers live in `client/next.config.mjs`.
+  - `middleware.ts`: the Vercel Edge Middleware for link previews. Next.js serves each page's metadata to every reader.
+  - `scripts/generate-sitemap.mjs` and the `sitemap` step of `npm run build`. `client/src/app/sitemap.ts` replaces them.
+- **Added `client/vercel.json`** for a Vercel project whose Root Directory is `client`: framework `nextjs`, with install and build run from the repository root (`cd .. && npm install`, `cd .. && npm run build`), so the npm workspaces and `@artinu/shared` are available.
+- **Fixed `scripts/preflight.mjs`** (it runs before every build and dev start):
+  - Its "dependencies installed" check looked for `node_modules/vite`, removed in Stage 4, so `npm run build` and `npm run dev` would have stopped. It checks `next` now.
+  - Its `client/index.html` boot-script check had nothing left to check and is gone. `client/src/app/boot-shell.ts` guards that script at build time.
+- **`tsconfig.edge.json`** checks `lib/` only. `lib/share-preview.ts` stays, because `scripts/image-urls-check.ts` uses it.
+- **`.env.example`:**
+  - The client's variables are listed under `NEXT_PUBLIC_*`; the `VITE_*` names still work, mapped in `client/next.config.mjs`.
+  - The middleware's `SHARE_PREVIEW_API` is replaced by the sitemap's optional `SITEMAP_API`.
+
+### Verification
+
+- **`npm run build`** (exactly Vercel's build command): preflight, the typecheck of shared, server, client and edge, and `next build --webpack` with 111 pages all pass.
+- **Smoke tests on the production build:**
+  - `routes-check`: 0 problems (87 addresses, headers, `robots.txt`, sitemap, previews).
+  - Gallery checks: listed above.
+
+### Environment variables (Vercel project)
+
+| Variable | Where | Required | Notes |
+|---|---|---|---|
+| `NEXT_PUBLIC_API_URL` (or the existing `VITE_API_URL`) | build | yes | Absolute API URL, e.g. `https://artinu-v1.onrender.com/api`. Also used by the server's data requests. |
+| `NEXT_PUBLIC_MAP_TILE_URL`, `NEXT_PUBLIC_MAP_ATTRIBUTION` (or the `VITE_*` names) | build | no | Map tiles. Blank uses OpenStreetMap. |
+| `SITEMAP_API` | server | no | Defaults to the live API on Vercel. |
+
+- No server secret is read by the client build: `next.config.mjs` takes only `VITE_*` and `NEXT_PUBLIC_*` keys.
+
+### Making it live (each step needs the user's approval)
+
+1. Push `migration/nextjs` to GitHub and open a pull request. Nothing has been pushed.
+2. In the Vercel project, under Settings → General, set the Root Directory to `client` and the Framework Preset to Next.js. Leave "Include files outside the Root Directory" on.
+3. Check that the environment variables above are set. The existing `VITE_API_URL` is enough.
+4. Deploy the branch as a Preview first.
+5. On the Preview, verify the open items:
+   - the three community items (entering a weekly theme, Nearby, feed infinite scroll);
+   - real email links (verify, reset, change);
+   - share previews of a photograph's page from WhatsApp/X/LinkedIn;
+   - `sitemap.xml` and `robots.txt`;
+   - sign-in for each role;
+   - API 429s in Render's logs while crawlers visit.
+6. Merge to `main` and promote to Production.
+7. To roll back, use Vercel's Instant Rollback to the last Vite deployment. It serves that deployment's existing build, with no rebuild and no settings change. Rebuilding the Vite site later would need the old Root Directory (repo root) and framework settings, so note them before step 2.
