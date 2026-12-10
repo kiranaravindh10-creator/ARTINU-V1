@@ -2,7 +2,8 @@
 
 import { usePathname, useRouter } from 'next/navigation';
 import * as React from 'react';
-import { createPath, Route, Router, Routes, type Navigator, type To } from 'react-router-dom';
+import { createPath, Route, Router, Routes, useLocation, type Navigator, type To } from 'react-router-dom';
+import { useHydrated } from '@/lib/hydration';
 
 /*
   React Router, driven by Next.js, for the pages Next.js renders natively.
@@ -34,7 +35,34 @@ import { createPath, Route, Router, Routes, type Navigator, type To } from 'reac
   (until then the location matches what the server rendered), and kept current
   afterwards: popstate, this navigator's own changes, and every pathname Next.js
   moves to.
+
+  ── Address twins (migration stage 3) ──────────────────────────────────────
+
+  A few pages show something different for their query string from the very
+  first paint: /artists?genre=street lists street photographers, and
+  /artists?q=raj has its search box filled. A statically built
+  page cannot see the query string, so next.config.mjs rewrites those
+  addresses to a twin of the page that can - /artists/genre/street (built
+  per genre) or /artists/_search (rendered per request) - and the twin
+  passes the query string to RouteParams below. The address bar keeps the
+  address the visitor asked for, but on the server Next.js reports the twin's
+  path; visiblePath maps it back, so the frame and the page see the same
+  address on the server as in the browser.
 */
+
+/** The rewrite destinations in next.config.mjs, and the addresses they serve. */
+const TWIN_PATHS: ReadonlyArray<readonly [RegExp, string]> = [
+  [/^\/artists\/genre\/[^/]+$/, '/artists'],
+  [/^(\/.+)\/(?:_|%5F)search$/i, '$1'],
+];
+
+/** The address a visitor sees for a path Next.js reports; unchanged for every ordinary page. */
+export function visiblePath(pathname: string): string {
+  for (const [pattern, replacement] of TWIN_PATHS) {
+    if (pattern.test(pathname)) return pathname.replace(pattern, replacement);
+  }
+  return pathname;
+}
 
 interface LiveLocation {
   pathname: string;
@@ -144,7 +172,7 @@ function useNextNavigator(): Navigator {
 }
 
 export function NextRouterBridge({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname() ?? '/';
+  const pathname = visiblePath(usePathname() ?? '/');
   const navigator = useNextNavigator();
   const snapshot = React.useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   const last = React.useRef<LiveLocation | null>(null);
@@ -201,10 +229,32 @@ export function NextRouterBridge({ children }: { children: React.ReactNode }) {
  * this only reads the values out of the address. If the pattern somehow does
  * not match, the page still renders, without parameters, and shows its own
  * "not found" state.
+ *
+ * `search` is for an address twin (see the note at the top): the query string
+ * the server rendered the page with. The page reads it while hydrating - so
+ * its first render in the browser is the one the server sent - and the address
+ * bar's own from then on, which carries the same values.
  */
-export function RouteParams({ pattern, children }: { pattern: string; children: React.ReactNode }) {
+export function RouteParams({
+  pattern,
+  search,
+  children,
+}: {
+  pattern: string;
+  search?: string;
+  children: React.ReactNode;
+}) {
+  const hydrated = useHydrated();
+  const current = useLocation();
+  /*
+    Given a location, <Routes> wraps the page in a location provider of its
+    own; without one it does not. So a twin always passes one - the server's
+    query string until hydration is over, the address bar's after - and the
+    page is never remounted when hydration ends.
+  */
+  const location = search === undefined ? undefined : hydrated ? current : { ...current, search };
   return (
-    <Routes>
+    <Routes location={location}>
       <Route path={pattern} element={children} />
       <Route path="*" element={children} />
     </Routes>

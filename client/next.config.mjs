@@ -48,6 +48,43 @@ const clientEnv = Object.fromEntries(
   }).filter(([, value]) => value !== undefined),
 );
 
+/** The API's origin, for the local /api and /uploads proxy. */
+const apiOrigin = () => (clientEnv.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/api').replace(/\/api\/?$/, '');
+
+/*
+  Address twins (migration stage 3): an address whose first paint depends on
+  its query string is rewritten to a twin of its page that renders with it,
+  because a page built ahead never sees the query string. The parameters are
+  the ones each page reads:
+
+    /artists              genre, q                    ArtistsPage
+
+  An address with none of them is served by the page itself, and
+  src/lib/next-router-bridge.tsx maps the twins' paths back to the address the
+  visitor sees. Their paths can never be a real page's:
+
+    /artists/genre/<genre>   two segments, where an artist's page has one
+    /…/_search               a %5F folder: a segment starting with "_", which
+                             no artist slug can have (slugify drops them)
+
+  (The genre twin is not a %5F folder because Next.js 16.5.1 does not build a
+  %5F folder's generateStaticParams pages ahead; it only renders them on demand.)
+*/
+function addressTwins() {
+  const query = (key, value) => ({ type: 'query', key, ...(value ? { value } : {}) });
+  return [
+    // A search can be anything, so it is rendered per request - with or without a genre.
+    { source: '/artists', has: [query('q')], destination: '/artists/_search' },
+    // A genre on its own has a page built ahead.
+    {
+      source: '/artists',
+      has: [query('genre', '(?<genre>[^/]+)')],
+      missing: [query('q')],
+      destination: '/artists/genre/:genre',
+    },
+  ];
+}
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   env: clientEnv,
@@ -75,18 +112,27 @@ const nextConfig = {
     };
     return config;
   },
-  /*
-    Vite's dev and preview servers proxied /api and /uploads to the API. That
-    proxy never existed on Vercel, where the client calls the API by its own
-    address. So these rewrites run everywhere except Vercel - same as before.
-  */
   async rewrites() {
-    if (process.env.VERCEL) return [];
-    const target = (clientEnv.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/api').replace(/\/api\/?$/, '');
     return {
       beforeFiles: [
-        { source: '/api/:path*', destination: `${target}/api/:path*` },
-        { source: '/uploads/:path*', destination: `${target}/uploads/:path*` },
+        /*
+          Address twins (migration stage 3): pages whose first paint depends on
+          their query string, sent to a twin that renders with it on the server.
+          The visitor's address does not change. See "Address twins" in
+          src/lib/next-router-bridge.tsx, which maps these paths back.
+        */
+        ...addressTwins(),
+        /*
+          Vite's dev and preview servers proxied /api and /uploads to the API.
+          That proxy never existed on Vercel, where the client calls the API by
+          its own address. So these run everywhere except Vercel - same as before.
+        */
+        ...(process.env.VERCEL
+          ? []
+          : [
+              { source: '/api/:path*', destination: `${apiOrigin()}/api/:path*` },
+              { source: '/uploads/:path*', destination: `${apiOrigin()}/uploads/:path*` },
+            ]),
       ],
     };
   },
@@ -96,11 +142,20 @@ const nextConfig = {
     switched to Next.js (migration stage 5) vercel.json drops its copies.
   */
   async redirects() {
-    return ['siya', 'ayush', 'kiran', 'oum', 'alen'].map((name) => ({
-      source: `/artists/${name}.html`,
-      destination: '/',
-      permanent: true,
-    }));
+    return [
+      ...['siya', 'ayush', 'kiran', 'oum', 'alen'].map((name) => ({
+        source: `/artists/${name}.html`,
+        destination: '/',
+        permanent: true,
+      })),
+      /*
+        The twins' own paths are not addresses anyone should land on: send a
+        direct visit to the address the twin serves. (Rewrites are applied
+        after redirects, so this never touches a rewritten request.)
+      */
+      { source: '/artists/genre/:genre', destination: '/artists?genre=:genre', permanent: false },
+      { source: '/artists/_search', destination: '/artists', permanent: false },
+    ];
   },
   async headers() {
     return [
