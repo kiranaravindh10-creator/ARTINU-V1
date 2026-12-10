@@ -5,6 +5,7 @@ import { qk } from '@/lib/query-keys';
 import { ServerPrefetch } from '@/lib/server-prefetch';
 import { catalogService } from '@/services/catalog.service';
 import { contentService } from '@/services/content.service';
+import { GALLERY_PHOTO_REVEAL } from './photo-reveal';
 import GalleryView from './view';
 
 /*
@@ -45,6 +46,8 @@ export default async function GalleryRoute() {
         <GalleryView />
       </HydrationBoundary>
       <JsonLd data={head.jsonLd} />
+      {/* Shows each photograph as soon as it has downloaded; see ./photo-reveal.ts. */}
+      <script dangerouslySetInnerHTML={{ __html: GALLERY_PHOTO_REVEAL }} />
     </>
   );
 }
