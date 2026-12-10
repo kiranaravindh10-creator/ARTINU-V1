@@ -2,7 +2,7 @@ import axios, { AxiosError, type AxiosInstance } from 'axios';
 import type { ApiError } from '@artinu/shared';
 import { activeSupportSession, endSupportSession } from '@/lib/support-session';
 
-const TOKEN_KEY = 'artinu.token';
+export const TOKEN_KEY = 'artinu.token';
 
 /**
  * Where the session token lives.

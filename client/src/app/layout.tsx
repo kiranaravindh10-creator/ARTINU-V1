@@ -2,6 +2,7 @@ import type { Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { BOOT_SCRIPT_NEXT, BOOT_STYLE } from './boot-shell';
 import { Providers } from './providers';
+import { SESSION_RESTORE_SCRIPT } from './session-restore';
 import '../styles/globals.css';
 
 /*
@@ -29,8 +30,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    // suppressHydrationWarning: the session script below may add data-session
+    // to <html> before React hydrates it (see session-restore.ts).
+    <html lang="en" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: SESSION_RESTORE_SCRIPT }} />
         {/* Favicon system */}
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
         <link rel="shortcut icon" type="image/x-icon" href="/favicon.ico" />

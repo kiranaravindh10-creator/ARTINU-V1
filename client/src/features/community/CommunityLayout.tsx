@@ -55,7 +55,7 @@ function ProfileCard() {
   const { user, profile, isAuthenticated } = useAuth();
   if (!isAuthenticated || !user) {
     return (
-      <div className="rounded-2xl border border-line-soft bg-surface p-4">
+      <div className="rounded-2xl border border-line-soft bg-surface p-4" data-signed-out-only="">
         <p className="font-display text-lg leading-snug text-ink">Join the ARTINU community</p>
         <p className="mt-1 text-xs leading-relaxed text-muted">Follow photographers, comment, and keep the photographs you love. Appreciating needs no account.</p>
         <div className="mt-3 flex gap-2">

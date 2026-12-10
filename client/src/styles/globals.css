@@ -764,3 +764,11 @@
 .artinu-map.is-far .artinu-place__label {
   display: none;
 }
+
+/* A returning visitor's session is restored in the browser, so a page rendered
+   on the server arrives signed out. Until the session settles, the controls
+   only a signed-out visitor should see keep their space but stay hidden.
+   See src/app/session-restore.ts. */
+html[data-session='restoring'] [data-signed-out-only] {
+  visibility: hidden;
+}

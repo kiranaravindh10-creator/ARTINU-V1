@@ -10,6 +10,7 @@ import { AuthProvider } from '@/contexts/AuthContext';
 import { CartProvider } from '@/contexts/CartContext';
 import { ContentSSEProvider } from '@/components/ContentSSEProvider';
 import { ReadOnlyBanner } from '@/components/ReadOnlyBanner';
+import { SessionRestoreSignal } from '@/components/SessionRestoreSignal';
 import { SupportSessionBanner } from '@/components/support/SupportSessionBanner';
 import { queryClient as browserQueryClient } from '@/lib/query';
 
@@ -40,6 +41,8 @@ export function AppProviders({
               <TooltipProvider delayDuration={200} skipDelayDuration={400}>
                 <div className="bg-noise" />
                 <ContentSSEProvider />
+                {/* Renders nothing; see src/app/session-restore.ts. */}
+                <SessionRestoreSignal />
                 {/* Above everything while an administrator is assisting an account. */}
                 <SupportSessionBanner />
                 {/* Above everything while the server is in read-only mode. */}

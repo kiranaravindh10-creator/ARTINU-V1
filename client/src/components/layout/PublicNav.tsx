@@ -151,7 +151,7 @@ export function PublicNav() {
               </DropdownMenuContent>
             </DropdownMenu>
           ) : (
-            <Button variant="ghost" size="sm" asChild className="hidden lg:inline-flex">
+            <Button variant="ghost" size="sm" asChild className="hidden lg:inline-flex" data-signed-out-only="">
               <Link to="/signin">Sign In</Link>
             </Button>
           )}
@@ -201,10 +201,10 @@ export function PublicNav() {
                   </>
                 ) : (
                   <>
-                    <Button asChild>
+                    <Button asChild data-signed-out-only="">
                       <Link to="/lets-talk">Let&rsquo;s Talk</Link>
                     </Button>
-                    <Button variant="outline" asChild>
+                    <Button variant="outline" asChild data-signed-out-only="">
                       <Link to="/signin">Sign In</Link>
                     </Button>
                   </>
