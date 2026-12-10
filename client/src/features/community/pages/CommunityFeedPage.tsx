@@ -4,6 +4,7 @@ import { Loader2, LocateFixed, UserPlus } from 'lucide-react';
 import * as React from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { EntityMeta } from '@/components/seo';
+import { COMMUNITY_FEED_META } from '@/features/community/entity-meta';
 import { EmptyState, ErrorState } from '@/components/ui/display';
 import { cn } from '@/lib/utils';
 import { communityService } from '@/services/community.service';
@@ -78,7 +79,7 @@ export default function CommunityFeedPage() {
 
   return (
     <div className="space-y-5">
-      <EntityMeta title="Community | ARTINU" description="Photographs from ARTINU's photographers - appreciate the ones that move you." path="/community" />
+      <EntityMeta {...COMMUNITY_FEED_META} />
       <div>
         <p className="flex items-center gap-2 font-label text-[0.6875rem] font-medium uppercase tracking-[0.16em] text-bronze">
           <AppreciateMark className="size-4" filled /> The ARTINU community

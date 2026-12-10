@@ -31,7 +31,7 @@ port 4400, which has no demo data and no access to production.
 - **Baseline captures:** `base1` and `base2` of the original production build, served by `vite preview` on port 5500 against the test API on 4400.
 - **Found in the original, recorded as pre-existing (not migration regressions):** `useContentSSE` opens `/api/events/content` as a relative URL. On Vercel nothing serves `/api`, so in production live updates receive the app's HTML and retry. The migration keeps this behaviour unchanged.
 
-## Stage 1 — Next.js shell (verified, awaiting commit approval)
+## Stage 1 — Next.js shell (verified, committed `f52fe9c`)
 
 Goal: the existing app running on Next.js 16.5.1, indistinguishable from the original.
 
@@ -96,7 +96,9 @@ Goal: the existing app running on Next.js 16.5.1, indistinguishable from the ori
 
 **Stage 1 status:** committed locally as `f52fe9c` on 2026-12-09, with the user's approval. Nothing pushed or deployed.
 
-## Stage 2 — public pages rendered natively by Next.js (verified, awaiting commit approval)
+## Stage 2 — public pages rendered natively by Next.js (verified, committed `431a0f2`)
+
+**Stage 2 status:** committed locally as `431a0f2` on 2026-12-10, with the user's approval, after a review of the full diff and a scan for credentials and environment files. Nothing pushed or deployed. Open item 1 below (`/artists?genre=`) and a signed-in header issue found later are resolved in Stage 3.
 
 ### The `/gallery` "startup delay": what it actually was
 
@@ -288,3 +290,145 @@ The Stage 1 measurement showed the app "mounting" 0.4–1.2 s later on `/gallery
   - Gallery infinite scroll beyond page 1: the test data has 15 photographs, fewer than one page of 24.
   - Real Supabase image resizing in previews: the test environment stores images locally.
   - Vercel's runtime: ISR, function limits and crawler handling there. That happens at deployment.
+
+## Stage 3 — the community rendered natively by Next.js (verified, awaiting commit approval)
+
+Approved by the user on 2026-12-10 after the Stage 2 commit, with the same zero-regression standard. Everything stays local.
+
+### What the server renders, and what stays in the browser
+
+- **The rule:** the server renders what is the same for every visitor and every clock. Anything that depends on the visitor stays in the browser, exactly as before.
+- **Why the feed and posts can't be server-rendered:**
+  - The community API answers per visitor. Every call carries the browser's visitor ID, and signed-in calls carry the session token.
+  - It returns whether you have appreciated or saved each photograph, whom you follow (and leaves a photographer's own card out of Discover), and the "Recommended for you" list. The feed itself is personal.
+  - The server has neither the visitor ID nor the token, because sign-in lives in `localStorage`/`sessionStorage`. Moving it into cookies would be an authentication change, which this migration must not make.
+  - Rendering that data on the server would show a signed-in photographer their own card and wrong Follow buttons, then correct them after hydration.
+- **Per page:**
+
+| Page | Server renders | Browser renders, as before |
+|---|---|---|
+| `/community` (feed) | frame, heading, tabs, category chips, placeholders, head | the photographs |
+| `/community/discover` | frame, heading, search fields, chips, placeholders, head | shelves and results |
+| `/community/explore` | frame (wide layout), head | the map (Leaflet needs a browser from import) |
+| `/community/spaces` | frame, heading, **every installation**, head | — |
+| `/community/themes` | frame, heading, placeholders, head | the list (dates and Open/Closed depend on the visitor's clock and time zone) |
+| `/community/themes/[slug]` | frame, placeholder, head with the theme's title and cover | the theme, its entries, the photographer's Enter panel |
+| `/community/p/[id]` | frame, placeholder, head with the photograph (share previews) | the photograph with this visitor's appreciation, save and follow state |
+| `/community/saved`, `/community/activity` | frame, the app's loading placeholder, head | the page, after hydration (it belongs to the signed-in visitor) |
+
+- `/studio/community/*` (the same pages inside the Studio) stays in the single-page app until Stage 4.
+
+### What changed
+
+- **Routes:** `src/app/(community)` has a layout, `community-shell.tsx` (the same `CommunityLayout`, given its page as children, inside the React Router bridge) and one route per page. The single-page app hands navigations to these addresses over to Next.js (`routes/router.tsx`). The Studio's copy of the routes is untouched.
+- **Head:** each page's `EntityMeta` props moved unchanged into `features/community/entity-meta.ts`, used by the pages and by the routes. `lib/page-head.tsx` gains `buildEntityHead`: the community never had `MetaTags`, so its heads have no `robots` tag, no `og:locale` and no route JSON-LD, unlike the public pages. A post's and a theme's head are built from an anonymous server request made directly to the API, without a visitor ID: the server is not a visitor.
+- **Address twins:** this resolves Stage 2 open item 1, and covers the community's own filters.
+  - Pages whose first paint depends on the query string are rewritten by `next.config.mjs` to a twin of the page that renders with it. The visitor's address doesn't change.
+
+    | Address | Served by |
+    |---|---|
+    | `/artists?genre=…` | `/artists/genre/[genre]`, built ahead for every genre and cached like `/artists` |
+    | `/artists?q=…` | `/artists/_search`, rendered per request within the 3 s data budget |
+    | `/community?tab=…&category=…` | `/community/_search`, per request, with no API call |
+    | `/community/discover?q=…&city=…&group=…&category=…` | `/community/discover/_search`, per request, with no API call |
+
+  - `lib/next-router-bridge.tsx` maps the twins' paths back to the visible address. `RouteParams` takes the server's query string for hydration.
+  - Direct visits to a twin's own path redirect (307) to the address it serves.
+  - Discover reads `?q=` and `?city=` only on its first render. Without a twin, a hydrated page would have dropped them entirely.
+- **Scroll:**
+  - Measured on the original: navigations never scrolled, except that public pages went to the top through `PublicLayout`'s `ScrollToTop`. The community kept its position, clamped to the new page's height.
+  - Next.js scrolls to the top on every navigation, which Stage 2 had kept for navigations it started. The bridge and the app's hand-over now pass `scroll: false`, so `ScrollToTop` alone decides, as it always did.
+- **Signed-in visitors on server-rendered pages:** a gap missed in Stage 2.
+  - The header's "Sign In", and the community's "Join the ARTINU community" card, rendered for everyone until the session was restored after hydration. On a slow phone that was seconds; in the original, about the length of the session request.
+  - A head script (`app/session-restore.ts`) marks the page as restoring a session when a token is stored. Elements marked `data-signed-out-only` keep their space but stay hidden until `components/SessionRestoreSignal.tsx` sees the session settle.
+  - Visitors without a token see no change. Nothing about sign-in itself changed; `lib/api.ts` only exports its storage key.
+
+### Stage 3 verification (build on port 5502, original on 5500, test API on 4400)
+
+- **Build and types:** `next build --webpack` passes with 37 pages. The genre twin is built ahead for all 10 genre values (`all` plus nine). The repository typecheck passes: shared, server, client and edge.
+- **Routes** (`routes-check`, `runs/routes-stage3.json`): 0 problems.
+  - Every community page, filtered address and Studio community page returns the original's status.
+  - The twins' own paths redirect (307) to the address they serve; the original showed its not-found page there.
+  - Headers, `robots.txt` and the sitemap (30/30) are unchanged.
+  - Link previews for 9 crawlers plus a browser are complete for a community post (with the photograph) and a theme. The old edge middleware returned nothing for both, so crawlers got the generic card.
+- **SEO** (`seo-check`, `runs/seo-stage3.json`): 36/38 pages identical to the original after JavaScript, including all community pages and the four filtered addresses. The 2 differences are a not-found post and theme: the original leaves an empty `<title>` element and Next.js writes none. Both show no title.
+- **Raw HTML of filtered addresses:**
+  - `/artists?genre=street`: a cache HIT built ahead, listing "2 photographers" with the Street chip pressed. Plain `/artists` lists 6.
+  - `/artists?q=test`: the search box is filled.
+  - `/community?tab=featured&category=street`: Featured and Street are selected.
+  - Discover with `?q=raj&city=Bengaluru`: both fields are filled.
+- **Functional flows** (`flows`, 21 flows, both builds): 0 differences.
+  - F1–F9, the public site, are unchanged. F8 differed once under load, on the original's side; re-run on a quiet machine, it matches.
+  - F10: anonymous appreciation persists across a reload and is withdrawn.
+  - F11: save, comment and delete, signed in.
+  - F12: feed tabs and categories, in the address and from it on reload.
+  - F13: Discover shelves, search and city deep links, chips.
+  - F14: the map shows 8 pins, and a pin opens its preview.
+  - F15: Spaces categories and all four layouts.
+  - F16: themes list and detail, as a visitor and as a photographer.
+  - F17: Collections and Activity, signed out and in.
+  - F18: public, community and app navigation with Back and Forward, and an unknown address redirecting to `/community`.
+  - F19: the Studio's community stays inside the Studio.
+  - F20: the phone's bottom navigation.
+  - F21: Follow and Unfollow from Discover.
+- **Scroll** (`scroll-probe`): identical on both builds at 390 px and 1440 px.
+  - Feed → post: 0 px and 103 px.
+  - Back: 1400 px.
+  - Feed → Discover: 900 px and 0 px.
+- **Hydration** (`hydration-check`, a fresh context per page, 40 pages in each of 4 modes: signed out, signed in, reduced motion, browser in Los Angeles): 160 loads.
+  - 0 hydration errors and 0 errors other than the API 404s of the four not-found records, which the original logs too.
+  - The boot panel never appeared.
+- **Signed-in visitor** (`session-probe`, CPU slowed 4×, median of 3): the time a signed-in visitor sees "Sign In" or the "Join" card is 0 ms on `/`, `/gallery` and `/community`. The original showed it for 0–25 ms.
+- **Visual** (`capture`, 856 page-widths):
+  - 0 capture errors and 0 sideways overflow.
+  - Against Stage 2: 724 identical. The other 132 are explained:
+    - 92 differ in relative-time text only, because the day changed.
+    - 11 differ in which image size the browser picked.
+    - The Console differences come from the API's runtime logs and the users list, reset when it restarted from its snapshot.
+    - Motion-timing noise on About.
+    - A 14 px shift in the feed is data-driven: the untouched Studio copy shows the same shift.
+    - Two portfolio tiles on one photographer page were reordered, again data.
+  - Against the original: 529 identical, the rest the same categories plus Stage 2's explained ones.
+  - Composites in `_migration-harness/report-stage3/`: every community page is within 0.3% of the original at 390 px and 1440 px, except `/community` at 1440 px. There, the original's capture is missing an unrendered card, which the Stage 2 capture shows.
+- **Performance** (`perf`, cold loads, median of 3; FCP, LCP, TBTall and busyUntil in ms):
+
+  Phone:
+
+  | Page | FCP | LCP | TBTall | busyUntil | CLS |
+  |---|---|---|---|---|---|
+  | `/community` | 4940 → 1128 | 9016 → 7972 | 5849 → 3704 | 10866 → 7712 | 0.0004 → 0.001 |
+  | `/community/discover` | 4544 → 1100 | 7544 → 1584 | 5381 → 3054 | 10674 → 8897 | 0.0002 → 0.0005 |
+  | `/community/p/[id]` | 4456 → 1076 | 8892 → 7760 | 3906 → 3693 | 8841 → 7681 | 0.0036 → 0.0036 |
+  | `/community/spaces` | 4580 → 1156 | 8764 → 5208 | 3101 → 2026 | 7875 → 5578 | 0.0002 → 0.0015 |
+  | `/artists?genre=street` | 5716 → 1116 | 8196 → 7496 | 3323 → 2838 | 7817 → 7489 | 0.2107 → 0.0003 |
+
+  Desktop:
+
+  | Page | FCP | LCP |
+  |---|---|---|
+  | `/community` | 364 → 220 | 1232 → 920 |
+  | `/community/discover` | 380 → 216 | 1240 → 896 |
+  | `/community/p/[id]` | 340 → 200 | 1056 → 748 |
+  | `/community/spaces` | 440 → 264 | 1140 → 712 |
+  | `/artists?genre=street` | 600 → 296 | 940 → 740 |
+
+  - TBT counted after FCP rises on three phone pages, because FCP now comes 3–4 s earlier and startup work falls inside the window (as in Stage 2). Counted from the start of the load, blocking is lower on every page.
+  - JavaScript transferred is within ±3%.
+
+### Stage 3: behaviour changes, open items, not tested
+
+- **Deliberate changes:**
+  - The twins' internal paths redirect.
+  - Community link previews now carry the post's photograph and title.
+  - A signed-in visitor no longer sees "Sign In" while the session is restored. The account avatar appears once the session returns, which on a fast connection is 0.5–1.5 s later than in the original, because the request starts at hydration. Until then the slot is empty.
+- **Content that loads in the browser, by design:**
+  - The feed, posts, Discover results and theme entries: per-visitor data.
+  - The themes list: dates depend on the visitor's clock.
+  - Collections and Activity, and the map.
+  - Server-rendering the personal data would need the session in a cookie, an authentication change outside this migration.
+- **Not tested:**
+  - Entering a weekly theme: the test theme is not open for entries. The flow covered the panel's absence for a visitor and for a photographer.
+  - The "Nearby" tab's location prompt in a real browser (geolocation).
+  - Feed infinite scroll past page one: the test data has 15 photographs.
+  - Vercel's runtime: twins, ISR and redirects there. That happens at Stage 5.
+- **Deployment note (Stage 5):** server-side data requests come from the server's IP. If the API's rate limiter counts per IP, the Next.js server should be exempted. ISR keeps the volume low; `/artists?q=` renders per request.

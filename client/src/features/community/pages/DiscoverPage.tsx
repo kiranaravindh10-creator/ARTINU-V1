@@ -11,6 +11,7 @@ import { ArrowRight, Loader2, MapPin, Search, X } from 'lucide-react';
 import * as React from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { EntityMeta } from '@/components/seo';
+import { DISCOVER_META } from '@/features/community/entity-meta';
 import { EmptyState, ErrorState } from '@/components/ui/display';
 import { Input } from '@/components/ui/input';
 import { useDebounced } from '@/hooks/useDebounced';
@@ -49,7 +50,7 @@ export default function DiscoverPage() {
 
   return (
     <div className="space-y-6">
-      <EntityMeta title="Discover photographers | ARTINU" description="Find ARTINU photographers by city, by what they shoot, or by name - and follow their work." path="/community/discover" />
+      <EntityMeta {...DISCOVER_META} />
       <div>
         <h1 className="font-display text-3xl leading-tight text-ink">Discover photographers</h1>
         <p className="mt-1 text-sm text-muted">Every photographer here has published work on ARTINU. Follow the ones whose eye you trust.</p>

@@ -125,6 +125,50 @@ export function buildPageHead(
 }
 
 /**
+ * A community page's <head> (migration stage 3): EntityMeta's tags and
+ * nothing else.
+ *
+ * The community is not inside PublicLayout, so no MetaTags ever ran there and
+ * its pages' heads were EntityMeta alone - unlike a public page's, which also
+ * carries MetaTags's robots tag, og:locale and the route's structured data
+ * (buildPageHead above). Keep it in step with components/seo/EntityMeta.tsx.
+ */
+export function buildEntityHead(entity: EntityMetaProps): PageHead {
+  const canonical = generateCanonical(entity.path);
+  const imageUrl = entity.image || DEFAULT_SEO.ogImage!.url;
+  const alt = entity.imageAlt || entity.title;
+  const jsonLd: unknown[] = [];
+  const other: Record<string, string> = {};
+  if (entity.jsonLd) jsonLd.push(entity.jsonLd);
+  else other['artinu:entity'] = 'true';
+  if (entity.breadcrumbs && entity.breadcrumbs.length > 1) jsonLd.push(buildBreadcrumbs(entity.breadcrumbs));
+
+  return {
+    metadata: {
+      title: entity.title,
+      description: entity.description,
+      alternates: { canonical },
+      openGraph: {
+        title: entity.title,
+        description: entity.description,
+        url: canonical,
+        type: entity.ogType ?? 'website',
+        siteName: SITE_NAME,
+        images: [{ url: imageUrl, alt }],
+      },
+      twitter: {
+        card: 'summary_large_image',
+        title: entity.title,
+        description: entity.description,
+        images: [{ url: imageUrl, alt }],
+      },
+      other,
+    },
+    jsonLd,
+  };
+}
+
+/**
  * The structured data blocks, as <script type="application/ld+json">.
  *
  * Photographers write titles, stories and bios; "<" is escaped so no text in

@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { EntityMeta } from '@/components/seo';
+import { communityPostEntityMeta } from '@/features/community/entity-meta';
 import { ErrorState } from '@/components/ui/display';
 import { communityService } from '@/services/community.service';
 import { PostCard, PostCardSkeleton } from '@/features/community/components/cards';
@@ -29,14 +30,7 @@ export default function CommunityPostPage() {
         <ErrorState title="This photograph is not available" description="It may have been unpublished." error={error} onRetry={() => void refetch()} />
       ) : (
         <>
-          <EntityMeta
-            title={`${data.title} by ${data.artist.name} | ARTINU`}
-            description={data.caption ?? `A photograph by ${data.artist.name} in the ARTINU community.`}
-            path={`/community/p/${data.id}`}
-            image={data.imageUrl}
-            imageAlt={data.title}
-            ogType="article"
-          />
+          <EntityMeta {...communityPostEntityMeta(data)} />
           <PostCard post={data} priority openComments />
           <p className="text-center text-sm text-muted">
             More from{' '}

@@ -58,6 +58,8 @@ const apiOrigin = () => (clientEnv.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000
   the ones each page reads:
 
     /artists              genre, q                    ArtistsPage
+    /community            tab, category               CommunityFeedPage
+    /community/discover   group, category, q, city    DiscoverPage
 
   An address with none of them is served by the page itself, and
   src/lib/next-router-bridge.tsx maps the twins' paths back to the address the
@@ -72,6 +74,7 @@ const apiOrigin = () => (clientEnv.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000
 */
 function addressTwins() {
   const query = (key, value) => ({ type: 'query', key, ...(value ? { value } : {}) });
+  const anyOf = (source, keys, destination) => keys.map((key) => ({ source, has: [query(key)], destination }));
   return [
     // A search can be anything, so it is rendered per request - with or without a genre.
     { source: '/artists', has: [query('q')], destination: '/artists/_search' },
@@ -82,6 +85,8 @@ function addressTwins() {
       missing: [query('q')],
       destination: '/artists/genre/:genre',
     },
+    ...anyOf('/community', ['tab', 'category'], '/community/_search'),
+    ...anyOf('/community/discover', ['group', 'category', 'q', 'city'], '/community/discover/_search'),
   ];
 }
 
@@ -155,6 +160,8 @@ const nextConfig = {
       */
       { source: '/artists/genre/:genre', destination: '/artists?genre=:genre', permanent: false },
       { source: '/artists/_search', destination: '/artists', permanent: false },
+      { source: '/community/_search', destination: '/community', permanent: false },
+      { source: '/community/discover/_search', destination: '/community/discover', permanent: false },
     ];
   },
   async headers() {

@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { CalendarDays, Lightbulb } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { EntityMeta } from '@/components/seo';
+import { THEMES_META } from '@/features/community/entity-meta';
 import { EmptyState, ErrorState } from '@/components/ui/display';
 import { Photo } from '@/components/ui/photo';
 import { cn } from '@/lib/utils';
@@ -35,7 +36,7 @@ export default function ThemesPage() {
   const { data, isLoading, isError, error, refetch } = useQuery({ queryKey: ['community', 'themes'], queryFn: communityService.themes });
   return (
     <div className="space-y-6">
-      <EntityMeta title="Weekly photography themes | ARTINU" description="A new theme to shoot for, every week. Enter your photographs and see what the community makes of it." path="/community/themes" />
+      <EntityMeta {...THEMES_META} />
       <div>
         <p className="flex items-center gap-2 font-label text-[0.6875rem] font-medium uppercase tracking-[0.16em] text-bronze">
           <Lightbulb className="size-4" /> Weekly themes

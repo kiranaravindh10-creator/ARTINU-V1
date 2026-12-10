@@ -19,7 +19,10 @@ export default function AppEntry() {
   const nextRouter = useRouter();
   const [router] = useState<AppRouter>(() =>
     createAppRouter({
-      handoff: (href, replace) => (replace ? nextRouter.replace(href) : nextRouter.push(href)),
+      // No scroll from Next.js, as in lib/next-router-bridge.tsx: a public page
+      // scrolls itself to the top (PublicLayout's ScrollToTop), the community keeps its place.
+      handoff: (href, replace) =>
+        replace ? nextRouter.replace(href, { scroll: false }) : nextRouter.push(href, { scroll: false }),
     }),
   );
   // The instance this tree renders is the one DashboardShell reads (in

@@ -11,6 +11,7 @@ import { ArrowRight, ExternalLink, Globe, Loader2, MapPin, Navigation, Phone, Se
 import * as React from 'react';
 import { Link } from 'react-router-dom';
 import { EntityMeta } from '@/components/seo';
+import { EXPLORE_META } from '@/features/community/entity-meta';
 import { Avatar } from '@/components/ui/display';
 import { Photo } from '@/components/ui/photo';
 import { useDebounced } from '@/hooks/useDebounced';
@@ -177,11 +178,7 @@ export default function ExploreMapPage() {
 
   return (
     <div className="space-y-4">
-      <EntityMeta
-        title="Explore Through Frames | ARTINU"
-        description="A map of where ARTINU's photographs were taken, and the cafés, offices and homes where they hang."
-        path="/community/explore"
-      />
+      <EntityMeta {...EXPLORE_META} />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-display text-[1.9rem] uppercase leading-none tracking-[0.12em] text-ink sm:text-[2.2rem]">Explore through frames</h1>

@@ -293,8 +293,12 @@ export function CommunitySidebar() {
  * The community shell: navigation on the left, the page in the middle, the
  * community around it on the right. The map takes the middle and right
  * together; phones get a top bar and the five main places at the bottom.
+ *
+ * Inside the single-page app it renders the matched route through <Outlet />.
+ * The pages Next.js renders natively pass themselves in as `children` (see
+ * src/app/(community)/community-shell.tsx); the markup around them is the same.
  */
-export default function CommunityLayout() {
+export default function CommunityLayout({ children }: { children?: React.ReactNode }) {
   const wide = Boolean(useMatch('/community/explore'));
   return (
     <div className="min-h-screen bg-canvas pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-0">
@@ -320,7 +324,7 @@ export default function CommunityLayout() {
           </div>
         </aside>
         <main className={cn('min-w-0 py-6', !wide && 'mx-auto w-full max-w-[680px]')}>
-          <Outlet />
+          {children ?? <Outlet />}
         </main>
         {!wide && (
           <aside className="hidden xl:block">

@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Bookmark } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { EntityMeta } from '@/components/seo';
+import { SAVED_META } from '@/features/community/entity-meta';
 import { EmptyState, ErrorState } from '@/components/ui/display';
 import { Photo } from '@/components/ui/photo';
 import { useAuth } from '@/contexts/AuthContext';
@@ -19,7 +20,7 @@ export default function SavedPage() {
   });
   return (
     <div className="space-y-6">
-      <EntityMeta title="Collections | ARTINU" description="The photographs you saved." path="/community/saved" />
+      <EntityMeta {...SAVED_META} />
       <div>
         <h1 className="font-display text-3xl text-ink">Collections</h1>
         <p className="mt-1 text-sm text-muted">Photographs you saved. Space owners can order any of them for their walls.</p>

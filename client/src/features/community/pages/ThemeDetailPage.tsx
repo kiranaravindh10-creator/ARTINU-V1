@@ -4,6 +4,7 @@ import * as React from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { EntityMeta } from '@/components/seo';
+import { themeEntityMeta } from '@/features/community/entity-meta';
 import { EmptyState, ErrorState } from '@/components/ui/display';
 import { Photo } from '@/components/ui/photo';
 import { useAuth } from '@/contexts/AuthContext';
@@ -99,7 +100,7 @@ export default function ThemeDetailPage() {
 
   return (
     <div className="space-y-6">
-      <EntityMeta title={`${data.title} - weekly theme | ARTINU`} description={data.description ?? `ARTINU photography theme: ${data.title}.`} path={`/community/themes/${data.slug}`} image={data.coverUrl} />
+      <EntityMeta {...themeEntityMeta(data)} />
       <Link to={to('/themes')} className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink">
         <ArrowLeft className="size-4" /> All themes
       </Link>

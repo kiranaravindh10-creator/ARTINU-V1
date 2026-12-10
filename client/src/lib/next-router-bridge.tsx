@@ -40,10 +40,10 @@ import { useHydrated } from '@/lib/hydration';
 
   A few pages show something different for their query string from the very
   first paint: /artists?genre=street lists street photographers, and
-  /artists?q=raj has its search box filled. A statically built
+  /community?tab=featured has the Featured tab selected. A statically built
   page cannot see the query string, so next.config.mjs rewrites those
   addresses to a twin of the page that can - /artists/genre/street (built
-  per genre) or /artists/_search (rendered per request) - and the twin
+  per genre) or /community/_search (rendered per request) - and the twin
   passes the query string to RouteParams below. The address bar keeps the
   address the visitor asked for, but on the server Next.js reports the twin's
   path; visiblePath maps it back, so the frame and the page see the same
@@ -132,7 +132,7 @@ function useNextNavigator(): Navigator {
   const router = useRouter();
 
   return React.useMemo<Navigator>(() => {
-    function go(to: To, state: unknown, replace: boolean, preventScrollReset?: boolean) {
+    function go(to: To, state: unknown, replace: boolean) {
       const url = new URL(typeof to === 'string' ? to : createPath(to), window.location.href);
       if (url.origin !== window.location.origin) {
         if (replace) window.location.replace(url.href);
@@ -157,7 +157,15 @@ function useNextNavigator(): Navigator {
       }
 
       pending = { pathname: url.pathname, search: url.search, hash: url.hash, state: state ?? null };
-      const options = { scroll: !preventScrollReset };
+      /*
+        No scrolling from Next.js: the app has always decided that itself.
+        React Router never moved the page on a navigation; the public frame's
+        ScrollToTop (PublicLayout) takes every public page to the top, and the
+        community and the dashboards keep the position they had (the browser
+        clamps it to the new page's height). Next.js's own scroll to the top
+        would change both - measured against the original in stage 3.
+      */
+      const options = { scroll: false };
       if (replace) router.replace(href, options);
       else router.push(href, options);
     }
@@ -165,8 +173,8 @@ function useNextNavigator(): Navigator {
     return {
       createHref: (to) => (typeof to === 'string' ? to : createPath(to)),
       go: (delta) => window.history.go(delta),
-      push: (to, state, opts) => go(to, state, false, opts?.preventScrollReset),
-      replace: (to, state, opts) => go(to, state, true, opts?.preventScrollReset),
+      push: (to, state) => go(to, state, false),
+      replace: (to, state) => go(to, state, true),
     };
   }, [router]);
 }

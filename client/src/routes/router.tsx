@@ -577,7 +577,8 @@ const communityRoutes: RouteObject = {
 // ── Pages Next.js renders natively (migration stage 2) ──────────────────────
 
 /**
- * The public pages that are Next.js routes of their own (src/app/(public)).
+ * The pages that are Next.js routes of their own (src/app/(public) and,
+ * since stage 3, src/app/(community)).
  * Written exactly as Next.js matches them: case-sensitive, no trailing slash.
  * `/About` is not here, so the single-page app keeps serving it as it always
  * has (React Router matches case-insensitively) instead of handing it to a
@@ -599,6 +600,16 @@ const NATIVE_PUBLIC_PATHS: RegExp[] = [
   /^\/in-spaces\/[^/]+$/,
   /^\/legal\/[^/]+$/,
   /^\/help$/,
+  // The community (stage 3): src/app/(community). /studio/community stays here.
+  /^\/community$/,
+  /^\/community\/discover$/,
+  /^\/community\/explore$/,
+  /^\/community\/spaces$/,
+  /^\/community\/themes$/,
+  /^\/community\/themes\/[^/]+$/,
+  /^\/community\/saved$/,
+  /^\/community\/activity$/,
+  /^\/community\/p\/[^/]+$/,
 ];
 
 export function isNativePath(pathname: string): boolean {
@@ -686,7 +697,9 @@ export function createAppRouter(options: { handoff?: NativeHandoff } = {}): AppR
     spaceRoutes,
     artistRoutes,
     consoleRoutes,
-    communityRoutes,
+    // withNativeHandoff copies the routes, so the Studio's community (the
+    // same communityPages objects) keeps rendering inside the Studio.
+    handoff ? withNativeHandoff(communityRoutes) : communityRoutes,
     { path: '/', ...(handoff ? withNativeHandoff(publicRoutes) : publicRoutes) },
   ]);
 
