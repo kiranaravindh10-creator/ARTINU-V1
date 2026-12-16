@@ -209,8 +209,8 @@ body.menu-open .m-links a{opacity:1;transform:none}
 .opt.on small{color:rgba(240,239,238,.6)}
 .opts.sw .opt{display:flex;align-items:center;gap:7px}
 .opts.sw .opt i{width:14px;height:14px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
-.br-meta{display:flex;align-items:center;gap:16px;margin-top:12px;min-height:22px}
-.br-meta p{font:700 13px var(--mono);color:var(--gold)}
+.br-meta{display:flex;align-items:center;gap:16px;margin-top:12px}.br-meta:has(.br-clear[hidden]){margin-top:0}
+.br-meta p{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 .br-clear{border:0;background:none;font:500 13px var(--sans);color:var(--ink);text-decoration:underline;cursor:pointer;padding:0}
 .grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:26px 18px;margin-top:10px}
 .card{position:relative;perspective:900px}
