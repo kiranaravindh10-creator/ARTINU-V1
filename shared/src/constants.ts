@@ -49,6 +49,7 @@ export const ROLE_MODULES: Record<string, string[]> = {
     'finance',
     'locations',
     'community',
+    'billing',
   ],
   // `content` is the homepage — the carousel, the collaborations, the featured
   // photographs. It used to sit inside `system`, which meant the two roles that
@@ -86,6 +87,9 @@ export const ROLE_MODULES: Record<string, string[]> = {
     */
     'locations',
     'community',
+    // `billing`: invoices prepared by hand - the monthly bill, with the thank-you
+    // letter and, the first time, the terms. CEO, manager and accounts.
+    'billing',
   ],
   /*
     `expenses` is recording and approving costs; `finance` is the money view -
@@ -94,7 +98,7 @@ export const ROLE_MODULES: Record<string, string[]> = {
     only the CEO and accounts see the whole financial picture. What each can do
     inside a module is decided by ROLE_PERMISSIONS (permissions.ts).
   */
-  accounts: ['overview', 'payments', 'accounts', 'reports', 'expenses', 'finance'],
+  accounts: ['overview', 'payments', 'accounts', 'reports', 'expenses', 'finance', 'billing'],
   operations: ['overview', 'orders', 'printing', 'spaces', 'expenses'],
   // `locations` for ARTINU in Spaces: marking which photographs are framed and
   // on show where, alongside the manager and the CEO. Changing the locations

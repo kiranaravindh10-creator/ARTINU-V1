@@ -35,6 +35,8 @@ import type {
   LocationCategory,
   LocationStatus,
   ThemeStatus,
+  BillingInvoice,
+  BillingSettings,
 } from '@artinu/shared';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { env } from '@/config/env';
@@ -181,7 +183,13 @@ export interface Database {
   // ── The sign-in page's photography (migration 021) ───────────────────────
   signinSlides: Table<SigninSlideRecord>;
   signinPageSettings: Table<SigninSettingsRecord>;
+  // ── Billing: invoices prepared by hand (migration 023) ───────────────────
+  billingInvoices: Table<BillingInvoice>;
+  billingSettings: Table<BillingSettingsRecord>;
 }
+
+/** The single row of what the billing PDF prints about ARTINU (023_billing.sql). */
+export type BillingSettingsRecord = { id: string } & Omit<BillingSettings, never>;
 
 /**
  * One APPRECIATE. An account's when `userId` is set; otherwise a signed-out
@@ -346,6 +354,8 @@ const TABLE_NAMES = [
   'profileVisits',
   'signinSlides',
   'signinPageSettings',
+  'billingInvoices',
+  'billingSettings',
 ] as const;
 
 type TableName = (typeof TABLE_NAMES)[number];
@@ -372,6 +382,11 @@ const MEMORY_UNIQUE_RULES: Partial<Record<TableName, UniqueRule<any>[]>> = {
   profileVisits: [{ name: 'profile_visits_daily_key', fields: ['artistId', 'visitorHash', 'visitedOn'] }],
   // 021_signin_page.sql
   signinSlides: [{ name: 'signin_slides_artwork_key', fields: ['artworkId'] }],
+  // 023_billing.sql - a number and a running number are each used once.
+  billingInvoices: [
+    { name: 'billing_invoices_number_key', fields: ['number'] },
+    { name: 'billing_invoices_sequence_key', fields: ['branchCode', 'sequence'] },
+  ],
 };
 
 /** camelCase in code, snake_case as the Postgres table name. */

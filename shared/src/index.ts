@@ -22,3 +22,4 @@ export * from './console-orders.js';
 export * from './admin.js';
 export * from './community.js';
 export * from './signin.js';
+export * from './billing.js';

@@ -92,6 +92,12 @@ export const PERMISSIONS = [
   'signin.slides',
   /** The sign-in background photograph, its overlay and blur, and the carousel timing. */
   'signin.settings',
+
+  // ── Billing (migration 023) ──────────────────────────────────────────────
+  /** Prepare invoices, download the PDF pack, mark them paid, unpaid or cancelled. */
+  'billing.manage',
+  /** What the PDF prints about ARTINU - UPI ID, phone, numbering - and the next number. */
+  'billing.settings',
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -135,6 +141,9 @@ export const ROLE_PERMISSIONS: Record<string, readonly Permission[]> = {
     'orders.approve_price',
     'orders.extend_credit',
     'clients.manage',
+    // Billing: preparing invoices and the details the PDF prints.
+    'billing.manage',
+    'billing.settings',
   ],
   manager: [
     'expenses.view_all',
@@ -152,6 +161,8 @@ export const ROLE_PERMISSIONS: Record<string, readonly Permission[]> = {
     'community.moderate',
     // The sign-in carousel, but not its background or timing - those stay with the CEO.
     'signin.slides',
+    // Billing: preparing invoices. The numbering and payment details stay with Accounts and the CEO.
+    'billing.manage',
   ],
   operations: ['expenses.create', 'payments.record_offline', 'orders.create', 'clients.manage'],
 };

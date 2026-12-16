@@ -21,6 +21,7 @@ import {
   Truck,
   UserRound,
   Users,
+  ReceiptText,
 } from 'lucide-react';
 import * as React from 'react';
 import { DashboardShell, type DashboardNavGroup } from '@/components/layout/DashboardShell';
@@ -97,6 +98,14 @@ const GROUPS: { title?: string; items: ConsoleItem[] }[] = [
         icon: Banknote,
         modules: ['payments', 'accounts'],
         match: ['/console/payments/*'],
+      },
+      {
+        to: '/console/billing',
+        label: 'Billing',
+        icon: ReceiptText,
+        modules: ['billing'],
+        match: ['/console/billing/*'],
+        permission: 'billing.manage',
       },
       {
         to: '/console/expenses',

@@ -57,8 +57,8 @@ const today = () => new Date().toISOString().slice(0, 10);
 const address = (location: Pick<AdminLocation, 'addressLine1' | 'addressLine2' | 'city' | 'state' | 'pin'>) =>
   [location.addressLine1, location.addressLine2, location.city, [location.state, location.pin].filter(Boolean).join(' ')].filter(Boolean).join(', ');
 
-/** The published gallery, searchable, for choosing photographs. */
-function GalleryPicker({ selected, onToggle, single = false }: { selected: string[]; onToggle: (artwork: ArtworkWithArtist) => void; single?: boolean }) {
+/** The published gallery, searchable, for choosing photographs. Billing uses it too. */
+export function GalleryPicker({ selected, onToggle, single = false }: { selected: string[]; onToggle: (artwork: ArtworkWithArtist) => void; single?: boolean }) {
   const [q, setQ] = React.useState('');
   const [page, setPage] = React.useState(1);
   const search = useDebounced(q.trim(), 300);
