@@ -174,6 +174,23 @@ const nextConfig = {
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
         ],
       },
+      /*
+        The redesigned pages' fonts and pictures in public/rd.
+
+        Without these, files in public/ go out as "max-age=0, must-revalidate",
+        so every visit asks again for every font and picture before drawing.
+        A font never changes under the same name, so a year. A picture can be
+        replaced under its name, so a day, then up to a week of using the copy
+        while the browser checks in the background.
+      */
+      {
+        source: '/rd/fonts/:path*',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
+      },
+      {
+        source: '/rd/img/:path*',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' }],
+      },
     ];
   },
   /*

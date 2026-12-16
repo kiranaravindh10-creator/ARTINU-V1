@@ -184,6 +184,15 @@ const schema = z.object({
     .transform((value) => value === 'true'),
 
   /**
+   * Remembers recent reads of the catalogue tables for a short while
+   * (database/read-cache.ts). On by default; `off` reads the database every time.
+   */
+  DB_READ_CACHE: z
+    .enum(['on', 'off'])
+    .default('on')
+    .transform((value) => value === 'on'),
+
+  /**
    * Anthropic API key for the upload image-safety check (requirements §28).
    * Unset means the visual check does not run — uploads are then published on
    * the text and dimension checks alone, which cannot see the photograph.

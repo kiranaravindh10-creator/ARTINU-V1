@@ -643,21 +643,29 @@ async function uploadToSupabase(
 /** Threshold above which to use resumable upload (5 MB). */
 const RESUMABLE_THRESHOLD = 5 * 1024 * 1024;
 
-/** Cache-Control profiles by folder type. */
+/**
+ * How long browsers and Supabase's CDN keep each folder's files, in SECONDS.
+ *
+ * Supabase's `cacheControl` upload option is a number of seconds that it turns
+ * into `max-age=<seconds>` itself. This used to return whole header values
+ * ("public, max-age=31536000, immutable"), which went out as the garbled
+ * "max-age=public, max-age=31536000, immutable", leaving browsers to guess how
+ * long to keep every photograph. Files already uploaded keep that header.
+ */
 function getCacheControl(folder: StorageFolder): string {
-  // Immutable assets (photographer uploads, profile images, artwork originals) — long cache
+  // Immutable assets (photographer uploads, profile images, artwork originals): named by a uuid, never change.
   if (['photographers', 'profiles', 'artworks', 'thumbnails', 'spaces'].includes(folder)) {
-    return 'public, max-age=31536000, immutable'; // 1 year
+    return '31536000'; // 1 year
   }
-  // Manager-controlled assets that may be updated in-place — shorter cache, must-revalidate
+  // Manager-controlled assets that may be updated in place.
   if (['hero', 'featured', 'cafes', 'collaborations'].includes(folder)) {
-    return 'public, max-age=3600, must-revalidate'; // 1 hour, revalidate
+    return '3600'; // 1 hour
   }
-  // Documents/invoices — medium cache
+  // Documents/invoices.
   if (['documents', 'invoices'].includes(folder)) {
-    return 'public, max-age=86400'; // 1 day
+    return '86400'; // 1 day
   }
-  return 'public, max-age=3600';
+  return '3600';
 }
 
 async function uploadToFirebase(

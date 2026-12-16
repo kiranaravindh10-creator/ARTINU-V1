@@ -1,5 +1,5 @@
 import type { Profile, Role } from '@artinu/shared';
-import { assertWritable, db, supabaseClient } from '@/database/db';
+import { assertWritable, db, forgetCachedReads, supabaseClient } from '@/database/db';
 import { env } from '@/config/env';
 import { conflict, notFound } from '@/utils/errors';
 import { now } from '@/utils/ids';
@@ -148,6 +148,8 @@ async function claimCode(profileId: string, candidate: string): Promise<string> 
       .eq('id', profileId)
       .is('photographer_code', null)
       .select('photographer_code');
+    // Written around the table, so its remembered reads go: the read-back below must see this.
+    forgetCachedReads('profiles');
     if (error) throw new Error(`profiles: ${error.message} (${error.code ?? ''})`);
     if (data && data.length > 0) return candidate;
   } else {
@@ -191,6 +193,8 @@ async function allocateSupabase(artistId: string): Promise<AllocatedPhotoId> {
     const { data, error } = await client.rpc('artinu_allocate_photo_id', {
       p_artist_id: artistId,
     });
+    // The function advances the profile's photo counter directly.
+    forgetCachedReads('profiles');
     if (!error && typeof data === 'string' && PHOTO_ID_PATTERN.test(data)) {
       return { photoId: data, photoNumber: Number(data.slice(-3)), photographerCode: code };
     }
