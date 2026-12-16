@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { Metadata } from 'next';
 import { buildPageHead } from '@/lib/page-head';
+import { withLiveGallery } from '@/redesign/live-gallery';
 
 /*
   The motion-graphics redesign of the public pages (Home, About, Spaces,
@@ -83,13 +84,24 @@ function headTags(pathname: string): string {
   return tags.filter(Boolean).join('\n');
 }
 
-export function serveRedesign(page: RedesignPage, pathname: string): Response {
+function renderRedesign(page: RedesignPage, pathname: string): string {
   const file = path.join(process.cwd(), 'src', 'redesign', 'pages', `${page}.html`);
-  const html = readFileSync(file, 'utf8').replace('<!--RD_HEAD-->', headTags(pathname));
-  return new Response(html, {
+  return readFileSync(file, 'utf8').replace('<!--RD_HEAD-->', headTags(pathname));
+}
+
+const respond = (html: string) =>
+  new Response(html, {
     headers: {
       'content-type': 'text/html; charset=utf-8',
       'cache-control': 'public, max-age=0, must-revalidate',
     },
   });
+
+export function serveRedesign(page: RedesignPage, pathname: string): Response {
+  return respond(renderRedesign(page, pathname));
+}
+
+/** The Gallery, with every published photograph added to the designed 25 (see live-gallery.ts). */
+export async function serveLiveGallery(): Promise<Response> {
+  return respond(await withLiveGallery(renderRedesign('gallery', '/gallery')));
 }

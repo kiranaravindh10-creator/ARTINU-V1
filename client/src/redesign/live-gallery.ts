@@ -1,0 +1,128 @@
+import type { ArtworkWithArtist, Paginated } from '@artinu/shared';
+
+/*
+  The redesigned Gallery page with every published photograph in it.
+
+  The designed page carries a hand-made list of 25 real ARTINU photographs:
+  `const A` (title, photographer, place, photo ID, caption), `const F` (the
+  filters: category, mood, colour, room, tags) and `const SLUG` (photographer
+  page links), with images in public/rd/img. Those stay - they are the curated
+  order the page opens with - and every other published photograph is added
+  after them, newest first, mapped onto the same filters the page already
+  offers, with its image from the catalogue. A curated photograph that is no
+  longer published is left out of the grid.
+
+  The catalogue is read on the server when the page is built and again at most
+  every ten minutes (the route's revalidate). If the API cannot be reached the
+  page is served exactly as designed, so it is never empty or broken.
+*/
+
+const PRODUCTION_API = 'https://artinu-v1.onrender.com/api';
+const PAGE_SIZE = 60;
+const MAX_PAGES = 10;
+
+function apiBase(): string | null {
+  const configured = [process.env.NEXT_PUBLIC_API_URL, process.env.SITEMAP_API].find((value) => value && /^https?:\/\//.test(value));
+  if (configured) return configured.trim().replace(/\/+$/, '');
+  return process.env.VERCEL ? PRODUCTION_API : null;
+}
+
+async function fetchCatalogue(): Promise<ArtworkWithArtist[] | null> {
+  const base = apiBase();
+  if (!base) return null;
+  const all: ArtworkWithArtist[] = [];
+  try {
+    for (let page = 1; page <= MAX_PAGES; page += 1) {
+      const response = await fetch(`${base}/artworks?page=${page}&pageSize=${PAGE_SIZE}&sort=latest`, {
+        // A sleeping free-tier API can take a while to wake; past this the page is served as designed.
+        signal: AbortSignal.timeout(25_000),
+        next: { revalidate: 600 },
+      });
+      if (!response.ok) return all.length ? all : null;
+      const data = (await response.json()) as Paginated<ArtworkWithArtist>;
+      all.push(...(data.items ?? []));
+      if (page >= (data.totalPages ?? 1)) break;
+    }
+    return all;
+  } catch {
+    return all.length ? all : null;
+  }
+}
+
+// The page's own filter vocabulary (its `const L`).
+const ROOMS: Record<string, string> = { cafe: 'cafe', restaurant: 'cafe', retail: 'cafe', hotel: 'hotel', office: 'office', clinic: 'office', home_decor: 'home' };
+const MOODS = ['warm', 'bright', 'serene', 'moody', 'dramatic', 'nostalgic'];
+const COLORS = ['black', 'sienna', 'sand', 'stone', 'forest', 'indigo', 'multi'];
+
+/** The image the card and viewer show: a ~1000px variant when there is one. */
+function imageOf(artwork: ArtworkWithArtist): string {
+  const variants = Object.entries(artwork.imageVariants ?? {})
+    .map(([width, url]) => [Number.parseInt(width, 10), url] as const)
+    .filter(([width, url]) => Number.isFinite(width) && Boolean(url))
+    .sort((a, b) => a[0] - b[0]);
+  const fit = variants.find(([width]) => width >= 900) ?? variants[variants.length - 1];
+  return fit?.[1] ?? artwork.imageUrl ?? artwork.thumbnailUrl;
+}
+
+const caption = (artwork: ArtworkWithArtist) => {
+  const text = (artwork.description || artwork.story || '').replace(/\s+/g, ' ').trim();
+  return text.length > 160 ? `${text.slice(0, 157).trimEnd()}…` : text;
+};
+
+/** JSON safe to place inside a <script>. */
+const js = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+
+/** Adds the live catalogue to the designed gallery document; returns it unchanged if anything is missing. */
+export async function withLiveGallery(html: string): Promise<string> {
+  const anchors = ['window.ARTS=A;', 'const ORDER=Object.keys(F);', 'const SLUG={', 'const L={cat:{'];
+  if (!anchors.every((anchor) => html.includes(anchor))) return html;
+
+  const catalogue = await fetchCatalogue();
+  if (!catalogue || catalogue.length === 0) return html;
+
+  // The curated photographs, by photo ID, as the page has them.
+  const curated = new Map<string, string>();
+  for (const match of html.matchAll(/'([a-z0-9-]+)':\["[^"]*","[^"]*","[^"]*","([A-Z]{2,5}\d{3,})"/g)) curated.set(match[2]!, match[1]!);
+
+  const liveIds = new Set(catalogue.map((artwork) => artwork.photoId).filter(Boolean) as string[]);
+  // A curated photograph no longer published leaves the grid - unless none of
+  // the 25 is in this catalogue, which means it is not ARTINU's real one (a
+  // test API with demo data), and the designed list stays whole.
+  const missing = [...curated.entries()].filter(([photoId]) => !liveIds.has(photoId)).map(([, key]) => key);
+  const retired = missing.length === curated.size ? [] : missing;
+
+  const A: Record<string, [string, string, string, string, string]> = {};
+  const F: Record<string, { cat: string[]; mood: string; color: string; room: string[]; tag: string[] }> = {};
+  const IMG: Record<string, string> = {};
+  const SLUG: Record<string, string> = {};
+  let blackAndWhite = false;
+
+  for (const artwork of catalogue) {
+    if (artwork.photoId && curated.has(artwork.photoId)) continue;
+    const key = `p-${(artwork.photoId || artwork.id).toLowerCase()}`;
+    const artist = artwork.artist?.name?.trim() || 'ARTINU photographer';
+    A[key] = [artwork.title, artist, artwork.location || artwork.artist?.city || '', artwork.photoId || '', caption(artwork)];
+    if (artwork.category === 'black_white') blackAndWhite = true;
+    const rooms = [...new Set((artwork.suitableFor ?? []).map((space) => ROOMS[space]).filter(Boolean) as string[])];
+    F[key] = {
+      cat: [artwork.category],
+      mood: (artwork.mood ?? []).find((mood) => MOODS.includes(mood)) ?? 'serene',
+      color: (artwork.colors ?? []).find((color) => COLORS.includes(color)) ?? 'multi',
+      room: rooms.length ? rooms : ['cafe', 'home'],
+      tag: (artwork.tags ?? []).map((tag) => tag.toLowerCase()).slice(0, 6),
+    };
+    IMG[key] = imageOf(artwork);
+    if (artwork.artist?.slug) SLUG[artist] = artwork.artist.slug;
+  }
+
+  return html
+    .replace('window.ARTS=A;', `Object.assign(A,${js(A)});const IMG=${js(IMG)};window.ARTS=A;`)
+    .replace(
+      'const ORDER=Object.keys(F);',
+      `Object.assign(F,${js(F)});for(const k of ${js(retired)})delete F[k];const ORDER=Object.keys(F);`,
+    )
+    .replace('const SLUG={', `const SLUG={...${js(SLUG)},`)
+    .replace('const L={cat:{', blackAndWhite ? "const L={cat:{black_white:'Black & white'," : 'const L={cat:{')
+    .replace(/img:`\/rd\/img\/a-\$\{k\}\.webp`/g, 'img:((typeof IMG!=="undefined"&&IMG[k])||`/rd/img/a-${k}.webp`)')
+    .replace(/'\/rd\/img\/a-'\+K\[k\+\+%K\.length\]\+'\.webp'/g, "(q=>(typeof IMG!=='undefined'&&IMG[q])||'/rd/img/a-'+q+'.webp')(K[k++%K.length])");
+}
