@@ -36,6 +36,7 @@ import { EntityMeta, NoIndex } from '@/components/seo';
 import { artistEntityMeta } from '@/features/public/entity-meta';
 import { catalogService } from '@/services/catalog.service';
 import { communityService } from '@/services/community.service';
+import { FramedBadge, useFramedWork } from '@/features/community/components/FramedWork';
 import { cn } from '@/lib/utils';
 
 export default function ArtistProfilePage() {
@@ -55,6 +56,8 @@ export default function ArtistProfilePage() {
     queryFn: () => catalogService.artist(slug),
     enabled: Boolean(slug),
   });
+
+  const framed = useFramedWork(artist?.id);
 
   const { data: works, isLoading: loadingWorks } = useQuery({
     queryKey: [...qk.artist(slug), 'artworks', category, pages],
@@ -251,6 +254,8 @@ export default function ArtistProfilePage() {
               />
               <Stat label="Followers" value={formatNumber(artist.followers)} />
               <Stat label="Spaces" value={formatNumber(artist.spacesCount)} />
+              {/* Marked in Console -> ARTINU in Spaces: photographs framed and on show now. */}
+              {framed.photographs > 0 && <Stat label="Framed & on show" value={formatNumber(framed.photographs)} />}
             </dl>
           </div>
         </div>
@@ -284,7 +289,12 @@ export default function ArtistProfilePage() {
               <>
                 <ArtworkMasonry>
                   {works.items.map((artwork) => (
-                    <ArtworkCard key={artwork.id} artwork={artwork} onShare={photoShare.open} />
+                    <ArtworkCard
+                      key={artwork.id}
+                      artwork={artwork}
+                      onShare={photoShare.open}
+                      badge={<FramedBadge items={framed.byArtwork.get(artwork.id)} />}
+                    />
                   ))}
                 </ArtworkMasonry>
                 {works.items.length < works.total && (

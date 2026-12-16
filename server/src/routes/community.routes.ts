@@ -193,7 +193,7 @@ communityRouter.get(
   '/in-spaces',
   validate(inSpacesQuerySchema, 'query'),
   asyncHandler(async (req, res) => {
-    res.json(await inSpaces(req.valid as { category?: LocationCategory; city?: string }));
+    res.json(await inSpaces(req.valid as { category?: LocationCategory; city?: string; artist?: string }));
   }),
 );
 

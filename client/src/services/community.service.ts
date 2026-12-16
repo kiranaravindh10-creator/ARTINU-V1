@@ -98,7 +98,7 @@ export const communityService = {
   async location(slug: string) {
     return (await api.get<LocationDetail>(`/community/locations/${slug}`)).data;
   },
-  async inSpaces(params: { category?: LocationCategory; city?: string }) {
+  async inSpaces(params: { category?: LocationCategory; city?: string; artist?: string }) {
     return (await api.get<{ installations: SpaceInstallation[]; locations: PublicLocation[] }>('/community/in-spaces', { params })).data;
   },
   async themes() {

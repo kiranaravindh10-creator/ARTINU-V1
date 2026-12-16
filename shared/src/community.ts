@@ -43,6 +43,14 @@ export type LocationStatus = (typeof LOCATION_STATUSES)[number];
 export const INSTALLATION_STATES = ['draft', 'active', 'removed'] as const;
 export type InstallationState = (typeof INSTALLATION_STATES)[number];
 
+/** The sizes ARTINU prints and frames at (migration 022). */
+export const PRINT_SIZES = ['A4', 'A3'] as const;
+export type PrintSize = (typeof PRINT_SIZES)[number];
+
+/** Which way a frame hangs. Null on an installation means "as the photograph is". */
+export const FRAME_ORIENTATIONS = ['portrait', 'landscape'] as const;
+export type FrameOrientation = (typeof FRAME_ORIENTATIONS)[number];
+
 export const INSTALLATION_STATE_LABELS: Record<InstallationState, string> = {
   draft: 'Draft',
   active: 'On display',
@@ -312,6 +320,8 @@ export interface SpaceInstallation {
   installedAt: string | null;
   placement: string | null;
   frameStyle: string | null;
+  printSize: PrintSize | null;
+  frameOrientation: FrameOrientation | null;
   artwork: InstalledArtwork;
   artist: CommunityArtist;
   location: Pick<
@@ -359,6 +369,8 @@ export interface AdminInstallation {
   removedAt: string | null;
   placement: string | null;
   frameStyle: string | null;
+  printSize: PrintSize | null;
+  frameOrientation: FrameOrientation | null;
   notes: string | null;
   orderId: string | null;
   createdAt: string;
@@ -497,6 +509,8 @@ export const mapQuerySchema = z.object({
 export const inSpacesQuerySchema = z.object({
   category: z.enum(LOCATION_CATEGORIES).optional(),
   city: z.string().trim().max(80).optional(),
+  /** One photographer's framed work only: their profile and their Studio. */
+  artist: z.string().uuid().optional(),
 });
 
 export const placeSearchSchema = z.object({
@@ -544,6 +558,8 @@ export const installationCreateSchema = z
     installedAt: isoDate.nullable().optional(),
     placement: text(120),
     frameStyle: text(80),
+    printSize: z.enum(PRINT_SIZES).nullable().optional(),
+    frameOrientation: z.enum(FRAME_ORIENTATIONS).nullable().optional(),
     notes: text(1000),
     orderId: z.string().uuid().nullable().optional(),
     publish: z.boolean().default(true),
@@ -560,6 +576,8 @@ export const installationUpdateSchema = z
     removedAt: isoDate.nullable(),
     placement: text(120),
     frameStyle: text(80),
+    printSize: z.enum(PRINT_SIZES).nullable(),
+    frameOrientation: z.enum(FRAME_ORIENTATIONS).nullable(),
     notes: text(1000),
     orderId: z.string().uuid().nullable(),
   })

@@ -1317,6 +1317,8 @@ async function seedCommunity(artworks: Artwork[], spaces: Space[]) {
         removedAt: null,
         placement: ['Main wall', 'Entrance', 'Window wall'][position] ?? null,
         frameStyle: 'Black oak, white mat',
+        // The first on each wall is the large print.
+        printSize: position === 0 ? ('A3' as const) : ('A4' as const),
         notes: null,
         orderId: null,
         createdBy: null,

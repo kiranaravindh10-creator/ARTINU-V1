@@ -1,4 +1,4 @@
-import { LOCATION_CATEGORY_LABELS, type SpaceInstallation } from '@artinu/shared';
+import { LOCATION_CATEGORY_LABELS, type PrintSize, type SpaceInstallation } from '@artinu/shared';
 import { Link } from '@/lib/router';
 import { Photo } from '@/components/ui/photo';
 import { cn } from '@/lib/utils';
@@ -28,11 +28,26 @@ export function mouldingFor(frameStyle?: string | null): keyof typeof MOULDINGS 
   return 'black';
 }
 
+/** An A4 or A3 print's paper, in centimetres: the same shape, A3 one size up. */
+export const PRINT_DIMENSIONS_CM: Record<PrintSize, { short: number; long: number }> = {
+  A4: { short: 21, long: 29.7 },
+  A3: { short: 29.7, long: 42 },
+};
+
+/** "A3 · 29.7 × 42 cm, portrait" - how a print is described wherever it is shown. */
+export function describePrint(printSize: PrintSize | null | undefined, orientation?: string | null): string | null {
+  if (!printSize) return null;
+  const { short, long } = PRINT_DIMENSIONS_CM[printSize];
+  const [w, h] = orientation === 'landscape' ? [long, short] : [short, long];
+  return `${printSize} · ${w} × ${h} cm${orientation === 'landscape' || orientation === 'portrait' ? `, ${orientation}` : ''}`;
+}
+
 export function Frame({
   src,
   alt,
   orientation,
   frameStyle,
+  printSize,
   variants,
   className,
 }: {
@@ -40,11 +55,21 @@ export function Frame({
   alt: string;
   orientation?: string;
   frameStyle?: string | null;
+  /** With a size, the print takes the A-series shape (1 : √2) the paper has. */
+  printSize?: PrintSize | null;
   variants?: Record<string, string> | null;
   className?: string;
 }) {
   const moulding = MOULDINGS[mouldingFor(frameStyle)];
-  const aspect = orientation === 'landscape' ? 'aspect-[5/4]' : orientation === 'square' ? 'aspect-square' : 'aspect-[4/5]';
+  const aspect = printSize
+    ? orientation === 'landscape'
+      ? 'aspect-[297/210]'
+      : 'aspect-[210/297]'
+    : orientation === 'landscape'
+      ? 'aspect-[5/4]'
+      : orientation === 'square'
+        ? 'aspect-square'
+        : 'aspect-[4/5]';
   return (
     <div
       className={cn('relative shadow-frame', className)}
@@ -82,8 +107,9 @@ export function InstalledFrame({ item, size = 'default', showSpace = true }: { i
           src={size === 'compact' ? item.artwork.thumbnailUrl : item.artwork.imageUrl}
           variants={item.artwork.imageVariants}
           alt={item.artwork.title}
-          orientation={item.artwork.orientation}
+          orientation={item.frameOrientation ?? item.artwork.orientation}
           frameStyle={item.frameStyle}
+          printSize={item.printSize}
         />
       </Link>
       <figcaption className={cn('mx-auto mt-6 w-full max-w-sm rounded-sm border border-line-soft bg-surface shadow-subtle', size === 'compact' ? 'px-3 py-2.5' : 'px-4 py-3.5')}>
@@ -112,6 +138,12 @@ export function InstalledFrame({ item, size = 'default', showSpace = true }: { i
               <dt className="shrink-0 text-subtle">City</dt>
               <dd>{item.location.city}</dd>
             </div>
+            {item.printSize && (
+              <div className="flex gap-1.5">
+                <dt className="shrink-0 text-subtle">Print</dt>
+                <dd>{describePrint(item.printSize, item.frameOrientation ?? item.artwork.orientation)}</dd>
+              </div>
+            )}
           </dl>
         )}
       </figcaption>

@@ -5,7 +5,9 @@ import {
   type AdminInstallation,
   type AdminLocation,
   type ArtworkWithArtist,
+  type FrameOrientation,
   type InstallationState,
+  type PrintSize,
 } from '@artinu/shared';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, ChevronLeft, ChevronRight, Frame as FrameIcon, History, Loader2, Pencil, Plus, Search, Trash2, Undo2, Upload, X } from 'lucide-react';
@@ -25,7 +27,7 @@ import { errorMessage } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { catalogService } from '@/services/catalog.service';
 import { communityAdminService } from '@/services/community.service';
-import { Frame } from '@/features/community/components/GalleryFrame';
+import { Frame, describePrint } from '@/features/community/components/GalleryFrame';
 
 const FRAME_STYLES = [
   { value: 'Black frame, white mat', label: 'Black, white mat' },
@@ -33,6 +35,22 @@ const FRAME_STYLES = [
   { value: 'Oak frame, white mat', label: 'Oak, white mat' },
   { value: 'White frame, white mat', label: 'White, white mat' },
 ] as const;
+
+const PRINT_SIZE_OPTIONS = [
+  { value: 'A4', label: 'A4 · 21 × 29.7 cm' },
+  { value: 'A3', label: 'A3 · 29.7 × 42 cm' },
+] as const;
+
+/** "auto": each photograph hangs the way it was taken. */
+type OrientationChoice = FrameOrientation | 'auto';
+const ORIENTATION_OPTIONS = [
+  { value: 'auto', label: 'As the photograph is' },
+  { value: 'portrait', label: 'Portrait' },
+  { value: 'landscape', label: 'Landscape' },
+] as const;
+
+/** On screen, A4 is drawn at A3's width divided by √2, as the paper is. */
+const PRINT_SCALE: Record<PrintSize, string> = { A3: '100%', A4: '71%' };
 
 const STATE_TONE: Record<InstallationState, 'warning' | 'success' | 'neutral'> = { draft: 'warning', active: 'success', removed: 'neutral' };
 const today = () => new Date().toISOString().slice(0, 10);
@@ -98,6 +116,8 @@ function NewInstallationDialog({ open, onOpenChange, locations }: { open: boolea
   const [locationId, setLocationId] = React.useState<string | null>(null);
   const [chosen, setChosen] = React.useState<ArtworkWithArtist[]>([]);
   const [frameStyle, setFrameStyle] = React.useState<string>(FRAME_STYLES[0].value);
+  const [printSize, setPrintSize] = React.useState<PrintSize>('A4');
+  const [orientation, setOrientation] = React.useState<OrientationChoice>('auto');
   const [details, setDetails] = React.useState({ installedAt: today(), placement: '', notes: '' });
 
   React.useEffect(() => {
@@ -106,6 +126,8 @@ function NewInstallationDialog({ open, onOpenChange, locations }: { open: boolea
       setLocationId(null);
       setChosen([]);
       setFrameStyle(FRAME_STYLES[0].value);
+      setPrintSize('A4');
+      setOrientation('auto');
       setDetails({ installedAt: today(), placement: '', notes: '' });
     }
   }, [open]);
@@ -119,6 +141,8 @@ function NewInstallationDialog({ open, onOpenChange, locations }: { open: boolea
         installedAt: details.installedAt || null,
         placement: details.placement || null,
         frameStyle,
+        printSize,
+        frameOrientation: orientation === 'auto' ? null : orientation,
         notes: details.notes || null,
         publish,
       }),
@@ -182,18 +206,32 @@ function NewInstallationDialog({ open, onOpenChange, locations }: { open: boolea
 
         {step === 2 && (
           <div className="space-y-4">
-            <Field label="Frame">
-              <SimpleSelect value={frameStyle} onValueChange={setFrameStyle} options={FRAME_STYLES} />
-            </Field>
-            <div className="grid grid-cols-2 gap-x-6 gap-y-8 rounded-2xl bg-sand-soft p-6 sm:grid-cols-3">
-              {chosen.map((artwork) => (
-                <figure key={artwork.id}>
-                  <Frame src={artwork.thumbnailUrl} variants={artwork.imageVariants} alt={artwork.title} orientation={artwork.orientation} frameStyle={frameStyle} />
-                  <figcaption className="mt-3 text-center text-xs text-ink-soft">
-                    <span className="font-medium text-ink">{artwork.title}</span> · {artwork.artist.name}
-                  </figcaption>
-                </figure>
-              ))}
+            <div className="grid gap-4 sm:grid-cols-3">
+              <Field label="Frame">
+                <SimpleSelect value={frameStyle} onValueChange={setFrameStyle} options={FRAME_STYLES} />
+              </Field>
+              <Field label="Print size">
+                <SimpleSelect value={printSize} onValueChange={(value) => setPrintSize(value as PrintSize)} options={PRINT_SIZE_OPTIONS} />
+              </Field>
+              <Field label="Hang it">
+                <SimpleSelect value={orientation} onValueChange={(value) => setOrientation(value as OrientationChoice)} options={ORIENTATION_OPTIONS} />
+              </Field>
+            </div>
+            <div className="grid grid-cols-2 items-end gap-x-6 gap-y-8 rounded-2xl bg-sand-soft p-6 sm:grid-cols-3">
+              {chosen.map((artwork) => {
+                const hangs = orientation === 'auto' ? artwork.orientation : orientation;
+                return (
+                  <figure key={artwork.id}>
+                    <div className="mx-auto transition-[width] duration-300" style={{ width: PRINT_SCALE[printSize] }}>
+                      <Frame src={artwork.thumbnailUrl} variants={artwork.imageVariants} alt={artwork.title} orientation={hangs} frameStyle={frameStyle} printSize={printSize} />
+                    </div>
+                    <figcaption className="mt-3 text-center text-xs text-ink-soft">
+                      <span className="font-medium text-ink">{artwork.title}</span> · {artwork.artist.name}
+                      <span className="mt-0.5 block text-subtle">{describePrint(printSize, hangs)}</span>
+                    </figcaption>
+                  </figure>
+                );
+              })}
             </div>
           </div>
         )}
@@ -218,7 +256,7 @@ function NewInstallationDialog({ open, onOpenChange, locations }: { open: boolea
               <p className="font-label text-[0.6875rem] font-medium uppercase tracking-[0.14em] text-bronze">Confirm the physical location</p>
               <p className="mt-1 font-display text-xl text-ink">{location.name}</p>
               <p className="text-sm text-ink-soft">{address(location)}</p>
-              <p className="mt-1 text-xs text-muted">{LOCATION_CATEGORY_LABELS[location.category]} · {frameStyle} · installed {details.installedAt ? formatDate(details.installedAt) : '—'}{details.placement ? ` · ${details.placement}` : ''}</p>
+              <p className="mt-1 text-xs text-muted">{LOCATION_CATEGORY_LABELS[location.category]} · {frameStyle} · {printSize}{orientation === 'auto' ? '' : `, ${orientation}`} · installed {details.installedAt ? formatDate(details.installedAt) : '—'}{details.placement ? ` · ${details.placement}` : ''}</p>
             </div>
             <div className="flex flex-wrap gap-2">
               {chosen.map((artwork) => (
@@ -250,7 +288,7 @@ function NewInstallationDialog({ open, onOpenChange, locations }: { open: boolea
 
 function EditDialog({ item, locations, onClose }: { item: AdminInstallation | null; locations: AdminLocation[]; onClose: () => void }) {
   const queryClient = useQueryClient();
-  const [form, setForm] = React.useState({ locationId: '', artworkId: '', artworkTitle: '', placement: '', frameStyle: '', installedAt: '', removedAt: '', notes: '' });
+  const [form, setForm] = React.useState({ locationId: '', artworkId: '', artworkTitle: '', placement: '', frameStyle: '', printSize: '', orientation: 'auto' as OrientationChoice, installedAt: '', removedAt: '', notes: '' });
   const [changingPhoto, setChangingPhoto] = React.useState(false);
   React.useEffect(() => {
     if (item) {
@@ -260,6 +298,8 @@ function EditDialog({ item, locations, onClose }: { item: AdminInstallation | nu
         artworkTitle: item.artwork.title,
         placement: item.placement ?? '',
         frameStyle: item.frameStyle ?? FRAME_STYLES[0].value,
+        printSize: item.printSize ?? '',
+        orientation: item.frameOrientation ?? 'auto',
         installedAt: item.installedAt ?? '',
         removedAt: item.removedAt ?? '',
         notes: item.notes ?? '',
@@ -274,6 +314,12 @@ function EditDialog({ item, locations, onClose }: { item: AdminInstallation | nu
         ...(form.artworkId !== item!.artwork.id ? { artworkId: form.artworkId } : {}),
         placement: form.placement || null,
         frameStyle: form.frameStyle || null,
+        // Sent only when there is something to record, so an installation
+        // with no size keeps saving on a database without migration 022.
+        ...(form.printSize || item!.printSize ? { printSize: (form.printSize || null) as PrintSize | null } : {}),
+        ...(form.orientation !== 'auto' || item!.frameOrientation
+          ? { frameOrientation: form.orientation === 'auto' ? null : form.orientation }
+          : {}),
         installedAt: form.installedAt || null,
         ...(item!.state === 'removed' ? { removedAt: form.removedAt || null } : {}),
         notes: form.notes || null,
@@ -309,6 +355,16 @@ function EditDialog({ item, locations, onClose }: { item: AdminInstallation | nu
             </div>
           )}
           <Field label="Frame"><SimpleSelect value={form.frameStyle} onValueChange={(value) => setForm((current) => ({ ...current, frameStyle: value }))} options={FRAME_STYLES} /></Field>
+          <Field label="Print size">
+            <SimpleSelect
+              value={form.printSize || 'none'}
+              onValueChange={(value) => setForm((current) => ({ ...current, printSize: value === 'none' ? '' : value }))}
+              options={[{ value: 'none', label: 'Not recorded' }, ...PRINT_SIZE_OPTIONS]}
+            />
+          </Field>
+          <Field label="Hang it">
+            <SimpleSelect value={form.orientation} onValueChange={(value) => setForm((current) => ({ ...current, orientation: value as OrientationChoice }))} options={ORIENTATION_OPTIONS} />
+          </Field>
           <Field label="Placement"><Input value={form.placement} onChange={(event) => setForm((current) => ({ ...current, placement: event.target.value }))} /></Field>
           <Field label="Installed on"><Input type="date" value={form.installedAt} onChange={(event) => setForm((current) => ({ ...current, installedAt: event.target.value }))} /></Field>
           {item?.state === 'removed' && <Field label="Removed on"><Input type="date" value={form.removedAt} onChange={(event) => setForm((current) => ({ ...current, removedAt: event.target.value }))} /></Field>}
@@ -418,7 +474,7 @@ export default function ConsoleInstallationsPage() {
         <ul className="divide-y divide-line-soft overflow-hidden rounded-2xl border border-line-soft bg-surface">
           {list.data.map((item) => (
             <li key={item.id} className="flex flex-wrap items-center gap-4 px-4 py-3">
-              <div className="w-14 shrink-0"><Frame src={item.artwork.thumbnailUrl} alt={item.artwork.title} orientation={item.artwork.orientation} frameStyle={item.frameStyle} /></div>
+              <div className="w-14 shrink-0"><Frame src={item.artwork.thumbnailUrl} alt={item.artwork.title} orientation={item.frameOrientation ?? item.artwork.orientation} frameStyle={item.frameStyle} printSize={item.printSize} /></div>
               <div className="min-w-0 flex-1">
                 <p className="flex flex-wrap items-center gap-2 font-medium text-ink">
                   {item.artwork.title}
@@ -428,6 +484,7 @@ export default function ConsoleInstallationsPage() {
                 <p className="truncate text-xs text-muted">
                   {item.artist.name} · {item.location.name}, {item.location.city}
                   {item.placement ? ` · ${item.placement}` : ''}
+                  {item.printSize ? ` · ${describePrint(item.printSize, item.frameOrientation ?? item.artwork.orientation)}` : ''}
                   {item.installedAt ? ` · installed ${formatDate(item.installedAt)}` : ''}
                   {item.removedAt ? ` · removed ${formatDate(item.removedAt)}` : ''}
                 </p>

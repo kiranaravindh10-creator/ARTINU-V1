@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/display';
 import { Photo } from '@/components/ui/photo';
 import { useAuth } from '@/contexts/AuthContext';
+import { useFramedWork } from '@/features/community/components/FramedWork';
 import { IMAGES } from '@/lib/images';
 import { qk } from '@/lib/query';
 import { cn } from '@/lib/utils';
@@ -146,7 +147,9 @@ function CollaborationCarousel() {
 }
 
 export default function ArtistWorkspacePage() {
-  const { profile } = useAuth();
+  const { profile, user } = useAuth();
+  // Marked by ARTINU's team in Console -> ARTINU in Spaces.
+  const framed = useFramedWork(user?.id);
   const firstName = profile?.fullName?.split(' ')[0] ?? 'there';
 
   const {
@@ -255,6 +258,12 @@ export default function ArtistWorkspacePage() {
               label="Active installations"
               hint="Up or scheduled"
               to="/studio/installations"
+            />
+            <Figure
+              value={framed.photographs}
+              label="Framed & on show"
+              hint={framed.spaces === 1 ? 'In 1 café' : `In ${framed.spaces} cafés`}
+              to="/studio/community/spaces"
             />
             {/*
               "Pending reviews" was a permanently dead tile.

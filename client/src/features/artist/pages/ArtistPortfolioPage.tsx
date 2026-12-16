@@ -53,6 +53,7 @@ import { Photo } from '@/components/ui/photo';
 import { SimpleSelect } from '@/components/ui/select';
 import { ArtworkMasonry } from '@/features/public/components/ArtworkCard';
 import { useAuth } from '@/contexts/AuthContext';
+import { FramedBadge, useFramedWork } from '@/features/community/components/FramedWork';
 import { errorMessage } from '@/lib/api';
 import { qk } from '@/lib/query';
 import { catalogService } from '@/services/catalog.service';
@@ -71,7 +72,9 @@ const SORTS = [
 
 export default function ArtistPortfolioPage() {
   const queryClient = useQueryClient();
-  const { profile } = useAuth();
+  const { profile, user } = useAuth();
+  // Which of these hang framed in a café (Console -> ARTINU in Spaces).
+  const framed = useFramedWork(user?.id);
   const [sort, setSort] = React.useState('newest');
   const navigate = useNavigate();
   const [editing, setEditing] = React.useState<Artwork | null>(null);
@@ -262,6 +265,8 @@ export default function ArtistPortfolioPage() {
                   </div>
                 </div>
               </Photo>
+
+              <FramedBadge items={framed.byArtwork.get(artwork.id)} className="absolute left-2 top-2" />
 
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>

@@ -115,6 +115,9 @@ export const ROLE_PERMISSIONS: Record<string, readonly Permission[]> = {
     // IT administers every account, wherever its holder works.
     'branches.view_all',
     'branches.assign',
+    // ARTINU in Spaces: marking photographs as framed and on show in a space,
+    // as the manager and the CEO do.
+    'installations.manage',
   ],
   accounts: [
     // Finance is run centrally: the books are one set across the branches.

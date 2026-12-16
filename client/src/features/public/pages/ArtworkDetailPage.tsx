@@ -35,6 +35,7 @@ import { EntityMeta, NoIndex } from '@/components/seo';
 import { artworkEntityMeta } from '@/features/public/entity-meta';
 import { catalogService } from '@/services/catalog.service';
 import { cn } from '@/lib/utils';
+import { FramedNote, useFramedWork } from '@/features/community/components/FramedWork';
 
 export default function ArtworkDetailPage() {
   const { artworkId = '' } = useParams();
@@ -69,6 +70,9 @@ export default function ArtworkDetailPage() {
     queryFn: () => catalogService.related(artworkId, 8),
     enabled: Boolean(artworkId),
   });
+
+  // Framed and on show in a space, as marked in Console -> ARTINU in Spaces.
+  const framed = useFramedWork(artwork?.artist?.id);
 
   const wishlist = useMutation({
     mutationFn: () => catalogService.toggleWishlist(artworkId),
@@ -254,6 +258,8 @@ export default function ArtworkDetailPage() {
                 <BadgeCheck className="size-4 text-bronze" aria-label="Verified artist" />
               )}
             </p>
+
+            <FramedNote items={framed.byArtwork.get(artwork.id)} className="mt-6" />
 
             {/*
               The specimen label under the work. Location moved out of here into

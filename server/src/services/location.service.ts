@@ -121,6 +121,8 @@ async function publicInstallations(rows: LocationInstallationRecord[], locations
         installedAt: row.installedAt,
         placement: row.placement,
         frameStyle: row.frameStyle,
+        printSize: row.printSize ?? null,
+        frameOrientation: row.frameOrientation ?? null,
         artwork: toInstalledArtwork(artwork),
         artist,
         location: locationSummary(locations.get(row.locationId)!),
@@ -220,7 +222,7 @@ export async function locationDetail(slug: string, viewer: Viewer): Promise<Loca
   };
 }
 
-export async function inSpaces(query: { category?: LocationCategory; city?: string }) {
+export async function inSpaces(query: { category?: LocationCategory; city?: string; artist?: string }) {
   const city = query.city?.toLowerCase();
   const locations = (await db.locations.find({ where: { status: 'active' } })).filter(
     (location) => (!query.category || location.category === query.category) && (!city || location.city.toLowerCase().includes(city)),
@@ -229,28 +231,48 @@ export async function inSpaces(query: { category?: LocationCategory; city?: stri
   const rows = locations.length
     ? await db.locationInstallations.find({ where: { locationId: locations.map((location) => location.id), state: 'active' } })
     : [];
-  const installations = (await publicInstallations(rows, locationById)).sort(newestInstalled);
+  const installations = (await publicInstallations(rows, locationById))
+    .filter((item) => !query.artist || item.artist.id === query.artist)
+    .sort(newestInstalled);
   const stats = statsFor(installations);
   return {
     installations,
     locations: locations
       .map((location) => toPublicLocation(location, stats(location.id)))
+      // For one photographer, only the spaces their work is in.
+      .filter((location) => !query.artist || location.installationCount > 0)
       .sort((a, b) => b.installationCount - a.installationCount || a.name.localeCompare(b.name)),
   };
 }
 
 // ── Administration: locations ───────────────────────────────────────────────
 
-function canEdit(user: StoredUser, scope: BranchScope, location: LocationRecord): boolean {
-  if (!hasPermission(user.role, 'locations.manage')) return false;
+/**
+ * Changing a café's details takes locations.manage; hanging work in it takes
+ * installations.manage, so the IT team can record framed prints without being
+ * able to edit the café itself.
+ */
+type LocationAction = 'locations.manage' | 'installations.manage';
+
+function canEdit(
+  user: StoredUser,
+  scope: BranchScope,
+  location: Pick<LocationRecord, 'branch' | 'createdBy'>,
+  action: LocationAction = 'locations.manage',
+): boolean {
+  if (!hasPermission(user.role, action)) return false;
   return scope.all || inBranchScope(scope, location.branch) || location.createdBy === user.id;
 }
 
-async function editableLocation(id: string, user: StoredUser): Promise<{ location: LocationRecord; scope: BranchScope }> {
+async function editableLocation(
+  id: string,
+  user: StoredUser,
+  action: LocationAction = 'locations.manage',
+): Promise<{ location: LocationRecord; scope: BranchScope }> {
   const location = await db.locations.byId(id);
   if (!location) throw notFound('That location');
   const scope = await branchScopeOf(user);
-  if (!canEdit(user, scope, location)) {
+  if (!canEdit(user, scope, location, action)) {
     // Outside your branch reads as absent, the same rule orders and expenses use.
     if (!scope.all && !inBranchScope(scope, location.branch)) throw notFound('That location');
     throw forbidden('Your role cannot change this location.');
@@ -408,6 +430,8 @@ async function toAdminInstallations(rows: LocationInstallationRecord[]): Promise
         removedAt: row.removedAt,
         placement: row.placement,
         frameStyle: row.frameStyle,
+        printSize: row.printSize ?? null,
+        frameOrientation: row.frameOrientation ?? null,
         notes: row.notes,
         orderId: row.orderId,
         createdAt: row.createdAt,
@@ -460,7 +484,7 @@ async function notifyPublished(artwork: Artwork, location: LocationRecord) {
 }
 
 export async function createInstallations(input: InstallationCreateInput, user: StoredUser) {
-  const { location } = await editableLocation(input.locationId, user);
+  const { location } = await editableLocation(input.locationId, user, 'installations.manage');
   if (location.status !== 'active') throw conflict('Reactivate this location before installing photographs in it.');
   if (input.orderId && !(await db.orders.byId(input.orderId))) throw badRequest('That order does not exist.');
 
@@ -490,6 +514,9 @@ export async function createInstallations(input: InstallationCreateInput, user: 
         removedAt: null,
         placement: clean(input.placement),
         frameStyle: clean(input.frameStyle),
+        // Only when chosen, so saving works on a database without 022.
+        ...(input.printSize ? { printSize: input.printSize } : {}),
+        ...(input.frameOrientation ? { frameOrientation: input.frameOrientation } : {}),
         notes: clean(input.notes),
         orderId: input.orderId ?? null,
         createdBy: user.id,
@@ -518,11 +545,11 @@ const describe = (field: string, from: unknown, to: unknown) => `${field}: ${fro
 export async function updateInstallation(id: string, patch: InstallationUpdateInput, user: StoredUser): Promise<AdminInstallation> {
   const row = await db.locationInstallations.byId(id);
   if (!row) throw notFound('That installation');
-  const { location } = await editableLocation(row.locationId, user);
+  const { location } = await editableLocation(row.locationId, user, 'installations.manage');
 
   let target = location;
   if (patch.locationId && patch.locationId !== row.locationId) {
-    target = (await editableLocation(patch.locationId, user)).location;
+    target = (await editableLocation(patch.locationId, user, 'installations.manage')).location;
     if (target.status !== 'active') throw conflict('Reactivate that location before moving photographs into it.');
   }
   let artwork = await db.artworks.byId(patch.artworkId ?? row.artworkId);
@@ -539,6 +566,8 @@ export async function updateInstallation(id: string, patch: InstallationUpdateIn
   if (artwork.id !== row.artworkId) changes.artworkId = artwork.id;
   if (patch.placement !== undefined) changes.placement = clean(patch.placement);
   if (patch.frameStyle !== undefined) changes.frameStyle = clean(patch.frameStyle);
+  if (patch.printSize !== undefined) changes.printSize = patch.printSize;
+  if (patch.frameOrientation !== undefined) changes.frameOrientation = patch.frameOrientation;
   if (patch.notes !== undefined) changes.notes = clean(patch.notes);
   if (patch.orderId !== undefined) changes.orderId = patch.orderId;
   if (patch.installedAt !== undefined) changes.installedAt = patch.installedAt;
@@ -599,7 +628,7 @@ export async function updateInstallation(id: string, patch: InstallationUpdateIn
 export async function deleteInstallation(id: string, user: StoredUser): Promise<void> {
   const row = await db.locationInstallations.byId(id);
   if (!row) throw notFound('That installation');
-  await editableLocation(row.locationId, user);
+  await editableLocation(row.locationId, user, 'installations.manage');
   if (row.state !== 'draft') throw conflict('Only a draft can be deleted. Mark a published installation as removed instead.');
   await db.locationInstallations.remove(row.id);
   await recordAudit({ action: 'installation.draft_deleted', entity: 'location_installation', entityId: id, meta: { locationId: row.locationId, artworkId: row.artworkId } });
@@ -608,7 +637,7 @@ export async function deleteInstallation(id: string, user: StoredUser): Promise<
 export async function installationHistory(id: string, user: StoredUser): Promise<InstallationHistoryEntry[]> {
   const row = await db.locationInstallations.byId(id);
   if (!row) throw notFound('That installation');
-  await editableLocation(row.locationId, user);
+  await editableLocation(row.locationId, user, 'installations.manage');
   const entries = await db.auditLogs.find({
     where: { entity: 'location_installation', entityId: id },
     orderBy: { field: 'createdAt', direction: 'desc' },
@@ -636,5 +665,6 @@ export async function installationHistory(id: string, user: StoredUser): Promise
 
 /** Locations (any status) the user may install into, for the Console pickers. */
 export async function installableLocations(user: StoredUser) {
-  return (await adminListLocations(user)).filter((location) => location.canEdit);
+  const scope = await branchScopeOf(user);
+  return (await adminListLocations(user)).filter((location) => canEdit(user, scope, location, 'installations.manage'));
 }

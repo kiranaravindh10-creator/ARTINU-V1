@@ -96,7 +96,10 @@ export const ROLE_MODULES: Record<string, string[]> = {
   */
   accounts: ['overview', 'payments', 'accounts', 'reports', 'expenses', 'finance'],
   operations: ['overview', 'orders', 'printing', 'spaces', 'expenses'],
-  it_team: ['overview', 'users', 'content', 'announcements', 'system'],
+  // `locations` for ARTINU in Spaces: marking which photographs are framed and
+  // on show where, alongside the manager and the CEO. Changing the locations
+  // themselves still needs locations.manage, which IT does not hold.
+  it_team: ['overview', 'users', 'content', 'announcements', 'system', 'locations'],
 };
 
 /**

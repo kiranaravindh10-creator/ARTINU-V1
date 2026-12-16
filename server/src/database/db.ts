@@ -30,6 +30,8 @@ import type {
   User,
   WishlistEntry,
   InstallationState,
+  PrintSize,
+  FrameOrientation,
   LocationCategory,
   LocationStatus,
   ThemeStatus,
@@ -249,6 +251,13 @@ export interface LocationInstallationRecord {
   removedAt: string | null;
   placement: string | null;
   frameStyle: string | null;
+  /**
+   * 'A4' | 'A3', and 'portrait' | 'landscape' (null: as the photograph is).
+   * Migration 022. Optional because a database without 022 has no such
+   * columns: rows then read without them, and nothing writes them unset.
+   */
+  printSize?: PrintSize | null;
+  frameOrientation?: FrameOrientation | null;
   notes: string | null;
   orderId: string | null;
   createdBy: string | null;
