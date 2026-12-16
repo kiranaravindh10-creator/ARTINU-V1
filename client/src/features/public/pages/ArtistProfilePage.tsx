@@ -244,9 +244,10 @@ export default function ArtistProfilePage() {
               {artist.following ? 'Following' : 'Follow'}
             </Button>
 
-            {/* Wraps on phones, where four stats did not fit beside Follow (41px
-                off a 360px screen); one row from lg up, as designed. */}
-            <dl className="flex flex-wrap items-center gap-x-6 gap-y-3 lg:flex-nowrap">
+            {/* Wraps only when the stats do not fit: on phones (four stats ran 41px
+                off a 360px screen), and at narrow lg widths once "Framed & on show"
+                makes five (452px in a 359px column at 1024px). One row otherwise. */}
+            <dl className="flex flex-wrap items-center gap-x-6 gap-y-3">
               <Stat label="Photographs" value={formatNumber(artist.artworkCount)} />
               <Stat
                 label="Likes"
