@@ -104,7 +104,7 @@ export default function ConsoleContentPage() {
     <div>
       <PageHeader
         title="Curated lists"
-        description="Hand-picked lists that sit on top of the automatic ordering. Everything else on the homepage is edited under Homepage."
+        description="Hand-picked lists that sit on top of the automatic ordering."
       />
 
       {/*
@@ -125,7 +125,7 @@ export default function ConsoleContentPage() {
         <ContentSection
           id="gallery_top_20"
           title="Gallery top picks"
-          description="Photographs pinned to the top of the gallery page, above the automatic ordering. Leave it empty and the gallery sorts itself."
+          description="Photographs pinned to the top of Browse the collection in Space, above the automatic ordering. Leave it empty and the collection sorts itself."
           label="Photograph IDs"
           hint="Comma-separated. Copy an ID from the end of a photograph's gallery address."
           placeholder="9f1c…, 4ab2…"

@@ -158,9 +158,14 @@ const GROUPS: { title?: string; items: ConsoleItem[] }[] = [
         lists behind the second link are a separate, rarer job and are
         labelled as such.
       */
+      /*
+        Since the public pages were redesigned (src/redesign), the homepage
+        reads nothing from the Console, so this page now holds only the café
+        collaborations, which Studio still shows photographers.
+      */
       {
         to: '/console/content/manager',
-        label: 'Homepage',
+        label: 'Café collaborations',
         icon: LayoutTemplate,
         modules: ['content'],
         match: ['/console/content/manager'],

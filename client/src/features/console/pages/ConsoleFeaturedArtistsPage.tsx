@@ -105,7 +105,7 @@ export default function ConsoleFeaturedArtistsPage() {
     <div>
       <PageHeader
         title="Featured artists"
-        description="The carousel at the top of the Artists page. Order here is the order visitors see."
+        description="The photographers the Community features: listed under Featured photographers beside the feed, with the featured mark on their work. Order here is the order people see."
         actions={
           <div className="flex gap-2">
             {dirty && (
