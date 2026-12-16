@@ -34,8 +34,9 @@ async function fetchCatalogue(): Promise<ArtworkWithArtist[] | null> {
   try {
     for (let page = 1; page <= MAX_PAGES; page += 1) {
       const response = await fetch(`${base}/artworks?page=${page}&pageSize=${PAGE_SIZE}&sort=latest`, {
-        // A sleeping free-tier API can take a while to wake; past this the page is served as designed.
-        signal: AbortSignal.timeout(25_000),
+        // A sleeping free-tier API can take up to a minute to wake. This runs in
+        // the background refresh, so nobody waits on it.
+        signal: AbortSignal.timeout(60_000),
         next: { revalidate: 600 },
       });
       if (!response.ok) return all.length ? all : null;
@@ -72,13 +73,16 @@ const caption = (artwork: ArtworkWithArtist) => {
 /** JSON safe to place inside a <script>. */
 const js = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
 
-/** Adds the live catalogue to the designed gallery document; returns it unchanged if anything is missing. */
-export async function withLiveGallery(html: string): Promise<string> {
+/**
+ * Adds the live catalogue to the designed gallery document. `live` is false
+ * when the catalogue could not be read and the document is the designed one.
+ */
+export async function withLiveGallery(html: string): Promise<{ html: string; live: boolean }> {
   const anchors = ['window.ARTS=A;', 'const ORDER=Object.keys(F);', 'const SLUG={', 'const L={cat:{'];
-  if (!anchors.every((anchor) => html.includes(anchor))) return html;
+  if (!anchors.every((anchor) => html.includes(anchor))) return { html, live: false };
 
   const catalogue = await fetchCatalogue();
-  if (!catalogue || catalogue.length === 0) return html;
+  if (!catalogue || catalogue.length === 0) return { html, live: false };
 
   // The curated photographs, by photo ID, as the page has them.
   const curated = new Map<string, string>();
@@ -115,7 +119,7 @@ export async function withLiveGallery(html: string): Promise<string> {
     if (artwork.artist?.slug) SLUG[artist] = artwork.artist.slug;
   }
 
-  return html
+  const merged = html
     .replace('window.ARTS=A;', `Object.assign(A,${js(A)});const IMG=${js(IMG)};window.ARTS=A;`)
     .replace(
       'const ORDER=Object.keys(F);',
@@ -125,4 +129,5 @@ export async function withLiveGallery(html: string): Promise<string> {
     .replace('const L={cat:{', blackAndWhite ? "const L={cat:{black_white:'Black & white'," : 'const L={cat:{')
     .replace(/img:`\/rd\/img\/a-\$\{k\}\.webp`/g, 'img:((typeof IMG!=="undefined"&&IMG[k])||`/rd/img/a-${k}.webp`)')
     .replace(/'\/rd\/img\/a-'\+K\[k\+\+%K\.length\]\+'\.webp'/g, "(q=>(typeof IMG!=='undefined'&&IMG[q])||'/rd/img/a-'+q+'.webp')(K[k++%K.length])");
+  return { html: merged, live: true };
 }

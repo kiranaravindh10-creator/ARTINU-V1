@@ -103,5 +103,14 @@ export function serveRedesign(page: RedesignPage, pathname: string): Response {
 
 /** The Gallery, with every published photograph added to the designed 25 (see live-gallery.ts). */
 export async function serveLiveGallery(): Promise<Response> {
-  return respond(await withLiveGallery(renderRedesign('gallery', '/gallery')));
+  const { html, live } = await withLiveGallery(renderRedesign('gallery', '/gallery'));
+  // A background refresh that cannot reach the catalogue (the API asleep or
+  // down) fails on purpose: Next.js then keeps serving the last good page and
+  // tries again on the next visit, instead of replacing every photograph with
+  // the designed 25. Only the build, which has no earlier page, takes the
+  // designed one.
+  if (!live && process.env.NEXT_PHASE !== 'phase-production-build' && process.env.VERCEL) {
+    throw new Error('Gallery: the catalogue could not be read; keeping the last good page.');
+  }
+  return respond(html);
 }
