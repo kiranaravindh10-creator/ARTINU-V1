@@ -55,14 +55,30 @@ const ROOMS: Record<string, string> = { cafe: 'cafe', restaurant: 'cafe', retail
 const MOODS = ['warm', 'bright', 'serene', 'moody', 'dramatic', 'nostalgic'];
 const COLORS = ['black', 'sienna', 'sand', 'stone', 'forest', 'indigo', 'multi'];
 
-/** The image the card and viewer show: a ~1000px variant when there is one. */
-function imageOf(artwork: ArtworkWithArtist): string {
-  const variants = Object.entries(artwork.imageVariants ?? {})
+/** A photograph's resized copies, smallest first. */
+function variantsOf(artwork: ArtworkWithArtist): (readonly [number, string])[] {
+  return Object.entries(artwork.imageVariants ?? {})
     .map(([width, url]) => [Number.parseInt(width, 10), url] as const)
     .filter(([width, url]) => Number.isFinite(width) && Boolean(url))
     .sort((a, b) => a[0] - b[0]);
+}
+
+/** The large image the viewer draws (its 1024px texture): a ~1000px+ copy when there is one. */
+function imageOf(artwork: ArtworkWithArtist): string {
+  const variants = variantsOf(artwork);
   const fit = variants.find(([width]) => width >= 900) ?? variants[variants.length - 1];
   return fit?.[1] ?? artwork.imageUrl ?? artwork.thumbnailUrl;
+}
+
+/**
+ * The small image for the cards, the wall and the tray. The page's own 25
+ * photographs are 512px; the wall loads every photograph as the page opens, so
+ * a 1600px copy here was the difference between a few MB and a few hundred.
+ */
+function tileOf(artwork: ArtworkWithArtist): string {
+  const variants = variantsOf(artwork);
+  const fit = variants.find(([width]) => width >= 400) ?? variants[variants.length - 1];
+  return fit?.[1] ?? artwork.thumbnailUrl ?? artwork.imageUrl;
 }
 
 const caption = (artwork: ArtworkWithArtist) => {
@@ -98,6 +114,7 @@ export async function withLiveGallery(html: string): Promise<{ html: string; liv
   const A: Record<string, [string, string, string, string, string]> = {};
   const F: Record<string, { cat: string[]; mood: string; color: string; room: string[]; tag: string[] }> = {};
   const IMG: Record<string, string> = {};
+  const IMGL: Record<string, string> = {};
   const SLUG: Record<string, string> = {};
   let blackAndWhite = false;
 
@@ -115,18 +132,20 @@ export async function withLiveGallery(html: string): Promise<{ html: string; liv
       room: rooms.length ? rooms : ['cafe', 'home'],
       tag: (artwork.tags ?? []).map((tag) => tag.toLowerCase()).slice(0, 6),
     };
-    IMG[key] = imageOf(artwork);
+    IMG[key] = tileOf(artwork);
+    IMGL[key] = imageOf(artwork);
     if (artwork.artist?.slug) SLUG[artist] = artwork.artist.slug;
   }
 
   const merged = html
-    .replace('window.ARTS=A;', `Object.assign(A,${js(A)});const IMG=${js(IMG)};window.ARTS=A;`)
+    .replace('window.ARTS=A;', `Object.assign(A,${js(A)});const IMG=${js(IMG)},IMGL=${js(IMGL)};window.ARTS=A;`)
     .replace(
       'const ORDER=Object.keys(F);',
       `Object.assign(F,${js(F)});for(const k of ${js(retired)})delete F[k];const ORDER=Object.keys(F);`,
     )
     .replace('const SLUG={', `const SLUG={...${js(SLUG)},`)
     .replace('const L={cat:{', blackAndWhite ? "const L={cat:{black_white:'Black & white'," : 'const L={cat:{')
+    .replace('const im=await loadImg(p.img);', "const im=await loadImg((W>512&&typeof IMGL!=='undefined'&&IMGL[key])||p.img);")
     .replace(/img:`\/rd\/img\/a-\$\{k\}\.webp`/g, 'img:((typeof IMG!=="undefined"&&IMG[k])||`/rd/img/a-${k}.webp`)')
     .replace(/'\/rd\/img\/a-'\+K\[k\+\+%K\.length\]\+'\.webp'/g, "(q=>(typeof IMG!=='undefined'&&IMG[q])||'/rd/img/a-'+q+'.webp')(K[k++%K.length])");
   return { html: merged, live: true };
