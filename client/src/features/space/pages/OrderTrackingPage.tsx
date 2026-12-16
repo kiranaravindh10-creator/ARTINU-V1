@@ -8,7 +8,7 @@ import {
 } from '@artinu/shared';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, CircleAlert, FileText, LifeBuoy, MapPin, PackageX } from 'lucide-react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams } from '@/lib/router';
 import { Block, PanelHeader } from '@/components/layout/DashboardShell';
 import { Status } from '@/components/layout/panel';
 import { Button } from '@/components/ui/button';

@@ -9,7 +9,7 @@ import { useMutation } from '@tanstack/react-query';
 import { Check, Copy } from 'lucide-react';
 import * as React from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { Link } from 'react-router-dom';
+import { Link } from '@/lib/router';
 import { toast } from 'sonner';
 import { AuthCard, AuthFootnote, AuthSplit, StepRail } from '@/components/layout/AuthLayout';
 import { Logo } from '@/components/layout/Logo';

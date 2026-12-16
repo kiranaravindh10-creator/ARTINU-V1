@@ -1,7 +1,7 @@
 import { buildVariantSrcSet, type ArtworkWithArtist } from '@artinu/shared';
 import { ArrowRight, ChevronLeft, ChevronRight, Heart, MapPin, X } from 'lucide-react';
 import * as React from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from '@/lib/router';
 import { buildSupabaseSrcSet, supabaseResized } from '@/lib/imageOptimization';
 import { cn } from '@/lib/utils';
 import { ShareButton, ShareSheet } from '@/features/public/components/ShareSheet';

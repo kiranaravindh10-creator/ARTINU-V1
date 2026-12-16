@@ -13,7 +13,7 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { Camera, ChevronLeft, ChevronRight, LifeBuoy, Search, UserPlus, UserRound } from 'lucide-react';
 import * as React from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from '@/lib/router';
 import { PageHeader } from '@/components/layout/DashboardShell';
 import { AssistUserDialog } from '@/components/support/AssistUserDialog';
 import { Badge } from '@/components/ui/badge';

@@ -273,3 +273,104 @@ export async function suggestPlaces(rawQuery: string, limit = 6): Promise<PlaceS
     return [];
   }
 }
+
+// ── Coordinates, for the Explore map and the location form ───────────────────
+
+/**
+ * Places with their position on the map.
+ *
+ * Unlike `suggestPlaces` this keeps streets and venues - the location form
+ * geocodes a full street address, and the map searches cities - and it returns
+ * coordinates. Same provider switch and the same failure rule: an empty list,
+ * never an error, cached so a struggling upstream is not asked again per
+ * keystroke.
+ */
+export interface PlaceWithPosition {
+  label: string;
+  latitude: number;
+  longitude: number;
+}
+
+const positionCache = new Map<string, { at: number; results: PlaceWithPosition[] }>();
+
+interface PhotonPositionFeature {
+  geometry?: { coordinates?: [number, number] };
+  properties?: {
+    name?: string;
+    street?: string;
+    housenumber?: string;
+    city?: string;
+    district?: string;
+    state?: string;
+    country?: string;
+  };
+}
+
+async function photonPositions(query: string, limit: number): Promise<PlaceWithPosition[]> {
+  const url = new URL('https://photon.komoot.io/api');
+  url.searchParams.set('q', query);
+  url.searchParams.set('limit', String(limit));
+  url.searchParams.set('lang', 'en');
+  url.searchParams.set('lat', String(MARKET_CENTRE.lat));
+  url.searchParams.set('lon', String(MARKET_CENTRE.lon));
+  url.searchParams.set('zoom', '10');
+  url.searchParams.set('location_bias_scale', '0.3');
+  const response = await fetch(url, {
+    headers: { Accept: 'application/json', 'User-Agent': 'ARTINU/1.0 (map search)' },
+    signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+  });
+  if (!response.ok) throw new Error(`photon responded ${response.status}`);
+  const body = (await response.json()) as { features?: PhotonPositionFeature[] };
+  return (body.features ?? []).flatMap((feature) => {
+    const [longitude, latitude] = feature.geometry?.coordinates ?? [];
+    if (typeof latitude !== 'number' || typeof longitude !== 'number') return [];
+    const p = feature.properties ?? {};
+    const street = [p.housenumber, p.street].filter(Boolean).join(' ');
+    const parts = [p.name, street, p.district, p.city, p.state, p.country].filter(
+      (part, index, all): part is string => Boolean(part) && all.indexOf(part) === index,
+    );
+    return parts.length ? [{ label: parts.join(', '), latitude, longitude }] : [];
+  });
+}
+
+async function googlePositions(query: string, limit: number): Promise<PlaceWithPosition[]> {
+  const key = env.GOOGLE_PLACES_API_KEY;
+  if (!key) throw new Error('GOOGLE_PLACES_API_KEY is not set');
+  const response = await fetch('https://places.googleapis.com/v1/places:searchText', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Goog-Api-Key': key,
+      'X-Goog-FieldMask': 'places.formattedAddress,places.location',
+    },
+    body: JSON.stringify({ textQuery: query, regionCode: 'IN', maxResultCount: limit }),
+    signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+  });
+  if (!response.ok) throw new Error(`google places responded ${response.status}`);
+  const body = (await response.json()) as {
+    places?: { formattedAddress?: string; location?: { latitude?: number; longitude?: number } }[];
+  };
+  return (body.places ?? []).flatMap((place) =>
+    place.formattedAddress && typeof place.location?.latitude === 'number' && typeof place.location.longitude === 'number'
+      ? [{ label: place.formattedAddress, latitude: place.location.latitude, longitude: place.location.longitude }]
+      : [],
+  );
+}
+
+export async function searchPlaces(rawQuery: string, limit = 5): Promise<PlaceWithPosition[]> {
+  const query = rawQuery.trim();
+  const provider = env.GEOCODE_PROVIDER;
+  if (query.length < 2 || provider === 'none') return [];
+  const cacheKey = `${provider}:${limit}:${query.toLowerCase()}`;
+  const cached = positionCache.get(cacheKey);
+  if (cached && Date.now() - cached.at < CACHE_TTL_MS) return cached.results;
+  let results: PlaceWithPosition[] = [];
+  try {
+    results = (provider === 'google' ? await googlePositions(query, limit) : await photonPositions(query, limit)).slice(0, limit);
+  } catch (error) {
+    logger.warn(`Place search failed via ${provider}: ${error instanceof Error ? error.message : String(error)}`);
+  }
+  if (positionCache.size >= CACHE_MAX_ENTRIES) positionCache.delete(positionCache.keys().next().value as string);
+  positionCache.set(cacheKey, { at: Date.now(), results });
+  return results;
+}

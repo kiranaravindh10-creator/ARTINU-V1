@@ -71,6 +71,29 @@ export function Photo({
   ...props
 }: PhotoProps) {
   const [state, setState] = React.useState<'loading' | 'loaded' | 'error'>('loading');
+  const imgRef = React.useRef<HTMLImageElement>(null);
+
+  /*
+    A photograph in a server-rendered page is in the HTML, so the browser can
+    finish loading it - or fail to - before React has hydrated the page, and
+    React never hears that load or error event. It would stay at opacity 0
+    behind its blur for good. So on mount, an image the browser has already
+    finished is taken as loaded (or failed) straight away. An image created in
+    the browser has not started loading when this runs, so there nothing
+    changes: its onLoad below does the work, as always.
+  */
+  React.useEffect(() => {
+    const img = imgRef.current;
+    if (!img || !img.complete) return;
+    if (img.naturalWidth > 0) {
+      setState('loaded');
+      onNaturalSize?.(img.naturalWidth, img.naturalHeight);
+    } else if (img.currentSrc) {
+      setState('error');
+    }
+    // Once, for the image the server rendered.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const effectiveSrcSet = React.useMemo(() => {
     if (srcSet) return srcSet;
@@ -135,10 +158,22 @@ export function Photo({
   const fetchPriority = priority ? 'high' : 'low';
 
   return (
-    <div className={cn('relative overflow-hidden', tone, ratio, className)}>
+    <div
+      className={cn(
+        // max-w-full: an aspect ratio plus a minimum height derives a width from
+        // the height (512px x 16/10 = 819px), and that box ran past the
+        // screen edge - the photographers hero by 49px at 1440px and 271px at
+        // 1024px. A frame is never wider than what holds it.
+        'relative max-w-full overflow-hidden',
+        tone,
+        ratio,
+        className,
+      )}
+    >
       {state !== 'error' ? (
         <>
           <img
+            ref={imgRef}
             src={effectiveSrc}
             srcSet={effectiveSrcSet}
             sizes={effectiveSizes}

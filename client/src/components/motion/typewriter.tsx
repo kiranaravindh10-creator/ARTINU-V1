@@ -1,4 +1,6 @@
-import { useInView, useReducedMotion } from 'framer-motion';
+import { useInView } from 'framer-motion';
+// Hydration-safe in server-rendered pages; see lib/motion.ts.
+import { useReducedMotion } from '@/lib/motion';
 import * as React from 'react';
 import { cn } from '@/lib/utils';
 

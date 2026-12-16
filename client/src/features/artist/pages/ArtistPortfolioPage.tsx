@@ -26,7 +26,7 @@ import {
   Upload,
 } from 'lucide-react';
 import * as React from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from '@/lib/router';
 import { toast } from 'sonner';
 import { PanelHeader } from '@/components/layout/DashboardShell';
 import { Images as ImagesIcon } from 'lucide-react';
@@ -53,10 +53,16 @@ import { Photo } from '@/components/ui/photo';
 import { SimpleSelect } from '@/components/ui/select';
 import { ArtworkMasonry } from '@/features/public/components/ArtworkCard';
 import { useAuth } from '@/contexts/AuthContext';
+import { FramedBadge, useFramedWork } from '@/features/community/components/FramedWork';
 import { errorMessage } from '@/lib/api';
 import { qk } from '@/lib/query';
 import { catalogService } from '@/services/catalog.service';
 import { slugify } from '@artinu/shared';
+
+/* Leaflet arrives only when a photographer opens the pin control. */
+const LazyMapPicker = React.lazy(() =>
+  import('@/features/community/components/MapPicker').then((module) => ({ default: module.MapPicker })),
+);
 
 const SORTS = [
   { value: 'newest', label: 'Newest first' },
@@ -66,7 +72,9 @@ const SORTS = [
 
 export default function ArtistPortfolioPage() {
   const queryClient = useQueryClient();
-  const { profile } = useAuth();
+  const { profile, user } = useAuth();
+  // Which of these hang framed in a café (Console -> ARTINU in Spaces).
+  const framed = useFramedWork(user?.id);
   const [sort, setSort] = React.useState('newest');
   const navigate = useNavigate();
   const [editing, setEditing] = React.useState<Artwork | null>(null);
@@ -240,7 +248,7 @@ export default function ArtistPortfolioPage() {
               >
                 <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink/80 to-transparent p-3 opacity-0 transition-opacity group-hover:opacity-100">
                   <p className="truncate text-sm text-canvas">{artwork.title}</p>
-                  <div className="mt-1 flex items-center gap-3 text-[0.6875rem] text-canvas/70">
+                  <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.6875rem] text-canvas/70">
                     <span className="flex items-center gap-1">
                       <Eye className="size-3" /> {formatNumber(artwork.views)}
                     </span>
@@ -257,6 +265,8 @@ export default function ArtistPortfolioPage() {
                   </div>
                 </div>
               </Photo>
+
+              <FramedBadge items={framed.byArtwork.get(artwork.id)} className="absolute left-2 top-2" />
 
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -420,6 +430,10 @@ function EditDialog({
   // characters are the day itself - what a date input wants.
   const recordedDay = artwork.capturedAt ? artwork.capturedAt.slice(0, 10) : '';
   const [capturedAt, setCapturedAt] = React.useState(recordedDay);
+  // The Explore map pin. Left alone, a changed location is looked up by the server.
+  const recordedPin = artwork.latitude != null && artwork.longitude != null ? { lat: artwork.latitude, lng: artwork.longitude } : null;
+  const [pin, setPin] = React.useState(recordedPin);
+  const [pinning, setPinning] = React.useState(false);
 
   const trimmedTitle = title.trim();
   const parsedTags = parseTags(tags);
@@ -433,8 +447,13 @@ function EditDialog({
   if (!sameTags(parsedTags, artwork.tags ?? [])) patch.tags = parsedTags;
   if (category !== artwork.category) patch.category = category;
   if (capturedAt !== recordedDay) patch.capturedAt = capturedAt || null;
+  if ((pin?.lat ?? null) !== (recordedPin?.lat ?? null) || (pin?.lng ?? null) !== (recordedPin?.lng ?? null)) {
+    patch.latitude = pin?.lat ?? null;
+    patch.longitude = pin?.lng ?? null;
+  }
 
-  const changedCount = Object.keys(patch).length;
+  // A pin is two coordinates but one change to the photographer.
+  const changedCount = Object.keys(patch).filter((key) => key !== 'longitude').length;
 
   // Mirrors the server schema, so the failure is shown next to the field rather
   // than as a toast after a round trip.
@@ -575,6 +594,28 @@ function EditDialog({
               invalid={Boolean(locationError)}
               onChange={(event) => setLocation(event.target.value)}
             />
+          </Field>
+          <Field
+            label="On the Explore map"
+            hint={pin ? `Pinned at ${pin.lat.toFixed(4)}, ${pin.lng.toFixed(4)}.` : 'Not pinned. A new location is looked up for you; pin it yourself to be exact.'}
+          >
+            <div className="space-y-2">
+              <div className="flex gap-2">
+                <Button type="button" variant="outline" size="sm" onClick={() => setPinning((value) => !value)}>
+                  {pinning ? 'Done' : pin ? 'Move the pin' : 'Pin on the map'}
+                </Button>
+                {pin && (
+                  <Button type="button" variant="ghost" size="sm" onClick={() => setPin(null)}>
+                    Remove pin
+                  </Button>
+                )}
+              </div>
+              {pinning && (
+                <React.Suspense fallback={<div className="h-56 animate-pulse rounded-xl bg-sand-soft" />}>
+                  <LazyMapPicker value={pin} onChange={setPin} className="h-56" />
+                </React.Suspense>
+              )}
+            </div>
           </Field>
           <Field
             label="Tags"

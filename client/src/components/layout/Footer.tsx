@@ -1,6 +1,6 @@
 import { CONTACT } from '@artinu/shared';
 import { Instagram, Linkedin, Mail, MessageCircle, Phone } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link } from '@/lib/router';
 import { Logo } from '@/components/layout/Logo';
 import { Container } from '@/components/layout/primitives';
 
@@ -133,7 +133,8 @@ export function Footer() {
 
         <div className="mt-14 border-t border-canvas/10 pt-6">
           <div className="flex flex-col-reverse items-start justify-between gap-5 sm:flex-row sm:items-center">
-            <p className="font-label text-[0.625rem] uppercase tracking-[0.14em] text-canvas/40">
+            {/* A page rendered on the server on 31 December can hydrate on 1 January. */}
+            <p className="font-label text-[0.625rem] uppercase tracking-[0.14em] text-canvas/40" suppressHydrationWarning>
               © {new Date().getFullYear()} ARTINU
             </p>
 

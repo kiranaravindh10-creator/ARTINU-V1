@@ -67,7 +67,7 @@ export default function ConsoleFeaturedArtistsPage() {
       void queryClient.invalidateQueries({ queryKey: ['ops', 'featured-artists'] });
       toast.success(
         saved.length === 0
-          ? 'Carousel cleared - it falls back to the most-liked artists.'
+          ? 'List cleared - the Community falls back to the most-liked artists.'
           : `${saved.length} artist${saved.length === 1 ? '' : 's'} featured.`,
       );
     },
@@ -105,7 +105,7 @@ export default function ConsoleFeaturedArtistsPage() {
     <div>
       <PageHeader
         title="Featured artists"
-        description="The carousel at the top of the Artists page. Order here is the order visitors see."
+        description="The photographers the Community features: listed under Featured photographers beside the feed, with the featured mark on their work. Order here is the order people see."
         actions={
           <div className="flex gap-2">
             {dirty && (
@@ -118,7 +118,7 @@ export default function ConsoleFeaturedArtistsPage() {
               disabled={!dirty}
               onClick={() => save.mutate(list)}
             >
-              Save carousel
+              Save list
             </Button>
           </div>
         }
@@ -133,8 +133,8 @@ export default function ConsoleFeaturedArtistsPage() {
 
       {list.length === 0 && !isLoading && (
         <div className="mb-6 rounded-lg border border-line bg-canvas-soft px-5 py-4 text-sm text-muted">
-          Nothing is curated, so the carousel currently shows the most-liked artists
-          automatically. Add someone below to take control of it.
+          Nothing is curated, so the Community currently features the most-liked
+          artists automatically. Add someone below to take control of it.
         </div>
       )}
 
@@ -146,7 +146,7 @@ export default function ConsoleFeaturedArtistsPage() {
         {/* ── The carousel, in order ─────────────────────────────────────── */}
         <div className="min-w-0">
           <h2 className="mb-3 font-label text-[0.625rem] uppercase tracking-[0.16em] text-bronze">
-            In the carousel ({list.length})
+            Featured ({list.length})
           </h2>
 
           {isError ? (
@@ -161,7 +161,7 @@ export default function ConsoleFeaturedArtistsPage() {
             <EmptyState
               icon={<Star />}
               title="No featured artists."
-              description="Pick artists from the right to build the carousel."
+              description="Pick artists from the right to build the list."
             />
           ) : (
             <ul className="space-y-2">
@@ -291,7 +291,7 @@ export default function ConsoleFeaturedArtistsPage() {
 
           {list.length >= 24 && (
             <p className="mt-2 text-xs text-warning">
-              The carousel holds at most 24 artists.
+              The list holds at most 24 artists.
             </p>
           )}
         </div>

@@ -2,7 +2,7 @@ import { CONTACT } from '@artinu/shared';
 import { CheckCircle2, ChevronDown, Mail } from 'lucide-react';
 import * as React from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
+import { Link } from '@/lib/router';
 import { Container, Section } from '@/components/layout/primitives';
 import { Reveal, Stagger, StaggerItem } from '@/components/motion/reveal';
 import { Typewriter } from '@/components/motion/typewriter';

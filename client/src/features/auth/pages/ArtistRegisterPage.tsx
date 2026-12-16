@@ -15,7 +15,7 @@ import { useMutation } from '@tanstack/react-query';
 import { Check, MapPin, Pencil } from 'lucide-react';
 import * as React from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from '@/lib/router';
 import { toast } from 'sonner';
 import { AuthCard, AuthFootnote, AuthSplit, StepRail } from '@/components/layout/AuthLayout';
 import { Logo } from '@/components/layout/Logo';

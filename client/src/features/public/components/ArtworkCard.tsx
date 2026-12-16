@@ -1,7 +1,7 @@
 import { type ArtworkWithArtist } from '@artinu/shared';
 import { Heart, MapPin } from 'lucide-react';
 import * as React from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from '@/lib/router';
 import { Photo } from '@/components/ui/photo';
 import { Skeleton } from '@/components/ui/display';
 import { cn } from '@/lib/utils';
@@ -45,6 +45,7 @@ export function ArtworkCard({
   className,
   priority = false,
   action,
+  badge,
 }: {
   artwork: ArtworkWithArtist;
   onOpen?: (artwork: ArtworkWithArtist) => void;
@@ -56,6 +57,8 @@ export function ArtworkCard({
   className?: string;
   priority?: boolean;
   action?: React.ReactNode;
+  /** A mark over the photograph's top-left corner, such as "Framed · café". */
+  badge?: React.ReactNode;
 }) {
   const saved = wishlisted ?? artwork.wishlisted ?? false;
   const [shape, setShape] = React.useState<string>(artwork.orientation);
@@ -122,6 +125,8 @@ export function ArtworkCard({
           {media}
         </Link>
       )}
+
+      {badge && <div className="pointer-events-none absolute left-3 top-3">{badge}</div>}
 
       {/*
         Share, on the tile itself.

@@ -382,11 +382,18 @@ export const artworkEditSchema = z
     tags: z.array(z.string().min(2).max(30)).max(10, 'Up to 10 tags'),
     suitableFor: z.array(z.string().min(2).max(40)).max(10),
     location: z.string().min(2, 'Enter the location where this was photographed').max(160),
+    /** A pin on the Explore map. Both or neither - see the refinement below. */
+    latitude: z.number().min(-90).max(90).nullable(),
+    longitude: z.number().min(-180).max(180).nullable(),
   })
   .partial()
   .strict()
   .refine((patch) => Object.keys(patch).length > 0, {
     message: 'Nothing to update',
+  })
+  .refine((patch) => (patch.latitude === undefined) === (patch.longitude === undefined), {
+    message: 'Send the latitude and the longitude together',
+    path: ['latitude'],
   });
 
 export const artworkReviewSchema = z.object({

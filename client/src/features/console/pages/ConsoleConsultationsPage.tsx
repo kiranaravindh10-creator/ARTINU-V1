@@ -84,7 +84,7 @@ export default function ConsoleConsultationsPage() {
                       <User className="size-4" aria-hidden />
                     )}
                   </span>
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-0 flex-[1_1_10rem]">
                     <p className="text-sm text-ink">{entry.name}</p>
                     <p className="text-xs text-subtle">
                       {SPACE_TYPE_LABELS[entry.spaceType]} · {entry.location}

@@ -29,12 +29,20 @@ import type {
   SupportTicket,
   User,
   WishlistEntry,
+  InstallationState,
+  PrintSize,
+  FrameOrientation,
+  LocationCategory,
+  LocationStatus,
+  ThemeStatus,
+  BillingInvoice,
+  BillingSettings,
 } from '@artinu/shared';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { env } from '@/config/env';
 import { logger } from '@/utils/logger';
 import { HttpError } from '@/utils/errors';
-import { MemoryTable, SupabaseTable, type Table } from '@/database/table';
+import { MemoryTable, SupabaseTable, type Table, type UniqueRule } from '@/database/table';
 
 /** A user row as stored — the API never returns `passwordHash`. */
 export interface StoredUser extends User {
@@ -87,6 +95,34 @@ export interface FollowRecord {
   createdAt: string;
 }
 
+/** A photograph in the sign-in page's carousel (021_signin_page.sql). */
+export interface SigninSlideRecord {
+  id: string;
+  artworkId: string;
+  position: number;
+  isActive: boolean;
+  titleOverride: string | null;
+  caption: string | null;
+  createdBy: string | null;
+  updatedBy: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** The single row of sign-in page settings; its id is always 'default'. */
+export interface SigninSettingsRecord {
+  id: string;
+  backgroundArtworkId: string | null;
+  overlay: number;
+  blur: number;
+  intervalSeconds: number;
+  autoplay: boolean;
+  pauseOnHover: boolean;
+  transition: 'fade' | 'slide';
+  updatedBy: string | null;
+  updatedAt: string;
+}
+
 import type { UiContentRecord } from '@artinu/shared';
 
 export interface Database {
@@ -136,6 +172,139 @@ export interface Database {
   expenseCategories: Table<ExpenseCategory>;
   expenses: Table<Expense>;
   expensePayments: Table<ExpensePayment>;
+  // ── Community and ARTINU in Spaces (migration 020) ───────────────────────
+  artworkAppreciations: Table<AppreciationRecord>;
+  artworkComments: Table<CommentRecord>;
+  locations: Table<LocationRecord>;
+  locationInstallations: Table<LocationInstallationRecord>;
+  communityThemes: Table<ThemeRecord>;
+  themeSubmissions: Table<ThemeSubmissionRecord>;
+  profileVisits: Table<ProfileVisitRecord>;
+  // ── The sign-in page's photography (migration 021) ───────────────────────
+  signinSlides: Table<SigninSlideRecord>;
+  signinPageSettings: Table<SigninSettingsRecord>;
+  // ── Billing: invoices prepared by hand (migration 023) ───────────────────
+  billingInvoices: Table<BillingInvoice>;
+  billingSettings: Table<BillingSettingsRecord>;
+}
+
+/** The single row of what the billing PDF prints about ARTINU (023_billing.sql). */
+export type BillingSettingsRecord = { id: string } & Omit<BillingSettings, never>;
+
+/**
+ * One APPRECIATE. An account's when `userId` is set; otherwise a signed-out
+ * browser's, identified only by an HMAC of its random visitor id. `ipHash` is an
+ * HMAC of the address, used for the per-network caps and never reversible.
+ */
+export interface AppreciationRecord {
+  id: string;
+  artworkId: string;
+  userId: string | null;
+  visitorHash: string | null;
+  ipHash: string | null;
+  createdAt: string;
+}
+
+export interface CommentRecord {
+  id: string;
+  artworkId: string;
+  userId: string;
+  body: string;
+  status: 'visible' | 'hidden';
+  hiddenBy: string | null;
+  hiddenAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface LocationRecord {
+  id: string;
+  slug: string;
+  name: string;
+  category: LocationCategory;
+  addressLine1: string;
+  addressLine2: string | null;
+  city: string;
+  state: string | null;
+  pin: string | null;
+  country: string;
+  latitude: number;
+  longitude: number;
+  logoUrl: string | null;
+  coverUrl: string | null;
+  /** Photographs of the space and the frames on its walls. */
+  photoUrls: string[];
+  description: string | null;
+  phone: string | null;
+  email: string | null;
+  websiteUrl: string | null;
+  mapsUrl: string | null;
+  status: LocationStatus;
+  spaceId: string | null;
+  cafeId: string | null;
+  branch: string | null;
+  createdBy: string | null;
+  updatedBy: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface LocationInstallationRecord {
+  id: string;
+  locationId: string;
+  artworkId: string;
+  state: InstallationState;
+  /** YYYY-MM-DD. */
+  installedAt: string | null;
+  removedAt: string | null;
+  placement: string | null;
+  frameStyle: string | null;
+  /**
+   * 'A4' | 'A3', and 'portrait' | 'landscape' (null: as the photograph is).
+   * Migration 022. Optional because a database without 022 has no such
+   * columns: rows then read without them, and nothing writes them unset.
+   */
+  printSize?: PrintSize | null;
+  frameOrientation?: FrameOrientation | null;
+  notes: string | null;
+  orderId: string | null;
+  createdBy: string | null;
+  updatedBy: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ThemeRecord {
+  id: string;
+  slug: string;
+  title: string;
+  description: string | null;
+  coverUrl: string | null;
+  /** YYYY-MM-DD. */
+  startsOn: string | null;
+  endsOn: string | null;
+  status: ThemeStatus;
+  createdBy: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ThemeSubmissionRecord {
+  id: string;
+  themeId: string;
+  artworkId: string;
+  userId: string;
+  note: string | null;
+  createdAt: string;
+}
+
+export interface ProfileVisitRecord {
+  id: string;
+  artistId: string;
+  visitorHash: string;
+  /** YYYY-MM-DD - one row per visitor per profile per day. */
+  visitedOn: string;
+  createdAt: string;
 }
 
 const TABLE_NAMES = [
@@ -176,9 +345,49 @@ const TABLE_NAMES = [
   'expenseCategories',
   'expenses',
   'expensePayments',
+  'artworkAppreciations',
+  'artworkComments',
+  'locations',
+  'locationInstallations',
+  'communityThemes',
+  'themeSubmissions',
+  'profileVisits',
+  'signinSlides',
+  'signinPageSettings',
+  'billingInvoices',
+  'billingSettings',
 ] as const;
 
 type TableName = (typeof TABLE_NAMES)[number];
+
+/**
+ * The unique indexes of migration 020, enforced by the in-memory store too, so
+ * duplicate protection is tested against the same rules production has.
+ */
+const MEMORY_UNIQUE_RULES: Partial<Record<TableName, UniqueRule<any>[]>> = {
+  artworkAppreciations: [
+    { name: 'artwork_appreciations_user_key', fields: ['artworkId', 'userId'] },
+    { name: 'artwork_appreciations_visitor_key', fields: ['artworkId', 'visitorHash'] },
+  ],
+  locations: [{ name: 'locations_slug_key', fields: ['slug'] }],
+  locationInstallations: [
+    {
+      name: 'location_installations_current_key',
+      fields: ['locationId', 'artworkId'],
+      where: (row: LocationInstallationRecord) => row.state === 'draft' || row.state === 'active',
+    },
+  ],
+  communityThemes: [{ name: 'community_themes_slug_key', fields: ['slug'] }],
+  themeSubmissions: [{ name: 'theme_submissions_theme_artwork_key', fields: ['themeId', 'artworkId'] }],
+  profileVisits: [{ name: 'profile_visits_daily_key', fields: ['artistId', 'visitorHash', 'visitedOn'] }],
+  // 021_signin_page.sql
+  signinSlides: [{ name: 'signin_slides_artwork_key', fields: ['artworkId'] }],
+  // 023_billing.sql - a number and a running number are each used once.
+  billingInvoices: [
+    { name: 'billing_invoices_number_key', fields: ['number'] },
+    { name: 'billing_invoices_sequence_key', fields: ['branchCode', 'sequence'] },
+  ],
+};
 
 /** camelCase in code, snake_case as the Postgres table name. */
 const sqlName = (name: string) => name.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
@@ -321,7 +530,7 @@ function buildTables(): Database {
   }
 
   memoryTables = Object.fromEntries(
-    TABLE_NAMES.map((name) => [name, new MemoryTable(name, persist)]),
+    TABLE_NAMES.map((name) => [name, new MemoryTable(name, persist, MEMORY_UNIQUE_RULES[name] ?? [])]),
   ) as Partial<Record<TableName, MemoryTable<any>>>;
 
   // The raw tables stay in `memoryTables` for persistence; services get these.

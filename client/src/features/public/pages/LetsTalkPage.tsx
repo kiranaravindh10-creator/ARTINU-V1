@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 import * as React from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from '@/lib/router';
 import { toast } from 'sonner';
 import { CircleArrowLink, Container, Section } from '@/components/layout/primitives';
 import { Reveal } from '@/components/motion/reveal';
@@ -186,7 +186,7 @@ export default function LetsTalkPage() {
   // visitor, another space type, the console — has to disappear here too. The
   // server pushes the booking and we refetch the day being looked at.
   React.useEffect(() => {
-    const base = (import.meta.env.VITE_API_URL ?? '/api').replace(/\/+$/, '');
+    const base = (process.env.NEXT_PUBLIC_API_URL ?? '/api').replace(/\/+$/, '');
     const source = new EventSource(`${base}/events/content`);
 
     const onBooked = () => {

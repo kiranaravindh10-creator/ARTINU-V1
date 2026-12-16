@@ -7,7 +7,7 @@ import {
 } from '@artinu/shared';
 import { ArrowRight } from 'lucide-react';
 import * as React from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from '@/lib/router';
 import { ArrowLink, Container, Section, SectionHeading } from '@/components/layout/primitives';
 import { Reveal, Stagger, StaggerItem } from '@/components/motion/reveal';
 import { Typewriter } from '@/components/motion/typewriter';

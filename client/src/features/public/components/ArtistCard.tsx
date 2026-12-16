@@ -1,6 +1,6 @@
 import type { PublicArtist } from '@artinu/shared';
 import { ArrowRight, BadgeCheck } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link } from '@/lib/router';
 import { Photo } from '@/components/ui/photo';
 import { Skeleton } from '@/components/ui/display';
 import { cn } from '@/lib/utils';
@@ -37,8 +37,11 @@ export function ArtistCard({
           className="absolute inset-0 bg-gradient-to-t from-ink/85 via-ink/20 to-transparent"
           aria-hidden
         />
-        <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-5">
-          <div className="min-w-0">
+        <div className="absolute inset-x-0 bottom-0 flex flex-col-reverse items-start gap-3 p-5 sm:flex-row sm:items-end sm:justify-between">
+          {/* Full width below sm, where the text sits under the arrow: capped
+              at the card, so a long name still truncates instead of running
+              past the card's edge. */}
+          <div className="w-full min-w-0 sm:w-auto">
             <h3 className="flex items-center gap-1.5 font-label text-[0.6875rem] uppercase tracking-[0.14em] text-canvas">
               <span className="truncate">{artist.name}</span>
               {artist.verified && <BadgeCheck className="size-3.5 shrink-0 text-bronze-light" aria-label="Verified" />}

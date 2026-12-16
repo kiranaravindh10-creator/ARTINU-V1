@@ -251,6 +251,13 @@ export interface Artwork {
   height: number;
   dominantColor: string;
   location?: string | null;
+  /**
+   * Where it was taken, for the Explore map (migration 020). Set by the
+   * photographer, or looked up from `location` when that changes; null puts the
+   * photograph nowhere on the map rather than somewhere approximate.
+   */
+  latitude?: number | null;
+  longitude?: number | null;
   capturedAt?: string | null;
   /** Public Photo ID (e.g. "KIR001") — photographer code + sequential number. */
   photoId?: string | null;

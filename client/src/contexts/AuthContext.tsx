@@ -16,7 +16,8 @@ interface AuthContextValue {
   isInternal: boolean;
   /** Where this user's dashboard lives. */
   homePath: string;
-  setSession: (session: AuthSession) => void;
+  /** `remember`: the sign-in form's "Remember me" (see tokenStore.set). */
+  setSession: (session: AuthSession, options?: { remember?: boolean }) => void;
   refresh: () => Promise<void>;
   signOut: () => Promise<void>;
   updateProfile: (profile: Profile) => void;
@@ -48,8 +49,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     queryClient.clear();
   }, []);
 
-  const setSession = React.useCallback((session: AuthSession) => {
-    tokenStore.set(session.accessToken);
+  const setSession = React.useCallback((session: AuthSession, options?: { remember?: boolean }) => {
+    tokenStore.set(session.accessToken, options?.remember);
     setUser(session.user);
     setProfile(session.profile);
     setStatus('authenticated');

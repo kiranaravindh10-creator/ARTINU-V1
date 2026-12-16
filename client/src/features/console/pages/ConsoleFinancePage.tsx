@@ -2,7 +2,7 @@ import { formatAmount } from '@artinu/shared';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Download, Landmark, Settings2 } from 'lucide-react';
 import * as React from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from '@/lib/router';
 import { toast } from 'sonner';
 import { Block, PageHeader } from '@/components/layout/DashboardShell';
 import { RankBars, TrendChart } from '@/components/charts/charts';

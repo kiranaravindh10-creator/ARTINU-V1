@@ -2,7 +2,7 @@ import { formatCurrency, formatDate, ORDER_STATUS_LABELS, ORDER_STATUSES } from 
 import { useQuery } from '@tanstack/react-query';
 import { Plus, Search, Truck } from 'lucide-react';
 import * as React from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from '@/lib/router';
 import { PageHeader } from '@/components/layout/DashboardShell';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';

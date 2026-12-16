@@ -9,6 +9,25 @@ import { now } from '@/utils/ids';
 import { profileFor, sanitizeUser } from '@/services/auth.service';
 import { storeBase64 } from '@/services/storage.service';
 import { featuredArtistIds, sponsoredArtistIds } from '@/services/featured-artists.service';
+import { notify } from '@/services/notification.service';
+import { logger } from '@/utils/logger';
+
+/** Tells a photographer someone new follows them. Never delays or fails the follow. */
+function notifyNewFollower(artistId: string, followerId: string) {
+  void db.profiles
+    .findOne({ userId: followerId })
+    .then((profile) => {
+      const name = (profile?.displayName ?? '').trim() || (profile?.fullName ?? '').trim() || 'Someone';
+      return notify({
+        userId: artistId,
+        type: 'new_follower',
+        title: `${name} started following you`,
+        body: 'They will see your new photographs in their Following feed.',
+        link: '/studio/insights',
+      });
+    })
+    .catch((error) => logger.warn('Could not notify a new follower', error));
+}
 import {
   artistSlug,
   findArtistBySlug,
@@ -121,6 +140,7 @@ userRouter.post(
       await db.follows.remove(existing.id);
     } else {
       await db.follows.insert({ userId, artistId: targetId, createdAt: now() });
+      if (target.role === 'artist') notifyNewFollower(targetId, userId);
     }
 
     const followers = await db.follows.count({ artistId: targetId });
@@ -332,6 +352,7 @@ userRouter.post(
       await db.follows.remove(existing.id);
     } else {
       await db.follows.insert({ userId, artistId, createdAt: now() });
+      notifyNewFollower(artistId, userId);
     }
 
     const followers = await db.follows.count({ artistId });

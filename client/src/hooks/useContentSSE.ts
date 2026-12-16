@@ -74,6 +74,18 @@ export function useContentSSE(callbacks?: SSECallbacks) {
       reconnectAttempts.current = 0;
     });
 
+    // Community counts change live. Re-broadcast them on window so whichever
+    // card is showing that photograph can update, without a stream per card.
+    for (const name of ['community-appreciation', 'community-comment'] as const) {
+      eventSource.addEventListener(name, (event) => {
+        try {
+          window.dispatchEvent(new CustomEvent(`artinu:${name}`, { detail: JSON.parse((event as MessageEvent).data) }));
+        } catch {
+          // A malformed event is skipped; the next one carries the full count anyway.
+        }
+      });
+    }
+
     eventSource.onerror = () => {
       eventSource.close();
 

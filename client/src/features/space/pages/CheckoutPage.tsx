@@ -2,7 +2,7 @@ import { formatCurrency, PRICING, type PriceBreakdown } from '@artinu/shared';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Building2, ShieldCheck, Frame } from 'lucide-react';
 import * as React from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from '@/lib/router';
 import { toast } from 'sonner';
 import { Block, PanelHeader } from '@/components/layout/DashboardShell';
 import { Button } from '@/components/ui/button';

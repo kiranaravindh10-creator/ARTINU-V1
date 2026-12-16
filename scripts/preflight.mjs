@@ -75,7 +75,7 @@ if (!existsSync(rootManifest)) {
 /* ── Dependencies ─────────────────────────────────────────────────────────── */
 
 // Workspaces hoist to the root node_modules, so this is the one that matters.
-const marker = path.join(root, 'node_modules', 'vite', 'package.json');
+const marker = path.join(root, 'node_modules', 'next', 'package.json');
 if (!existsSync(marker)) {
   problems.push(
     `Dependencies are not installed yet.\n` +
@@ -84,7 +84,7 @@ if (!existsSync(marker)) {
   );
 }
 
-if (existsSync(path.join(root, 'client', 'node_modules', 'vite'))) {
+if (existsSync(path.join(root, 'client', 'node_modules', 'next'))) {
   warnings.push(
     'client/node_modules exists — someone ran `npm install` inside client/.\n' +
       '    That usually still works, but if anything behaves oddly, delete client/node_modules\n' +
@@ -103,27 +103,9 @@ if (!existsSync(path.join(root, '.env'))) {
   );
 }
 
-/* ── The inline boot script ───────────────────────────────────────────────── */
-
-// index.html carries a small inline script that reports why the app failed to
-// start. If that script has a syntax error, every page throws before it can help
-// — the one place a broken diagnostic is worst. It is hand-edited rarely enough
-// that nothing else would catch it, so it is parsed here.
-const indexHtml = path.join(root, 'client', 'index.html');
-if (existsSync(indexHtml)) {
-  const html = readFileSync(indexHtml, 'utf8');
-  for (const [, body] of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) {
-    try {
-      new Function(body);
-    } catch (error) {
-      problems.push(
-        `client/index.html has a broken inline <script>: ${error.message}
-` +
-          `    Every page will throw before it renders. Fix the script tag in that file.`,
-      );
-    }
-  }
-}
+/* The boot diagnostics script lives in client/src/app/boot-shell.ts since the
+   move to Next.js; the build checks it there (it refuses to build if the
+   script it adapts has changed), so there is no index.html left to parse. */
 
 /* ── Report ───────────────────────────────────────────────────────────────── */
 

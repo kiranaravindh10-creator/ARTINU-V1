@@ -7,7 +7,7 @@ import {
 } from '@artinu/shared';
 import { useQuery } from '@tanstack/react-query';
 import { Building2, Frame } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link } from '@/lib/router';
 import {
   CircleArrow,
   Figure,
@@ -85,7 +85,8 @@ export default function SpaceDashboardPage() {
   if (loadingSpaces) {
     return (
       <div className="space-y-8">
-        <Skeleton className="h-12 w-72" />
+        {/* max-w-full: 18rem is wider than a 320px phone's content. */}
+        <Skeleton className="h-12 w-72 max-w-full" />
         <Skeleton className="h-24 w-full" />
       </div>
     );
@@ -152,7 +153,9 @@ export default function SpaceDashboardPage() {
           </figure>
         </div>
 
-        <div className="px-5 pb-10 pt-16 sm:px-8 lg:pb-14 lg:pl-12 lg:pr-12 lg:pt-16">
+        {/* Phones: the date starts below the account controls floating at the
+            top right (they end 68px down); at 320px it ran under them. */}
+        <div className="px-5 pb-10 pt-16 max-sm:pt-[4.75rem] sm:px-8 lg:pb-14 lg:pl-12 lg:pr-12 lg:pt-16">
           <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
             <div className="min-w-0">
               <p className="eyebrow">{formatDate(new Date(), 'long')}</p>

@@ -9,7 +9,7 @@ import {
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { ArrowDownLeft, ArrowUpRight, Download, Search } from 'lucide-react';
 import * as React from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from '@/lib/router';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/layout/DashboardShell';
 import { Badge } from '@/components/ui/badge';
@@ -115,9 +115,10 @@ export default function ConsoleTransactionsPage() {
 
       <MoneyNav />
 
-      <div className="mb-6 space-y-4">
+      {/* @container: four across needs about 760px, more than lg leaves beside the sidebar. */}
+      <div className="mb-6 space-y-4 @container">
         <FilterChips options={DIRECTIONS} value={direction} onChange={setDirection} />
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(14rem,1.5fr)_minmax(12rem,1fr)_repeat(2,minmax(9.5rem,1fr))]">
+        <div className="grid gap-3 sm:grid-cols-2 @min-[48rem]:grid-cols-[minmax(14rem,1.5fr)_minmax(12rem,1fr)_repeat(2,minmax(9.5rem,1fr))]">
           <Input
             aria-label="Search transactions"
             icon={<Search />}

@@ -1,6 +1,7 @@
 import { LifeBuoy, LogOut } from 'lucide-react';
 import * as React from 'react';
 import { Button } from '@/components/ui/button';
+import { useHydrated } from '@/lib/hydration';
 import { activeSupportSession, endSupportSession, type SupportState } from '@/lib/support-session';
 
 const HEIGHT = 48;
@@ -24,9 +25,28 @@ function clock(ms: number) {
  * credential from that moment regardless.
  */
 export function SupportSessionBanner() {
-  const [state] = React.useState<SupportState | null>(() => activeSupportSession());
+  /*
+    The session lives in localStorage, which the server rendering this banner
+    into every page cannot see. Read during hydration, an assisted account's
+    pages would not match the HTML they arrived with, so in that case it is
+    read one render later. Rendered only in the browser, it is read at once.
+  */
+  const hydrated = useHydrated();
+  const [state, setState] = React.useState<SupportState | null>(() =>
+    hydrated ? activeSupportSession() : null,
+  );
   const [left, setLeft] = React.useState(() => (state ? remaining(state.expiresAt) : 0));
   const [leaving, setLeaving] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!hydrated || state) return;
+    const found = activeSupportSession();
+    if (!found) return;
+    setState(found);
+    setLeft(remaining(found.expiresAt));
+    // Once, when hydration ends; `state` never changes after it is found.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated]);
 
   React.useEffect(() => {
     if (!state) return;

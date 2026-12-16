@@ -1,6 +1,6 @@
 import { ArrowUpRight, Bell, LayoutGrid, LogOut, Menu, Search, Frame, User } from 'lucide-react';
 import * as React from 'react';
-import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from '@/lib/router';
 import { Logo } from '@/components/layout/Logo';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetClose, SheetContent, SheetTrigger } from '@/components/ui/dialog';
@@ -21,6 +21,7 @@ const NAV_ITEMS = [
   { to: '/spaces', label: 'Spaces' },
   { to: '/artists', label: 'Artists' },
   { to: '/gallery', label: 'Gallery' },
+  { to: '/community', label: 'Community' },
   { to: '/about', label: 'About Us' },
 ];
 
@@ -150,7 +151,7 @@ export function PublicNav() {
               </DropdownMenuContent>
             </DropdownMenu>
           ) : (
-            <Button variant="ghost" size="sm" asChild className="hidden lg:inline-flex">
+            <Button variant="ghost" size="sm" asChild className="hidden lg:inline-flex" data-signed-out-only="">
               <Link to="/signin">Sign In</Link>
             </Button>
           )}
@@ -200,10 +201,10 @@ export function PublicNav() {
                   </>
                 ) : (
                   <>
-                    <Button asChild>
+                    <Button asChild data-signed-out-only="">
                       <Link to="/lets-talk">Let&rsquo;s Talk</Link>
                     </Button>
-                    <Button variant="outline" asChild>
+                    <Button variant="outline" asChild data-signed-out-only="">
                       <Link to="/signin">Sign In</Link>
                     </Button>
                   </>

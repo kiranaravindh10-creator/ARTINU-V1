@@ -1,7 +1,7 @@
 import { Bell, ChevronLeft, LogOut, Menu, Settings, User } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import * as React from 'react';
-import { Link, matchRoutes, Outlet, useLocation } from 'react-router-dom';
+import { Link, matchRoutes, Outlet, useLocation, usePendingPathname } from '@/lib/router';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/dialog';
 import { Avatar } from '@/components/ui/display';
@@ -16,7 +16,6 @@ import {
 import { useAuth } from '@/contexts/AuthContext';
 import { useUnreadNotifications } from '@/hooks/useNotifications';
 import { cn } from '@/lib/utils';
-import { router } from '@/routes/router';
 
 export interface DashboardNavItem {
   to: string;
@@ -24,7 +23,8 @@ export interface DashboardNavItem {
   icon: LucideIcon;
   end?: boolean;
   /**
-   * The routes that select this row, in React Router's path syntax. Without
+   * The routes that select this row, in React Router's path syntax (matched by
+   * lib/router.tsx's matchRoutes, with React Router's rules). Without
    * it the row owns `to` and, unless `end` is set, everything below it.
    */
   match?: string[];
@@ -40,7 +40,7 @@ export interface DashboardNavGroup {
 /**
  * Which row the current address belongs to - at most one.
  *
- * Every row's patterns go to React Router's own matcher as one flat route
+ * Every row's patterns go to React Router's matcher (lib/router.tsx) as one flat route
  * list, so the most specific route wins the way it does in the router itself:
  * `/console/users/employees` is Employees, not People & access, and
  * `/console/content/manager` is Homepage, not Curated lists. Asking each link
@@ -63,8 +63,8 @@ function useActiveRow(items: DashboardNavItem[], pathname: string): DashboardNav
 /**
  * The address the router is on, read the moment it changes.
  *
- * React Router renders every navigation as a React transition, and each screen
- * is a lazily loaded component (router.tsx). When the next screen's code is
+ * Next.js renders every navigation as a React transition, and each screen
+ * is its own code chunk (src/app/(app)). When the next screen's code is
  * not in the browser yet, React keeps the whole previous render on screen
  * until it arrives - and `useLocation()` with it. A sidebar driven by
  * `useLocation()` therefore kept the old row selected for as long as the
@@ -76,11 +76,9 @@ function useActiveRow(items: DashboardNavItem[], pathname: string): DashboardNav
  * follows every navigation - a click, a link in a page, Back, Forward - in the
  * same frame, while the screen still swaps only once it is ready.
  */
-const subscribeToRouter = (notify: () => void) => router.subscribe(() => notify());
-const routerPathname = () => router.state.location.pathname;
-
 function useRouterPathname(): string {
-  return React.useSyncExternalStore(subscribeToRouter, routerPathname);
+  // The pathname a navigation is heading to, the moment it starts (lib/router.tsx).
+  return usePendingPathname();
 }
 
 /**
@@ -235,7 +233,8 @@ export function DashboardShell({
           </span>
         </Link>
 
-        <nav className="mt-10 flex flex-1 flex-col items-center gap-1.5" aria-label="Dashboard">
+        {/* Scrolls, quietly, when the column is shorter than its icons - the Studio has fifteen. */}
+        <nav className="no-scrollbar mt-10 flex min-h-0 flex-1 flex-col items-center gap-1.5 overflow-y-auto py-0.5" aria-label="Dashboard">
           {items.map((item) => (
             <RailLink key={item.to} item={item} active={item === active} />
           ))}
@@ -549,20 +548,33 @@ export function PanelHeader({
         'mb-9 flex flex-wrap items-start justify-between gap-x-6 gap-y-4',
         // The account pill floats over this corner, so screen actions have to
         // sit clear of it rather than underneath.
-        actions && 'pr-[9.5rem]',
+        actions && 'sm:pr-[9.5rem]',
         className,
       )}
     >
-      <div className="min-w-0">
+      <div className="w-full min-w-0 sm:w-auto">
+        {/*
+          Phones. Reserving the pill's 9.5rem down the whole header left a
+          320px screen about 130px for the title, its description and every
+          action, so titles overran their box and action rows ran off the
+          screen. Below sm the pill only needs its corner: a float of its size
+          (the Studio's pill, 162px, is the widest) takes that corner. A short
+          eyebrow can sit beside it; the title clears it - a flex heading is
+          squeezed beside a float even when a word cannot fit there - and the
+          title, description and actions get the full width underneath.
+        */}
+        <span aria-hidden className="float-right ml-3 h-[3.25rem] w-[9.75rem] sm:hidden" />
         {eyebrow && <p className="eyebrow mb-3">{eyebrow}</p>}
-        <h1 className="flex items-center gap-2.5 font-display text-[2rem] leading-none text-ink sm:text-[2.25rem]">
+        {/* overflow-wrap:anywhere - a title that is one long word (a person's
+            name in People & access) breaks instead of running off a phone. */}
+        <h1 className="flex items-center gap-2.5 font-display text-[2rem] leading-none text-ink [overflow-wrap:anywhere] max-sm:clear-right sm:text-[2.25rem]">
           {Icon && <Icon className="size-5 shrink-0 stroke-[1.4] text-bronze" aria-hidden />}
           {title}
         </h1>
         {description && <p className="mt-2.5 max-w-2xl text-sm text-muted">{description}</p>}
         {rule && <span className="rule mt-5" />}
       </div>
-      {actions && <div className="flex shrink-0 flex-wrap items-center gap-3">{actions}</div>}
+      {actions && <div className="flex min-w-0 flex-wrap items-center gap-3 sm:shrink-0">{actions}</div>}
     </div>
   );
 }

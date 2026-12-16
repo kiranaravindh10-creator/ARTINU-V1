@@ -11,7 +11,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, CalendarPlus, PackageX, TrendingUp } from 'lucide-react';
 import * as React from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams } from '@/lib/router';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/layout/DashboardShell';
 import { Badge } from '@/components/ui/badge';

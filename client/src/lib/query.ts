@@ -51,102 +51,46 @@ function describe(error: unknown): string | null {
   return error instanceof Error ? error.message : 'Something went wrong.';
 }
 
-export const queryClient = new QueryClient({
-  queryCache: new QueryCache({
-    onError: (error, query) => {
-      // A background refetch that fails while good data is already on screen
-      // is not worth interrupting anyone for.
-      if (query.state.data !== undefined) return;
-
-      const message = describe(error);
-      if (message) reportOnce(JSON.stringify(query.queryKey), message);
-    },
-  }),
-  defaultOptions: {
-    queries: {
-      staleTime: 60_000,
-      gcTime: 5 * 60_000,
-      refetchOnWindowFocus: false,
-      retry: (failureCount, error) => {
-        // Never retry a request the server has already judged — a 4xx won't change.
-        if (axios.isAxiosError(error)) {
-          const status = error.response?.status ?? 0;
-          if (status >= 400 && status < 500) return false;
-        }
-        return failureCount < 2;
-      },
-    },
-    mutations: { retry: false },
-  },
-});
-
 /**
- * Query keys in one place so invalidation after a mutation cannot miss a
- * cache entry that lives in another feature folder.
+ * A client with the app's defaults.
+ *
+ * The browser keeps one for the whole visit (`queryClient` below). A server
+ * render of a page builds its own, per request, so one visitor's answers can
+ * never end up in another visitor's page.
  */
-export const qk = {
-  session: ['session'] as const,
+export function createQueryClient(): QueryClient {
+  return new QueryClient({
+    queryCache: new QueryCache({
+      onError: (error, query) => {
+        // A background refetch that fails while good data is already on screen
+        // is not worth interrupting anyone for.
+        if (query.state.data !== undefined) return;
 
-  gallery: (params: Record<string, unknown>) => ['gallery', params] as const,
-  galleryInfinite: (params: Record<string, unknown>) => ['gallery', 'infinite', params] as const,
-  artwork: (id: string) => ['artwork', id] as const,
-  artworkRelated: (id: string) => ['artwork', id, 'related'] as const,
+        const message = describe(error);
+        if (message) reportOnce(JSON.stringify(query.queryKey), message);
+      },
+    }),
+    defaultOptions: {
+      queries: {
+        staleTime: 60_000,
+        gcTime: 5 * 60_000,
+        refetchOnWindowFocus: false,
+        retry: (failureCount, error) => {
+          // Never retry a request the server has already judged — a 4xx won't change.
+          if (axios.isAxiosError(error)) {
+            const status = error.response?.status ?? 0;
+            if (status >= 400 && status < 500) return false;
+          }
+          return failureCount < 2;
+        },
+      },
+      mutations: { retry: false },
+    },
+  });
+}
 
-  artists: (params?: Record<string, unknown>) => ['artists', params ?? {}] as const,
-  artist: (slug: string) => ['artist', slug] as const,
+export const queryClient = createQueryClient();
 
-  spaces: ['spaces'] as const,
-  space: (id: string) => ['space', id] as const,
-
-  cart: ['cart'] as const,
-  wishlist: ['wishlist'] as const,
-
-  orders: (params?: Record<string, unknown>) => ['orders', params ?? {}] as const,
-  order: (id: string) => ['order', id] as const,
-
-  payment: (id: string) => ['payment', id] as const,
-
-  invoices: ['invoices'] as const,
-  rotation: ['rotation'] as const,
-  installations: ['installations'] as const,
-
-  notifications: ['notifications'] as const,
-  supportTickets: ['support-tickets'] as const,
-
-  myArtworks: (params?: Record<string, unknown>) => ['my-artworks', params ?? {}] as const,
-  // Under 'my-artworks' so every invalidation of the artist's own work refreshes it too.
-  recentlyDeleted: ['my-artworks', 'recently-deleted'] as const,
-  payouts: ['payouts'] as const,
-
-  analytics: (scope: string) => ['analytics', scope] as const,
-
-  admin: {
-    orders: (params?: Record<string, unknown>) => ['admin', 'orders', params ?? {}] as const,
-    moderation: (params?: Record<string, unknown>) => ['admin', 'moderation', params ?? {}] as const,
-    users: (params?: Record<string, unknown>) => ['admin', 'users', params ?? {}] as const,
-    spaces: (params?: Record<string, unknown>) => ['admin', 'spaces', params ?? {}] as const,
-    artists: (params?: Record<string, unknown>) => ['admin', 'artists', params ?? {}] as const,
-    applications: (params?: Record<string, unknown>) =>
-      ['admin', 'applications', params ?? {}] as const,
-    consultations: (params?: Record<string, unknown>) =>
-      ['admin', 'consultations', params ?? {}] as const,
-    payments: (params?: Record<string, unknown>) => ['admin', 'payments', params ?? {}] as const,
-    audit: (params?: Record<string, unknown>) => ['admin', 'audit', params ?? {}] as const,
-    system: ['admin', 'system'] as const,
-    people: (params?: Record<string, unknown>) => ['admin', 'people', params ?? {}] as const,
-    person: (id: string) => ['admin', 'people', 'detail', id] as const,
-    expenses: (params?: Record<string, unknown>) => ['admin', 'expenses', params ?? {}] as const,
-    expense: (id: string) => ['admin', 'expenses', 'detail', id] as const,
-    expenseApprovals: ['admin', 'expenses', 'approvals'] as const,
-    eligibleApprovers: (id: string) => ['admin', 'expenses', 'eligible-approvers', id] as const,
-    approverOptions: ['admin', 'finance', 'approvers'] as const,
-    expenseCategories: (all: boolean) => ['admin', 'expense-categories', all] as const,
-    financeDashboard: ['admin', 'finance', 'dashboard'] as const,
-    transactions: (params?: Record<string, unknown>) => ['admin', 'finance', 'transactions', params ?? {}] as const,
-    invoices: (params?: Record<string, unknown>) => ['admin', 'finance', 'invoices', params ?? {}] as const,
-    financeSettings: ['admin', 'finance', 'settings'] as const,
-    orderFinance: (id: string) => ['admin', 'orders', 'finance', id] as const,
-    priceApprovals: ['admin', 'orders', 'price-approvals'] as const,
-    clients: (q: string) => ['admin', 'clients', q] as const,
-  },
-} as const;
+// Query keys live in their own module so server components can use them
+// without importing the browser query client (see lib/server-prefetch.ts).
+export { qk } from './query-keys';

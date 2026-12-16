@@ -2,7 +2,7 @@ import type { PublicArtist } from '@artinu/shared';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight } from 'lucide-react';
 import * as React from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from '@/lib/router';
 import { ArrowLink } from '@/components/layout/primitives';
 import { Reveal } from '@/components/motion/reveal';
 import { Button } from '@/components/ui/button';

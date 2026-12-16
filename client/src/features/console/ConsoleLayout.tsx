@@ -1,14 +1,18 @@
-import { ROLE_MODULES } from '@artinu/shared';
+import { ROLE_MODULES, hasPermission, type Permission } from '@artinu/shared';
 import {
   Banknote,
   Bell,
   Building2,
   ChartNoAxesColumn,
+  ChartSpline,
+  MapPinned,
+  MessagesSquare,
   Eye,
   Frame,
   Landmark,
   LayoutDashboard,
   LayoutTemplate,
+  LogIn,
   Megaphone,
   Printer,
   ReceiptIndianRupee,
@@ -17,6 +21,7 @@ import {
   Truck,
   UserRound,
   Users,
+  ReceiptText,
 } from 'lucide-react';
 import * as React from 'react';
 import { DashboardShell, type DashboardNavGroup } from '@/components/layout/DashboardShell';
@@ -43,12 +48,14 @@ interface ConsoleItem {
   /** Any one of these modules is enough to see the section. */
   modules: string[];
   /**
-   * The routes that select this row (see router.tsx). Written out rather than
+   * The routes that select this row (see src/app/(app)/console). Written out rather than
    * inferred from `to`, because "everything under /console/users" would claim
    * Employees as well, and "everything under /console/content" would claim
    * Homepage and Announcements. The most specific match wins.
    */
   match: string[];
+  /** An action-level permission the row also needs (ROLE_PERMISSIONS), beyond the module. */
+  permission?: Permission;
 }
 
 const GROUPS: { title?: string; items: ConsoleItem[] }[] = [
@@ -67,6 +74,15 @@ const GROUPS: { title?: string; items: ConsoleItem[] }[] = [
     ],
   },
   {
+    title: 'Spaces & community',
+    items: [
+      { to: '/console/locations', label: 'Locations', icon: MapPinned, modules: ['locations'], match: ['/console/locations/*'] },
+      { to: '/console/installations', label: 'ARTINU in Spaces', icon: Frame, modules: ['locations'], match: ['/console/installations/*'], permission: 'installations.manage' },
+      { to: '/console/community', label: 'Community', icon: MessagesSquare, modules: ['community'], match: ['/console/community'] },
+      { to: '/console/community/insights', label: 'Community insights', icon: ChartSpline, modules: ['community'], match: ['/console/community/insights'], permission: 'community.insights' },
+    ],
+  },
+  {
     title: 'Curation',
     items: [
       { to: '/console/moderation', label: 'Photo review', icon: Eye, modules: ['moderation'], match: ['/console/moderation/*'] },
@@ -82,6 +98,14 @@ const GROUPS: { title?: string; items: ConsoleItem[] }[] = [
         icon: Banknote,
         modules: ['payments', 'accounts'],
         match: ['/console/payments/*'],
+      },
+      {
+        to: '/console/billing',
+        label: 'Billing',
+        icon: ReceiptText,
+        modules: ['billing'],
+        match: ['/console/billing/*'],
+        permission: 'billing.manage',
       },
       {
         to: '/console/expenses',
@@ -143,12 +167,26 @@ const GROUPS: { title?: string; items: ConsoleItem[] }[] = [
         lists behind the second link are a separate, rarer job and are
         labelled as such.
       */
+      /*
+        Since the public pages were redesigned (src/redesign), the homepage
+        reads nothing from the Console, so this page now holds only the café
+        collaborations, which Studio still shows photographers.
+      */
       {
         to: '/console/content/manager',
-        label: 'Homepage',
+        label: 'Café collaborations',
         icon: LayoutTemplate,
         modules: ['content'],
         match: ['/console/content/manager'],
+      },
+      // The CEO and managers; IT holds `content` but not the sign-in page.
+      {
+        to: '/console/content/sign-in-page',
+        label: 'Sign-in Page Manager',
+        icon: LogIn,
+        modules: ['content'],
+        permission: 'signin.slides',
+        match: ['/console/content/sign-in-page'],
       },
       {
         to: '/console/content',
@@ -202,8 +240,8 @@ export default function ConsoleLayout() {
     const built: DashboardNavGroup[] = GROUPS.map((group) => ({
       title: group.title,
       items: group.items
-        .filter((item) => item.modules.some((module) => allowed.has(module)))
-        .map(({ modules, ...item }) => {
+        .filter((item) => item.modules.some((module) => allowed.has(module)) && (!item.permission || hasPermission(role, item.permission)))
+        .map(({ modules, permission, ...item }) => {
           const options = SECTION_FALLBACK[item.to];
           const reachable = options?.find((option) => allowed.has(option.module));
           return reachable && reachable.to !== item.to

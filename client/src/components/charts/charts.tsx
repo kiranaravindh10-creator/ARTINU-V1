@@ -247,7 +247,7 @@ export function RankBars({
     <ul className={cn('flex flex-col gap-3.5', className)}>
       {data.map((entry) => (
         <li key={entry.label} className="grid gap-1.5">
-          <div className="flex items-baseline justify-between gap-4 text-sm">
+          <div className="flex min-w-0 items-baseline justify-between gap-4 text-sm">
             <span className="truncate text-ink-soft">{entry.label}</span>
             <span className="shrink-0 tabular-nums text-ink">{formatValue(entry.value, format)}</span>
           </div>

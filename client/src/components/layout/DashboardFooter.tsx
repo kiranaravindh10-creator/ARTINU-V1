@@ -1,6 +1,6 @@
 import { CONTACT } from '@artinu/shared';
 import { Mail, MessageCircle, Phone } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link } from '@/lib/router';
 
 /**
  * The footer for a signed-in dashboard.

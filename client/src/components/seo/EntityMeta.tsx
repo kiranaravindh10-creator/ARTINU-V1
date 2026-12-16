@@ -1,6 +1,7 @@
 import { Helmet } from 'react-helmet-async';
 import { buildBreadcrumbs, generateCanonical, SITE_NAME, DEFAULT_SEO, type BreadcrumbItem } from '@/lib/seo';
 import { useClaimEntityMeta } from './entityClaim';
+import { useHeadOwner } from './head-owner';
 
 /**
  * Per-entity metadata for pages whose subject is only known after a request.
@@ -14,16 +15,7 @@ import { useClaimEntityMeta } from './entityClaim';
  *
  * Nothing here renders to the page. It writes to <head> only.
  */
-export function EntityMeta({
-  title,
-  description,
-  path,
-  image,
-  imageAlt,
-  jsonLd,
-  ogType = 'website',
-  breadcrumbs,
-}: {
+export interface EntityMetaProps {
   title: string;
   description: string;
   path: string;
@@ -34,9 +26,24 @@ export function EntityMeta({
   ogType?: 'website' | 'article' | 'profile';
   /** The trail to this page, Home first, written as BreadcrumbList structured data. */
   breadcrumbs?: BreadcrumbItem[];
-}) {
+}
+
+export function EntityMeta({
+  title,
+  description,
+  path,
+  image,
+  imageAlt,
+  jsonLd,
+  ogType = 'website',
+  breadcrumbs,
+}: EntityMetaProps) {
   // Tells the route-level MetaTags to stand down; see ./entityClaim.
   useClaimEntityMeta();
+  const headOwner = useHeadOwner();
+
+  // A page Next.js renders has these tags in its HTML already; see ./head-owner.
+  if (headOwner === 'next') return null;
 
   const canonical = generateCanonical(path);
   // Falling back to the site card is better than a share with no image at all.

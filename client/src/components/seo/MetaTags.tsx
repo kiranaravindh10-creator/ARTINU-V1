@@ -1,14 +1,16 @@
 import { useEffect } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation } from '@/lib/router';
 import { Helmet } from 'react-helmet-async';
 import { getPageSEO, PAGE_SEO, DEFAULT_SEO, generateCanonical, buildBreadcrumbs } from '@/lib/seo';
 import { useEntityMetaClaimed, useNoindexClaimed } from './entityClaim';
+import { useHeadOwner } from './head-owner';
 
 interface MetaTagsProps {
   seoOverride?: Partial<import('@/lib/seo').SEOProps>;
 }
 
 export function MetaTags({ seoOverride }: MetaTagsProps) {
+  const headOwner = useHeadOwner();
   const location = useLocation();
   // An EntityMeta on this page knows the real subject; see ./entityClaim.
   const claimed = useEntityMetaClaimed();
@@ -25,6 +27,9 @@ export function MetaTags({ seoOverride }: MetaTagsProps) {
 
   const jsonLdData = Array.isArray(seo.jsonLd) ? seo.jsonLd : [seo.jsonLd].filter(Boolean);
   const breadcrumbJsonLd = seo.breadcrumbs ? buildBreadcrumbs(seo.breadcrumbs) : null;
+
+  // A page Next.js renders has these tags in its HTML already; see ./head-owner.
+  if (headOwner === 'next') return null;
 
   return (
     <Helmet>

@@ -11,7 +11,7 @@ import {
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Download, Plus, ReceiptIndianRupee, Search, Tags } from 'lucide-react';
 import * as React from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams } from '@/lib/router';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/layout/DashboardShell';
 import { Badge } from '@/components/ui/badge';
@@ -243,9 +243,11 @@ export default function ConsoleExpensesPage() {
         <StatTile label="Your drafts and returns" value={summary.needsMe} hint="Waiting on you" />
       </StatGrid>
 
-      <div className="mb-6 space-y-4">
+      {/* @container: the six-across filter row needs about 1,020px, and at lg the
+          sidebar leaves a 1024px screen ~700px - it ran 280px off the panel. */}
+      <div className="mb-6 space-y-4 @container">
         <FilterChips options={STATUS_FILTERS} value={status} onChange={setStatus} />
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(14rem,1.4fr)_repeat(3,minmax(9rem,1fr))_repeat(2,minmax(9.5rem,1fr))]">
+        <div className="grid gap-3 sm:grid-cols-2 @min-[64rem]:grid-cols-[minmax(14rem,1.4fr)_repeat(3,minmax(9rem,1fr))_repeat(2,minmax(9.5rem,1fr))]">
           <Input
             aria-label="Search expenses"
             icon={<Search />}

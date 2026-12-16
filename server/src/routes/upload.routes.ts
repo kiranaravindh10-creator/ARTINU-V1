@@ -7,7 +7,7 @@ export const uploadRouter = Router();
 
 const uploadSchema = z.object({
   imageBase64: z.string().min(16, 'Attach an image'),
-  folder: z.enum(['artworks', 'profiles', 'spaces', 'documents', 'invoices', 'thumbnails', 'photographers', 'hero', 'featured', 'cafes', 'collaborations']).default('documents'),
+  folder: z.enum(['artworks', 'profiles', 'spaces', 'documents', 'invoices', 'thumbnails', 'photographers', 'hero', 'featured', 'cafes', 'collaborations', 'locations']).default('documents'),
   fileName: z.string().max(200).optional(),
 });
 

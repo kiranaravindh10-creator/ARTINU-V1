@@ -73,6 +73,31 @@ export const PERMISSIONS = [
   /** Confirm an order for production before it is paid. */
   'orders.extend_credit',
   'clients.manage',
+  // ── Spaces & community (migration 020) ───────────────────────────────────
+  /** Add and edit physical ARTINU locations. Without branches.view_all, only your branch's. */
+  'locations.manage',
+  /** Delete a location - only ever one with no installation history. */
+  'locations.delete',
+  /** Assign photographs to locations, publish, edit and remove installations. */
+  'installations.manage',
+  /** Weekly themes and the community's own settings. */
+  'community.manage',
+  /** Hide or restore comments. */
+  'community.moderate',
+  /** The community engagement dashboard: growth, activity, coverage. */
+  'community.insights',
+
+  // ── Sign-in page (migration 021) ─────────────────────────────────────────
+  /** Add, edit, remove, show/hide and reorder the sign-in carousel's photographs. */
+  'signin.slides',
+  /** The sign-in background photograph, its overlay and blur, and the carousel timing. */
+  'signin.settings',
+
+  // ── Billing (migration 023) ──────────────────────────────────────────────
+  /** Prepare invoices, download the PDF pack, mark them paid, unpaid or cancelled. */
+  'billing.manage',
+  /** What the PDF prints about ARTINU - UPI ID, phone, numbering - and the next number. */
+  'billing.settings',
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -96,6 +121,9 @@ export const ROLE_PERMISSIONS: Record<string, readonly Permission[]> = {
     // IT administers every account, wherever its holder works.
     'branches.view_all',
     'branches.assign',
+    // ARTINU in Spaces: marking photographs as framed and on show in a space,
+    // as the manager and the CEO do.
+    'installations.manage',
   ],
   accounts: [
     // Finance is run centrally: the books are one set across the branches.
@@ -113,6 +141,9 @@ export const ROLE_PERMISSIONS: Record<string, readonly Permission[]> = {
     'orders.approve_price',
     'orders.extend_credit',
     'clients.manage',
+    // Billing: preparing invoices and the details the PDF prints.
+    'billing.manage',
+    'billing.settings',
   ],
   manager: [
     'expenses.view_all',
@@ -122,6 +153,16 @@ export const ROLE_PERMISSIONS: Record<string, readonly Permission[]> = {
     'orders.create',
     'orders.custom_price',
     'clients.manage',
+    // Adds and edits locations within their branch, runs installations and the
+    // community. Deleting a location and the CEO dashboard stay with the CEO.
+    'locations.manage',
+    'installations.manage',
+    'community.manage',
+    'community.moderate',
+    // The sign-in carousel, but not its background or timing - those stay with the CEO.
+    'signin.slides',
+    // Billing: preparing invoices. The numbering and payment details stay with Accounts and the CEO.
+    'billing.manage',
   ],
   operations: ['expenses.create', 'payments.record_offline', 'orders.create', 'clients.manage'],
 };

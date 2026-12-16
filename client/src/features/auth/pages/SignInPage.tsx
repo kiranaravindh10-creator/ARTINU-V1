@@ -4,7 +4,7 @@ import { useMutation } from '@tanstack/react-query';
 import { Mail, Phone } from 'lucide-react';
 import * as React from 'react';
 import { useForm } from 'react-hook-form';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from '@/lib/router';
 import { toast } from 'sonner';
 import { AuthCard, AuthFootnote, AuthSplit } from '@/components/layout/AuthLayout';
 import { Button } from '@/components/ui/button';
@@ -45,12 +45,16 @@ const AUDIENCES: Record<string, { title: string; description: string }> = {
   staff: { title: 'ARTINU staff sign in', description: 'Sign in with your work email to open the Console' },
 };
 
+/** Also read by VerifyOtpPage (its own copy): the OTP step completes this sign-in. */
+const REMEMBER_KEY = 'ARTINU.remember';
+
 export default function SignInPage() {
   const [params] = useSearchParams();
   const next = params.get('next') ?? undefined;
   const audience = AUDIENCES[params.get('as') ?? ''] ?? null;
   const navigate = useNavigate();
   const { setSession } = useAuth();
+  const [remember, setRemember] = React.useState(true);
 
   const emailForm = useForm<SignInInput>({
     resolver: zodResolver(signInSchema),
@@ -66,6 +70,8 @@ export default function SignInPage() {
     // sessionStorage as well as router state, so a refresh on the OTP screen
     // does not strand someone mid sign-in.
     sessionStorage.setItem('ARTINU.challenge', JSON.stringify(challenge));
+    // The OTP screen finishes the sign-in, so it needs the "Remember me" choice too.
+    sessionStorage.setItem(REMEMBER_KEY, remember ? '1' : '0');
     navigate(`/signin/verify?${next ? `&next=${next}` : ''}`, {
       state: { challenge },
     });
@@ -78,7 +84,7 @@ export default function SignInPage() {
         goToOtp(result.challenge);
         return;
       }
-      setSession(result.session);
+      setSession(result.session, { remember });
       toast.success('Welcome back');
       // Derive the destination from the session we just received, not from
       // useAuth().homePath — that reads state React has not committed yet, so
@@ -102,20 +108,20 @@ export default function SignInPage() {
   return (
     <AuthSplit image={IMAGES.photographerField} imageAlt="A photographer working in open country">
       <div className="mx-auto w-full max-w-md">
-        <h1 className="font-display text-[2rem] leading-tight text-ink sm:text-[2.5rem]">
-          Welcome
-          <br />
-          back.
+        <p className="font-label text-[0.6875rem] font-medium uppercase tracking-[0.16em] text-bronze">
+          {audience?.title ?? 'Sign in'}
+        </p>
+        {/* `short:` - a laptop-height screen keeps the whole sign-in in view. */}
+        <h1 className="mt-3 font-display text-[2rem] leading-tight text-ink sm:text-[2.5rem] short:mt-2 short:sm:text-[2rem]">
+          Every frame has a story.
         </h1>
-        <p className="prose-quiet mt-4">
-          Sign in to your ARTINU account.
+        <p className="prose-quiet mt-4 short:mt-2">
+          Welcome back to a world of photography, creativity and visual stories.
         </p>
       </div>
 
       <AuthCard
-        title={audience?.title ?? 'Welcome back'}
-        description={audience?.description ?? 'Sign in to your account'}
-        className="mt-8"
+        className="mt-8 short:mt-5"
         footer={
           <div className="flex items-center gap-2 text-[0.8125rem]">
             <span className="text-muted">New to ARTINU?</span>
@@ -189,7 +195,10 @@ export default function SignInPage() {
 
               <div className="flex items-center justify-between gap-4">
                 <label className="flex cursor-pointer items-center gap-2 text-[0.8125rem] text-muted">
-                  <Checkbox defaultChecked />
+                  <Checkbox
+                    checked={remember}
+                    onCheckedChange={(value) => setRemember(value === true)}
+                  />
                   Remember me
                 </label>
                 <Link
@@ -234,7 +243,7 @@ export default function SignInPage() {
           </TabsContent>
         </Tabs>
 
-        <p className="mt-5 text-center text-xs leading-relaxed text-subtle">
+        <p className="mt-5 text-center text-xs leading-relaxed text-subtle short:mt-3">
           One sign-in for everyone: photographers go to their Studio, spaces to their dashboard, and ARTINU
           staff to the Console.
         </p>

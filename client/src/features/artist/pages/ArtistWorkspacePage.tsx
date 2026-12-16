@@ -2,7 +2,7 @@ import { formatDate, formatRelative, type ArtistAnalytics } from '@artinu/shared
 import * as React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { MapPin, Heart, Upload } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link } from '@/lib/router';
 import {
   CircleArrow,
   Figure,
@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/display';
 import { Photo } from '@/components/ui/photo';
 import { useAuth } from '@/contexts/AuthContext';
+import { useFramedWork } from '@/features/community/components/FramedWork';
 import { IMAGES } from '@/lib/images';
 import { qk } from '@/lib/query';
 import { cn } from '@/lib/utils';
@@ -146,7 +147,9 @@ function CollaborationCarousel() {
 }
 
 export default function ArtistWorkspacePage() {
-  const { profile } = useAuth();
+  const { profile, user } = useAuth();
+  // Marked by ARTINU's team in Console -> ARTINU in Spaces.
+  const framed = useFramedWork(user?.id);
   const firstName = profile?.fullName?.split(' ')[0] ?? 'there';
 
   const {
@@ -184,7 +187,9 @@ export default function ArtistWorkspacePage() {
     <div>
       {/* ── Opening ──────────────────────────────────────────────────────── */}
       <section className="bleed-top grid items-stretch lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
-        <div className="flex flex-col justify-center px-5 pb-10 pt-14 sm:px-8 lg:py-12 lg:pl-11 lg:pr-12 relative">
+        {/* Phones: the date starts below the account controls floating at the
+            top right (they end 68px down); at 320px it ran under them. */}
+        <div className="flex flex-col justify-center px-5 pb-10 pt-14 max-sm:pt-[4.75rem] sm:px-8 lg:py-12 lg:pl-11 lg:pr-12 relative">
           {/* Cover photo backdrop */}
           {profile?.coverUrl && (
             <div className="absolute inset-0 -z-10 overflow-hidden" aria-hidden="true">
@@ -253,6 +258,12 @@ export default function ArtistWorkspacePage() {
               label="Active installations"
               hint="Up or scheduled"
               to="/studio/installations"
+            />
+            <Figure
+              value={framed.photographs}
+              label="Framed & on show"
+              hint={framed.spaces === 1 ? 'In 1 café' : `In ${framed.spaces} cafés`}
+              to="/studio/community/spaces"
             />
             {/*
               "Pending reviews" was a permanently dead tile.

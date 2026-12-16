@@ -2,7 +2,7 @@ import { ART_STYLE_LABELS, formatDate, type AccountAccess, type ApplicationSetup
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { FileSearch, Globe, Instagram, Mail, MapPin, RotateCw } from 'lucide-react';
 import * as React from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from '@/lib/router';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/layout/DashboardShell';
 import { SubNav } from '@/features/console/components/SubNav';

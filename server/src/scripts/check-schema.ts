@@ -41,6 +41,8 @@ const TABLES = [
   'warnings', 'removalRequests',
   // Added by 017_console_business_system.sql
   'clients', 'supportSessions', 'expenseCategories', 'expenses', 'expensePayments',
+  // Added by 021_signin_page.sql
+  'signinSlides', 'signinPageSettings',
 ] as const;
 
 /** Columns added after the initial schema, which older projects will lack. */

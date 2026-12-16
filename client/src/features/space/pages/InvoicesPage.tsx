@@ -1,7 +1,7 @@
 import { formatCurrency, formatDate } from '@artinu/shared';
 import { useQuery } from '@tanstack/react-query';
 import { Download, FileText, Receipt } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link } from '@/lib/router';
 import { PanelHeader } from '@/components/layout/DashboardShell';
 import { Figure, FigureRow, Status } from '@/components/layout/panel';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/display';

@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import * as React from 'react';
 import { cn } from '@/lib/utils';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from '@/lib/router';
 import { toast } from 'sonner';
 import { Block, PanelHeader } from '@/components/layout/DashboardShell';
 import { Button } from '@/components/ui/button';

@@ -6,6 +6,9 @@
 @import '@fontsource/playfair-display/400-italic.css';
 @import '@fontsource-variable/inter';
 
+/* A laptop-height screen: the sign-in page tightens to stay in one view (AuthLayout.tsx). */
+@custom-variant short (@media (max-height: 820px));
+
 /* ───────────────────────────────────────────────────────────────────────────
    Curate design tokens
 
@@ -226,6 +229,10 @@
     font-family: var(--font-sans);
     font-size: 0.9375rem;
     line-height: 1.65;
+    /* A word longer than its box (a URL, an email, a photo code) breaks
+       instead of running out of it. Only ever applies when a word cannot fit
+       at all, so it never changes how text that fits is set. */
+    overflow-wrap: break-word;
     font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -293,6 +300,27 @@
   /* Keep numerals aligned in tables and money columns. */
   table {
     font-variant-numeric: tabular-nums;
+  }
+
+  /*
+    THE MOBILE OVERFLOW, AT ITS ROOT.
+
+    A grid that only declares its columns from a breakpoint up
+    ("grid lg:grid-cols-2") is one column below it - an implicit column, and an
+    implicit column is "auto": never narrower than the widest thing in it
+    that cannot shrink. One horizontal scroller, one long button label or one
+    photo with a minimum height in that column, and the column - with every
+    heading and paragraph in it - became wider than the phone. The gallery
+    hero was 1,750px wide on a 320px screen; the photographers page, a
+    profile and an order page broke the same way.
+
+    minmax(0, 1fr) is what every one of these grids meant on a phone: the full
+    width, and no wider. Any grid-cols-* utility still wins (utilities are a
+    later layer), so this only ever applies below a grid's first breakpoint.
+    Column-flow grids are left alone.
+  */
+  .grid[class*=':grid-cols-']:not([class*='grid-flow-col']) {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   /* Custom Scrollbar - thin & elegant */
@@ -477,6 +505,71 @@
     inset: 0;
     z-index: 9999;
   }
+
+  /*
+    The form panel of the auth pages (AuthSplit in AuthLayout.tsx). Rather than
+    restyle the shared Input and Button, it re-scopes two tokens they read:
+    fields sit on warm ivory with softer corners, and the black primary button
+    warms towards terracotta on hover - here only. Dialogs and menus render in
+    portals outside the panel and keep the standard look.
+  */
+  /* The background's margin around the sign-in container, at every size. */
+  .auth-shell {
+    --auth-gap: 0.75rem;
+  }
+
+  @media (min-width: 48rem) {
+    .auth-shell {
+      --auth-gap: 1.5rem;
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .auth-shell {
+      --auth-gap: 2rem;
+    }
+  }
+
+  @media (min-width: 80rem) {
+    .auth-shell {
+      --auth-gap: 2.5rem;
+    }
+  }
+
+  @media (min-width: 48rem) and (max-height: 820px) {
+    .auth-shell {
+      --auth-gap: 1.25rem;
+    }
+  }
+
+  .auth-form {
+    --color-surface: var(--color-canvas);
+    --radius-md: 0.875rem;
+    --radius-sm: 0.625rem;
+  }
+
+  @media (hover: hover) {
+    .auth-form .bg-ink:hover:not(:disabled) {
+      background-color: color-mix(in oklab, var(--color-ink) 80%, var(--color-bronze));
+      box-shadow: 0 12px 26px -14px var(--color-bronze);
+    }
+  }
+
+  /* The sign-in carousel's progress pill: fills over one interval, paused with the carousel. */
+  .auth-carousel-progress {
+    animation-name: auth-carousel-progress;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+  }
+}
+
+@keyframes auth-carousel-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
 }
 
 /* Honour the system preference — motion communicates state, so when it is
@@ -494,4 +587,188 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+
+  /* Entrance motion in server-rendered pages, which arrive in their
+     full-motion starting state: the reduced-motion appearance from the first
+     paint. See the note on data-reveal in components/motion/reveal.tsx. */
+  [data-reveal] {
+    transform: none !important;
+  }
+
+  [data-reveal='instant'] {
+    opacity: 1 !important;
+  }
+}
+
+/* ── Explore Through Frames: the map and its markers ───────────────────────── */
+
+.artinu-map {
+  background: var(--color-sand-soft);
+  font-family: var(--font-sans);
+}
+/* Warm, quiet tiles so the photographs carry the colour. */
+.artinu-map .leaflet-tile-pane {
+  filter: grayscale(0.45) sepia(0.14) saturate(0.85) contrast(0.96) brightness(1.02);
+}
+.artinu-map .leaflet-control-attribution {
+  background: rgb(255 254 252 / 0.85);
+  font-size: 10px;
+}
+.artinu-map .leaflet-control-zoom a {
+  color: var(--color-ink);
+  border-color: var(--color-line);
+}
+.artinu-marker {
+  background: none;
+  border: 0;
+}
+
+/* A photograph: framed thumbnail on a white mat, with a pointer. */
+.artinu-pin {
+  position: relative;
+  width: 46px;
+  height: 46px;
+  padding: 3px;
+  background: #fffefc;
+  border: 1.5px solid var(--color-ink);
+  border-radius: 6px;
+  box-shadow: 0 8px 18px -8px rgb(20 18 15 / 0.55);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  cursor: pointer;
+}
+.artinu-pin::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -8px;
+  width: 10px;
+  height: 10px;
+  background: var(--color-ink);
+  transform: translateX(-50%) rotate(45deg);
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+  border-radius: 0 0 2px 0;
+}
+.artinu-pin img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 3px;
+  display: block;
+}
+.artinu-pin:hover {
+  transform: translateY(-3px) scale(1.06);
+}
+.artinu-pin.is-selected {
+  border-color: var(--color-bronze);
+  box-shadow: 0 0 0 3px rgb(156 63 34 / 0.25), 0 10px 22px -8px rgb(20 18 15 / 0.6);
+  transform: translateY(-3px) scale(1.12);
+}
+.artinu-pin.is-selected::after {
+  background: var(--color-bronze);
+}
+
+/* Several photographs close together: a small stack and a count. */
+.artinu-cluster {
+  position: relative;
+  width: 62px;
+  height: 62px;
+  cursor: pointer;
+}
+.artinu-cluster img {
+  position: absolute;
+  top: calc(8px + var(--i) * -3px);
+  left: calc(8px + var(--i) * 4px);
+  width: 40px;
+  height: 40px;
+  object-fit: cover;
+  background: #fffefc;
+  padding: 2px;
+  border: 1.5px solid var(--color-ink);
+  border-radius: 5px;
+  box-shadow: 0 6px 14px -6px rgb(20 18 15 / 0.5);
+  transform: rotate(calc(-6deg + var(--i) * 6deg));
+}
+.artinu-cluster span {
+  position: absolute;
+  right: 0;
+  bottom: 2px;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--color-ink);
+  color: var(--color-canvas);
+  font: 600 11px/24px var(--font-sans);
+  text-align: center;
+  box-shadow: 0 0 0 2px #fffefc;
+}
+
+/* An ARTINU space: its logo or monogram in a bronze ring, its name below. */
+.artinu-place {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+.artinu-place__badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 999px;
+  background: #fffefc;
+  border: 3px solid var(--color-bronze);
+  box-shadow: 0 0 0 4px rgb(255 254 252 / 0.9), 0 10px 24px -8px rgb(120 45 22 / 0.55);
+  overflow: hidden;
+  transition: transform 0.2s ease;
+}
+.artinu-place__badge img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 6px;
+}
+.artinu-place__badge span {
+  font-family: var(--font-display);
+  font-size: 17px;
+  letter-spacing: 0.02em;
+  color: var(--color-bronze-deep);
+}
+.artinu-place__label {
+  max-width: 156px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgb(20 18 15 / 0.86);
+  color: var(--color-canvas);
+  font: 500 11px/18px var(--font-sans);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.artinu-place:hover .artinu-place__badge,
+.artinu-place.is-selected .artinu-place__badge {
+  transform: scale(1.08);
+}
+.artinu-place.is-selected .artinu-place__badge {
+  box-shadow: 0 0 0 4px rgb(156 63 34 / 0.3), 0 12px 26px -8px rgb(120 45 22 / 0.65);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .artinu-pin,
+  .artinu-place__badge {
+    transition: none;
+  }
+}
+.artinu-map.is-far .artinu-place__label {
+  display: none;
+}
+
+/* A returning visitor's session is restored in the browser, so a page rendered
+   on the server arrives signed out. Until the session settles, the controls
+   only a signed-out visitor should see keep their space but stay hidden.
+   See src/app/session-restore.ts. */
+html[data-session='restoring'] [data-signed-out-only] {
+  visibility: hidden;
 }

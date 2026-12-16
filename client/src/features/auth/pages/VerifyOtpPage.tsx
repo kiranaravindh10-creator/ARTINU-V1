@@ -1,7 +1,7 @@
 import { OTP } from '@artinu/shared';
 import { useMutation } from '@tanstack/react-query';
 import * as React from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from '@/lib/router';
 import { toast } from 'sonner';
 import { AuthCard, AuthSplit } from '@/components/layout/AuthLayout';
 import { Button } from '@/components/ui/button';
@@ -11,6 +11,17 @@ import { errorMessage } from '@/lib/api';
 import { IMAGES } from '@/lib/images';
 import { authService, type OtpChallenge } from '@/services/auth.service';
 import { cn } from '@/lib/utils';
+
+/** Same key SignInPage writes; kept here so this page does not import that one. */
+const REMEMBER_KEY = 'ARTINU.remember';
+
+function readRemember(): boolean {
+  try {
+    return sessionStorage.getItem(REMEMBER_KEY) !== '0';
+  } catch {
+    return true;
+  }
+}
 
 function readChallenge(state: unknown): OtpChallenge | null {
   const fromState = (state as { challenge?: OtpChallenge } | null)?.challenge;
@@ -51,8 +62,10 @@ export default function VerifyOtpPage() {
     mutationFn: (value: string) =>
       authService.verifyOtp({ challengeId: challenge!.challengeId, code: value }),
     onSuccess: (session) => {
+      const remember = readRemember();
       sessionStorage.removeItem('ARTINU.challenge');
-      setSession(session);
+      sessionStorage.removeItem(REMEMBER_KEY);
+      setSession(session, { remember });
       toast.success('Signed in');
       navigate(nextRoute || homePathForRole(session.user.role), { replace: true });
     },

@@ -47,7 +47,7 @@ export interface AssistantAction {
   to: string;
 }
 
-/** Every button the assistant can show. Each `to` is a route in routes/router.tsx. */
+/** Every button the assistant can show. Each `to` is an address the app serves (src/app). */
 export const ACTIONS: Record<ActionId, AssistantAction> = {
   // The consultation flow: "Book a wall visit".
   talk: { label: 'Talk to ARTINU', to: '/lets-talk' },

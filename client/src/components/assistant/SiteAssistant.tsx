@@ -1,7 +1,7 @@
 import { CONTACT } from '@artinu/shared';
 import { ArrowUp, X } from 'lucide-react';
 import * as React from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from '@/lib/router';
 import type { AssistantAction, AssistantContext } from '@/components/assistant/engine';
 import { GREETING, STARTERS } from '@/components/assistant/starters';
 import { cn } from '@/lib/utils';

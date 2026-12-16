@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { adminRouter } from '@/routes/admin.routes';
 import { analyticsRouter } from '@/routes/analytics.routes';
 import { artworkRouter } from '@/routes/artwork.routes';
+import { billingRouter } from '@/routes/billing.routes';
 import { authRouter } from '@/routes/auth.routes';
 import { invoiceRouter } from '@/routes/invoice.routes';
 import { notificationRouter } from '@/routes/notification.routes';
@@ -21,6 +22,9 @@ import { contentManagerRouter } from '@/routes/contentManager.routes';
 import { peopleRouter, supportSessionRouter } from '@/routes/people.routes';
 import { expenseRouter, financeRouter } from '@/routes/finance.routes';
 import { clientRouter, consoleOrderRouter } from '@/routes/console-orders.routes';
+import { communityRouter } from '@/routes/community.routes';
+import { communityAdminRouter, installationAdminRouter, locationAdminRouter } from '@/routes/community-admin.routes';
+import { signinPageAdminRouter, signinPageRouter } from '@/routes/signin-page.routes';
 import { supportSessionGuard } from '@/middleware/index';
 
 /** API modules, one per SDD §17 entry. */
@@ -45,6 +49,16 @@ apiRouter.use('/support-session', supportSessionRouter);
 apiRouter.use('/admin/finance', financeRouter);
 apiRouter.use('/admin/expenses', expenseRouter);
 apiRouter.use('/admin/clients', clientRouter);
+// Community, the Explore map and ARTINU in Spaces (migration 020), and the
+// sign-in page's photography (021). Before adminRouter, so its own guards
+// never see these paths.
+apiRouter.use('/community', communityRouter);
+apiRouter.use('/admin/locations', locationAdminRouter);
+apiRouter.use('/admin/installations', installationAdminRouter);
+apiRouter.use('/admin/billing', billingRouter);
+apiRouter.use('/admin/community', communityAdminRouter);
+apiRouter.use('/signin-page', signinPageRouter);
+apiRouter.use('/admin/signin-page', signinPageAdminRouter);
 apiRouter.use('/admin', adminRouter);
 // After adminRouter: new order paths sit beside the existing ones, replacing none.
 apiRouter.use('/admin/orders', consoleOrderRouter);

@@ -25,7 +25,7 @@ import {
 import type { LucideIcon } from 'lucide-react';
 import * as React from 'react';
 import { useForm } from 'react-hook-form';
-import { Link } from 'react-router-dom';
+import { Link } from '@/lib/router';
 import { toast } from 'sonner';
 import { PanelHeader } from '@/components/layout/DashboardShell';
 import { SectionHead, Status } from '@/components/layout/panel';
@@ -43,7 +43,8 @@ import { cn } from '@/lib/utils';
 
 type Pane = 'profile' | 'account' | 'security' | 'support';
 
-export default function ProfilePage() {
+/** `initialPane` opens the page on a section - the Studio's Settings opens it on the account. */
+export default function ProfilePage({ initialPane = 'profile' }: { initialPane?: Pane } = {}) {
   const { user, profile, updateProfile, signOut } = useAuth();
   const { count: unread } = useUnreadNotifications();
   const avatarInput = React.useRef<HTMLInputElement>(null);
@@ -51,7 +52,7 @@ export default function ProfilePage() {
   const isArtist = user?.role === 'artist';
   const base = isArtist ? '/studio' : '/space';
 
-  const [pane, setPane] = React.useState<Pane>('profile');
+  const [pane, setPane] = React.useState<Pane>(initialPane);
 
   const {
     register,

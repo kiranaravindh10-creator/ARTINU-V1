@@ -47,6 +47,9 @@ export const ROLE_MODULES: Record<string, string[]> = {
     'system',
     'expenses',
     'finance',
+    'locations',
+    'community',
+    'billing',
   ],
   // `content` is the homepage — the carousel, the collaborations, the featured
   // photographs. It used to sit inside `system`, which meant the two roles that
@@ -75,6 +78,18 @@ export const ROLE_MODULES: Record<string, string[]> = {
     'content',
     'announcements',
     'expenses',
+    /*
+      `locations` is the physical ARTINU spaces on the Explore map and the
+      photographs installed in them (ARTINU in Spaces); `community` is the
+      photographer community - themes and comment moderation. Both belong to
+      the two roles who run the spaces; what each may do inside is decided by
+      the locations / installations / community permissions.
+    */
+    'locations',
+    'community',
+    // `billing`: invoices prepared by hand - the monthly bill, with the thank-you
+    // letter and, the first time, the terms. CEO, manager and accounts.
+    'billing',
   ],
   /*
     `expenses` is recording and approving costs; `finance` is the money view -
@@ -83,9 +98,12 @@ export const ROLE_MODULES: Record<string, string[]> = {
     only the CEO and accounts see the whole financial picture. What each can do
     inside a module is decided by ROLE_PERMISSIONS (permissions.ts).
   */
-  accounts: ['overview', 'payments', 'accounts', 'reports', 'expenses', 'finance'],
+  accounts: ['overview', 'payments', 'accounts', 'reports', 'expenses', 'finance', 'billing'],
   operations: ['overview', 'orders', 'printing', 'spaces', 'expenses'],
-  it_team: ['overview', 'users', 'content', 'announcements', 'system'],
+  // `locations` for ARTINU in Spaces: marking which photographs are framed and
+  // on show where, alongside the manager and the CEO. Changing the locations
+  // themselves still needs locations.manage, which IT does not hold.
+  it_team: ['overview', 'users', 'content', 'announcements', 'system', 'locations'],
 };
 
 /**
@@ -298,6 +316,13 @@ export const NOTIFICATION_TYPES = [
   'payout_processed',
   'application_update',
   'system',
+  // Community (migration 020)
+  'appreciation',
+  'comment',
+  'new_follower',
+  'featured',
+  'installation_published',
+  'theme_published',
 ] as const;
 
 /**
