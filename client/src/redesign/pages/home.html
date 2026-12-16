@@ -1493,7 +1493,7 @@ const A={
  'orange':["Orange skies","Thanay","Hyderabad, India","THB013","Evening skies never seem to stay the same."],
  'silhouettes':["Silhouettes of the silent beings","Kdot","Tamil Nadu, India","KDO003","Barren land and crimson skies."]
 };
-const art=k=>({k,img:`img/a-${k}.webp`,t:A[k][0],a:A[k][1],l:A[k][2],id:A[k][3],c:A[k][4]});
+const art=k=>({k,img:`/rd/img/a-${k}.webp`,t:A[k][0],a:A[k][1],l:A[k][2],id:A[k][3],c:A[k][4]});
 window.ARTS=A; window.artOf=art;
 function qrCells(seed){const cells=[];const fin=(x,y)=>{for(let i=0;i<7;i++)for(let j=0;j<7;j++){const e=i==0||j==0||i==6||j==6,c=i>1&&i<5&&j>1&&j<5;if(e||c)cells.push([x+i,y+j]);}};fin(0,0);fin(18,0);fin(0,18);let s=0;for(const ch of String(seed))s=(s*31+ch.charCodeAt(0))%233280;s+=7;const rnd=()=>{s=(s*9301+49297)%233280;return s/233280};for(let x=0;x<25;x++)for(let y=0;y<25;y++){const f=(x<8&&y<8)||(x>16&&y<8)||(x<8&&y>16);if(!f&&rnd()>.52)cells.push([x,y]);}return cells;}
 window.__qrCells=qrCells;
