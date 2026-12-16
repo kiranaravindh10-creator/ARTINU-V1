@@ -42,6 +42,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { env } from '@/config/env';
 import { logger } from '@/utils/logger';
 import { HttpError } from '@/utils/errors';
+import { CachedTable } from '@/database/read-cache';
 import { MemoryTable, SupabaseTable, type Table, type UniqueRule } from '@/database/table';
 
 /** A user row as stored — the API never returns `passwordHash`. */
@@ -358,7 +359,7 @@ const TABLE_NAMES = [
   'billingSettings',
 ] as const;
 
-type TableName = (typeof TABLE_NAMES)[number];
+export type TableName = (typeof TABLE_NAMES)[number];
 
 /**
  * The unique indexes of migration 020, enforced by the in-memory store too, so
@@ -514,6 +515,49 @@ function guarded<T extends { id: string }>(table: Table<T>): Table<T> {
   });
 }
 
+/**
+ * Tables whose reads are remembered for a short while (database/read-cache.ts).
+ *
+ * The catalogue and the venues: read in full by most requests, changed rarely
+ * and only through this API. Left out on purpose: sign-in and accounts (users,
+ * tokens, OTP challenges), money (payments, invoices, billing), anything used
+ * as a claim marker or a log (audit_logs, mail and error logs), notifications
+ * and per-person lists, where a moment's staleness would be noticed.
+ */
+const CACHED_TABLES: ReadonlySet<TableName> = new Set<TableName>([
+  'artworks',
+  'profiles',
+  'follows',
+  'orders',
+  'spaces',
+  'installations',
+  'locations',
+  'locationInstallations',
+  'frames',
+  'communityThemes',
+  'artworkAppreciations',
+  'artworkComments',
+  'uiContent',
+  'heroSlides',
+  'featuredCollections',
+  'cafes',
+  'collaborationSlides',
+  'signinSlides',
+]);
+
+/** Updates that only bump these fields are counters, applied to remembered rows in place. */
+const COUNTER_FIELDS: Partial<Record<TableName, string[]>> = { artworks: ['views'] };
+
+const cachedTables = new Map<TableName, CachedTable<any>>();
+
+/**
+ * For code that writes to a table without going through it (an RPC, a
+ * conditional update): the remembered reads of that table are dropped.
+ */
+export function forgetCachedReads(name: TableName): void {
+  cachedTables.get(name)?.forget();
+}
+
 function buildTables(): Database {
   const wrap = <T extends { id: string }>(table: Table<T>) => (env.READ_ONLY_MODE ? guarded(table) : table);
 
@@ -522,8 +566,13 @@ function buildTables(): Database {
       auth: { persistSession: false, autoRefreshToken: false },
     });
     supabaseAdmin = client;
-    const make = <T extends { id: string }>(name: TableName) =>
-      wrap(new SupabaseTable<T>(sqlName(name), client));
+    const make = <T extends { id: string }>(name: TableName) => {
+      const table: Table<T> = new SupabaseTable<T>(sqlName(name), client);
+      if (!env.DB_READ_CACHE || !CACHED_TABLES.has(name)) return wrap(table);
+      const cached = new CachedTable<T>(table, new Set(COUNTER_FIELDS[name] ?? []));
+      cachedTables.set(name, cached);
+      return wrap(cached);
+    };
     return Object.fromEntries(
       TABLE_NAMES.map((name) => [name, make(name)]),
     ) as unknown as Database;
