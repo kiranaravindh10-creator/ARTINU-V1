@@ -602,6 +602,14 @@
 
 /* ── Explore Through Frames: the map and its markers ───────────────────────── */
 
+.artinu-map,
+.leaflet-container {
+  /* Leaflet stacks its tiles, markers and controls at z-index 400-1000. Without
+     a stacking context of its own, a map on the page draws over dialogs, menus
+     and the header (the Locations page map over "Add a location"). This keeps
+     those layers inside the map. */
+  isolation: isolate;
+}
 .artinu-map {
   background: var(--color-sand-soft);
   font-family: var(--font-sans);
