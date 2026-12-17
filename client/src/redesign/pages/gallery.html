@@ -290,7 +290,8 @@ body.menu-open .m-links a{opacity:1;transform:none}
 .lb{position:fixed;inset:0;z-index:95;background:rgba(30,21,15,.82);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);display:grid;place-items:center;padding:3vh 3vw}
 .lb[hidden]{display:none}
 .lb-in{position:relative;width:min(1240px,100%);height:min(780px,94vh);display:grid;grid-template-columns:minmax(0,1.55fr) minmax(320px,.8fr);border-radius:28px;overflow:hidden;background:var(--paper);box-shadow:0 40px 90px rgba(0,0,0,.5)}
-.lb-gl{position:relative;background:var(--acc);min-height:0}
+.lb-gl{position:relative;background:var(--ink2);min-height:0}
+.lb-photo{position:absolute;inset:0;width:100%;height:100%;box-sizing:border-box;padding:clamp(16px,4%,44px);object-fit:contain;user-select:none}
 .lb-gl canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .lb-room{position:absolute;left:18px;bottom:18px;z-index:2;width:300px;background:rgba(43,30,22,.78);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 .lb-info{position:relative;padding:44px 34px 28px;display:flex;flex-direction:column;overflow:auto;color:var(--ink)}
@@ -604,7 +605,7 @@ a.si{display:inline-flex;align-items:center;min-height:44px}
 <!-- ======================= PHOTO VIEW ======================= -->
 <div class="lb" id="lb" role="dialog" aria-modal="true" aria-labelledby="lbT" hidden>
   <div class="lb-in">
-    <div class="lb-gl" id="lbGL"><div class="seg dark lb-room" id="lbRoom" role="group" aria-label="Room"><button type="button" class="on" data-r="cafe">Café</button><button type="button" data-r="hotel">Hotel</button><button type="button" data-r="office">Office</button></div></div>
+    <div class="lb-gl" id="lbGL"><img class="lb-photo" id="lbPhoto" alt="" decoding="async"></div>
     <div class="lb-info">
       <button class="lb-x" id="lbX" type="button" aria-label="Close">×</button>
       <p class="lb-id" id="lbId"></p>
@@ -787,78 +788,6 @@ function roundedRect(w,h,r){ const s=new THREE.Shape(), x=-w/2, y=-h/2; s.moveTo
       m.material.opacity=1; });
     cam.position.set(pointer[0]*.35*(1-sp), -pointer[1]*.2*(1-sp), L.camZ-sp*.6); cam.lookAt(0,0,-.4*(1-sp));
     r.render(sc,cam); });
-})();
-
-/* ======== Photo view: the chosen print, framed on a wall ======== */
-window.__lb3d=(function(){
-  let api=null, pending=null, pendRoom='cafe';
-  async function init(){
-    const host=document.getElementById('lbGL'); const r=mkRenderer(host); if(!r) return null; r.toneMappingExposure=1.12;
-  const sc=new THREE.Scene(); const cam=new THREE.PerspectiveCamera(32,1,.1,60);
-  const ROOMS={
-    cafe:{bg:0xe5e4e1,wall:[214,14,[5,2],[9,6,-4]],floor:0xa47c58,light:0xe6e0d9},
-    hotel:{bg:0x223029,wall:[64,10,[5,2],[-6,8,0]],floor:0x5a4636,light:0xddd5ca},
-    office:{bg:0xeae9e8,wall:[228,8,[5,2],[0,1,3]],floor:0xbdb6aa,light:0xf5f3f0}};
-  const wallMat=new THREE.MeshStandardMaterial({roughness:.94}); const wall=new THREE.Mesh(new THREE.PlaneGeometry(26,12),wallMat); wall.position.y=3; wall.receiveShadow=true; sc.add(wall);
-  const floorMat=new THREE.MeshStandardMaterial({roughness:.6,map:noiseTex(150,26,[8,4],[20,10,0])}); const floor=new THREE.Mesh(new THREE.PlaneGeometry(26,10),floorMat); floor.rotation.x=-Math.PI/2; floor.position.z=5; floor.receiveShadow=true; sc.add(floor);
-  const skirt=new THREE.Mesh(new THREE.BoxGeometry(26,.12,.03),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.8})); skirt.position.set(0,.06,.015); sc.add(skirt);
-  const hemi=new THREE.HemisphereLight(0xfaf9f8,0x9c8b74,.95); sc.add(hemi);
-  const sun=new THREE.DirectionalLight(0xf4f1ed,1.5); sun.position.set(-4,7,6); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); Object.assign(sun.shadow.camera,{left:-6,right:6,top:6,bottom:-3,near:1,far:25}); sun.shadow.bias=-.0005; sun.shadow.radius=5; sc.add(sun);
-  const FH=1.3, Y=1.85;
-  const hero=makeFrame(FH,SHEEN); hero.grp.position.set(0,Y,.012); sc.add(hero.grp);
-  const bar=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.62,16),new THREE.MeshStandardMaterial({color:0xb08d57,metalness:.8,roughness:.3})); bar.rotation.z=Math.PI/2; bar.position.set(0,Y+FH/2+.2,.16); sc.add(bar);
-  const arm=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.2,8),bar.material); arm.rotation.x=Math.PI/2; arm.position.set(0,Y+FH/2+.2,.07); sc.add(arm);
-  const spot=new THREE.SpotLight(0xe6e0d9,16,6,.6,.8,1.4); spot.position.set(0,Y+FH/2+.24,.5); spot.target.position.set(0,Y-.1,0); sc.add(spot,spot.target);
-  const sideK=['tide','kanchen'], sides=[-1,1].map((d,i)=>{ const f=makeFrame(.86,SHEEN); f.grp.position.set(d*1.62,Y+.05,.012); sc.add(f.grp); texOf(sideK[i],r).then(t=>{ f.front.material.map=t; f.front.material.needsUpdate=true; }); return f; });
-  // furniture per room
-  const M=(c,ro=.7,me=0)=>new THREE.MeshStandardMaterial({color:c,roughness:ro,metalness:me});
-  const box=(w,h,d,m,x,y,z)=>{ const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m); o.position.set(x,y,z); o.castShadow=o.receiveShadow=true; return o; };
-  const cyl=(rt,rb,h,m,x,y,z,s=24)=>{ const o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,s),m); o.position.set(x,y,z); o.castShadow=o.receiveShadow=true; return o; };
-  function plant(x,z,s=1){ const g=new THREE.Group(); g.add(cyl(.17*s,.13*s,.34*s,M(0xe3e2e0,.8),0,.17*s,0)); const leaf=new THREE.Mesh(new THREE.IcosahedronGeometry(.32*s,1),new THREE.MeshStandardMaterial({color:0x3d5a33,roughness:.85,flatShading:true})); leaf.position.y=.62*s; leaf.castShadow=true; g.add(leaf); g.position.set(x,0,z); return g; }
-  const FURN={
-    cafe(){ const g=new THREE.Group(), wood=M(0x6b4a2f,.6), dark=M(0x1d1b19,.5,.3);
-      g.add(cyl(.42,.42,.04,wood,-.95,.76,.9)); g.add(cyl(.03,.03,.74,dark,-.95,.38,.9)); g.add(cyl(.2,.24,.03,dark,-.95,.015,.9));
-      [[-1.55,.95],[-.35,1.05]].forEach(([x,z])=>{ g.add(box(.36,.04,.36,wood,x,.46,z)); g.add(box(.36,.42,.04,wood,x,.68,z-.17)); [[-.15,-.15],[.15,-.15],[-.15,.15],[.15,.15]].forEach(([a,b])=>g.add(cyl(.016,.016,.46,dark,x+a,.23,z+b,8))); });
-      g.add(cyl(.05,.04,.1,M(0xeeedec,.6),-.88,.83,.92)); g.add(plant(1.75,.5,1.2)); return g; },
-    hotel(){ const g=new THREE.Group(), wood=M(0x3a2a1e,.45), brass=M(0xb08d57,.3,.8);
-      g.add(box(2.3,.06,.42,wood,0,.84,.3)); g.add(box(2.2,.04,.36,wood,0,.32,.3)); [[-1.08,.12],[1.08,.12],[-1.08,.48],[1.08,.48]].forEach(([x,z])=>g.add(box(.05,.84,.05,brass,x,.42,z)));
-      g.add(cyl(.09,.12,.36,M(0xe0dedb,.6),.78,1.05,.3)); g.add(cyl(.2,.28,.24,M(0xe8e6e1,.9),.78,1.36,.3)); g.add(cyl(.07,.05,.3,M(0x2f4b3f,.3),-.7,1.02,.32));
-      const lampL=new THREE.PointLight(0xd8cfc3,1.8,3.2,1.6); lampL.position.set(.78,1.3,.4); g.add(lampL); return g; },
-    office(){ const g=new THREE.Group(), fab=M(0x8d939a,.9), leg=M(0x1d1b19,.5,.4);
-      g.add(box(2.4,.34,.75,fab,0,.42,.62)); g.add(box(2.4,.5,.18,fab,0,.78,.3)); g.add(box(.18,.42,.75,fab,-1.2,.62,.62)); g.add(box(.18,.42,.75,fab,1.2,.62,.62));
-      [[-1.1,.32],[1.1,.32],[-1.1,.95],[1.1,.95]].forEach(([x,z])=>g.add(cyl(.02,.02,.25,leg,x,.12,z,8))); g.add(plant(-1.9,.45,1.3)); return g; }};
-  let furn=null, room='';
-  function setRoom(k,anim){ if(k===room) return; room=k; const R=ROOMS[k];
-    const nb=new THREE.Color(R.bg); const nm=noiseTex(...R.wall);
-    if(anim){ GS.to(sc.background,{r:nb.r,g:nb.g,b:nb.b,duration:.6}); } else sc.background=nb.clone();
-    wallMat.map=nm; wallMat.needsUpdate=true; floorMat.color.set(R.floor); spot.color.set(R.light);
-    hemi.intensity=k==='hotel'?.55:.95; sun.intensity=k==='hotel'?.7:1.5; spot.intensity=k==='hotel'?22:16;
-    const old=furn; furn=FURN[k](); furn.scale.setScalar(anim?.001:1); sc.add(furn);
-    if(old){ GS.to(old.scale,{x:.001,y:.001,z:.001,duration:.3,ease:'power2.in',onComplete:()=>sc.remove(old)}); }
-    if(anim) GS.to(furn.scale,{x:1,y:1,z:1,duration:.6,delay:.2,ease:'back.out(1.6)'}); }
-  setRoom('cafe',false);
-  const KEYS=Object.keys(window.ARTS||{}), hi={}; const hiTex=k=>hi[k]||(hi[k]=mountTexture(k,1024,r));
-  let curK=null, swapping=null;
-  async function photo(k){ if(k===curK) return; curK=k; const t=await hiTex(k); if(curK!==k) return; const old=hero.front.material.map;
-    if(old&&!REDUCED3){ if(swapping) swapping.kill();
-      swapping=GS.timeline().to(hero.grp.scale,{x:.9,y:.9,z:.9,duration:.22,ease:'power2.in'}).to(hero.grp.position,{z:.16,duration:.22,ease:'power2.in'},0)
-        .add(()=>{ hero.front.material.map=t; hero.front.material.needsUpdate=true; })
-        .to(hero.grp.scale,{x:1,y:1,z:1,duration:.5,ease:'back.out(2)'}).to(hero.grp.position,{z:.012,duration:.5,ease:'power3.out'},'<'); }
-    else { hero.front.material.map=t; hero.front.material.needsUpdate=true; }
-    const n=KEYS.length, at=KEYS.indexOf(k);
-    [KEYS[(at+5)%n],KEYS[(at+11)%n]].forEach((kk,i)=>texOf(kk,r).then(tt=>{ if(curK===k){ sides[i].front.material.map=tt; sides[i].front.material.needsUpdate=true; } })); }
-  function size(){ const w=host.clientWidth,h=host.clientHeight; if(!w||!h) return; r.setSize(w,h,false); cam.aspect=w/h; cam.fov=w/h<1?44:32; cam.updateProjectionMatrix(); }
-  new ResizeObserver(size).observe(host); size();
-  let run=false, px=0, py=0;
-  const loop=t=>{ if(!run) return; requestAnimationFrame(loop); px+=(pointer[0]-px)*.05; py+=(pointer[1]-py)*.05;
-    const asp=cam.aspect, d=asp<1?7.8:6.4, sway=REDUCED3?0:Math.sin(t*.00035)*.3;
-    cam.position.set(sway+px*.4,1.62-py*.2,d); cam.lookAt(0,asp<1?1.6:1.55,0); r.render(sc,cam); };
-  return {photo,room:k=>setRoom(k,true),pause(){ run=false; },resume(){ if(!run){ run=true; requestAnimationFrame(loop); } }};
-  }
-  return {
-    async show(k){ pending=k; if(!api){ api=await init(); if(!api) return; api.room(pendRoom); } api.photo(pending); api.resume(); },
-    room(k){ pendRoom=k; api&&api.room(k); },
-    pause(){ api&&api.pause(); } };
 })();
 
 /* ======== Footer: the ARTINU logo as a 3D object ======== */
@@ -1124,11 +1053,18 @@ function openLB(k,from){ LB.list=shown.map(it=>it.k); LB.i=Math.max(0,LB.list.in
   const el=$('#lb'); el.hidden=false; document.documentElement.style.overflow='hidden'; try{ lenis&&lenis.stop(); }catch(e){}
   if(!REDUCED) gsap.fromTo('#lb .lb-in',{y:40,autoAlpha:0,scale:.97},{y:0,autoAlpha:1,scale:1,duration:.5,ease:'power3.out'});
   $('#lbX').focus(); }
+/* The photograph itself, on a plain ground. The small copy the grid already
+   has shows at once; the large one takes its place as soon as it has loaded. */
+let photoWanted=null;
+function showPhoto(k){ const el=$('#lbPhoto'), p=art(k); if(!el||!p) return; photoWanted=k;
+  const large=(typeof IMGL!=='undefined'&&IMGL[k])||(typeof IMGC!=='undefined'&&IMGC[k])||p.img;
+  el.alt=p.t+' by '+p.a; el.src=p.img;
+  if(large&&large!==p.img){ const pre=new Image(); pre.decoding='async'; pre.onload=()=>{ if(photoWanted===k) el.src=large; }; pre.src=large; } }
 function fillLB(){ const k=LB.list[LB.i], p=art(k), f=F[k]; LB.k=k;
   $('#lbId').textContent=p.id; $('#lbT').textContent=p.t; const by=$('#lbBy'); by.textContent=p.a; by.href='/artists/'+(SLUG[p.a]||'');
   $('#lbPl').textContent=p.l; $('#lbC').textContent=p.c;
   $('#lbTags').innerHTML=[...f.cat.map(c=>['cat',c,L.cat[c]]),['mood',f.mood,L.mood[f.mood]],...f.room.map(r=>['room',r,{cafe:'For cafés',home:'For homes',office:'For offices',hotel:'For hotels'}[r]])].map(([g,v,l])=>`<button type="button" data-lbf="${g}" data-lbv="${v}">${esc(l)}</button>`).join('');
-  paintTray(); window.__lb3d&&window.__lb3d.show(k); }
+  paintTray(); showPhoto(k); }
 function closeLB(){ $('#lb').hidden=true; document.documentElement.style.overflow=''; try{ lenis&&lenis.start(); }catch(e){} window.__lb3d&&window.__lb3d.pause(); if(LB.last&&LB.last.focus) LB.last.focus(); }
 const step=d=>{ LB.i=(LB.i+d+LB.list.length)%LB.list.length; fillLB(); };
 grid.addEventListener('click',e=>{ const ph=e.target.closest('.ph'); if(ph) openLB(ph.closest('.card').dataset.k,ph); });
