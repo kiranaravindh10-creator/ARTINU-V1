@@ -133,13 +133,19 @@ export async function withLiveGallery(html: string): Promise<{ html: string; liv
   const IMGL: Record<string, string> = {};
   const SLUG: Record<string, string> = {};
   const STORY: Record<string, string> = {};
+  /** The photo view's large image for the hand-picked photographs, whose page images are 512px. */
+  const IMGC: Record<string, string> = {};
   let blackAndWhite = false;
 
   for (const artwork of catalogue) {
     const curatedKey = artwork.photoId ? curated.get(artwork.photoId) : undefined;
     const words = fullStory(artwork);
     if (words) STORY[curatedKey ?? `p-${(artwork.photoId || artwork.id).toLowerCase()}`] = words;
-    if (curatedKey) continue;
+    if (curatedKey) {
+      const large = imageOf(artwork);
+      if (large) IMGC[curatedKey] = large;
+      continue;
+    }
     const key = `p-${(artwork.photoId || artwork.id).toLowerCase()}`;
     const artist = artwork.artist?.name?.trim() || 'ARTINU photographer';
     A[key] = [artwork.title, artist, artwork.location || artwork.artist?.city || '', artwork.photoId || '', caption(artwork)];
@@ -158,7 +164,7 @@ export async function withLiveGallery(html: string): Promise<{ html: string; liv
   }
 
   const merged = html
-    .replace('window.ARTS=A;', `Object.assign(A,${js(A)});const IMG=${js(IMG)},IMGL=${js(IMGL)},STORY=${js(STORY)};window.ARTS=A;`)
+    .replace('window.ARTS=A;', `Object.assign(A,${js(A)});const IMG=${js(IMG)},IMGL=${js(IMGL)},STORY=${js(STORY)},IMGC=${js(IMGC)};window.ARTS=A;`)
     .replace(
       'const ORDER=Object.keys(F);',
       `Object.assign(F,${js(F)});for(const k of ${js(retired)})delete F[k];const ORDER=Object.keys(F);`,
