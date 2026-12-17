@@ -81,6 +81,22 @@ function tileOf(artwork: ArtworkWithArtist): string {
   return fit?.[1] ?? artwork.thumbnailUrl ?? artwork.imageUrl;
 }
 
+/**
+ * The photographer's own words in full, for "The story" in the photo view: the
+ * description, then the story when it adds something, paragraphs kept - as
+ * the photograph's own page shows them. The short caption below is only for
+ * the one-line places: the card drawn on the wall, and search.
+ */
+const fullStory = (artwork: ArtworkWithArtist) => {
+  const parts = [artwork.description, artwork.story]
+    .map((text) => (text ?? '').replace(/\r\n?/g, '\n').replace(/[ \t]+/g, ' ').replace(/ *\n */g, '\n').replace(/\n{3,}/g, '\n\n').trim())
+    .filter(Boolean);
+  if (parts.length === 2 && (parts[0]!.includes(parts[1]!) || parts[1]!.includes(parts[0]!))) {
+    return parts[0]!.length >= parts[1]!.length ? parts[0]! : parts[1]!;
+  }
+  return parts.join('\n\n');
+};
+
 const caption = (artwork: ArtworkWithArtist) => {
   const text = (artwork.description || artwork.story || '').replace(/\s+/g, ' ').trim();
   return text.length > 160 ? `${text.slice(0, 157).trimEnd()}…` : text;
@@ -116,10 +132,14 @@ export async function withLiveGallery(html: string): Promise<{ html: string; liv
   const IMG: Record<string, string> = {};
   const IMGL: Record<string, string> = {};
   const SLUG: Record<string, string> = {};
+  const STORY: Record<string, string> = {};
   let blackAndWhite = false;
 
   for (const artwork of catalogue) {
-    if (artwork.photoId && curated.has(artwork.photoId)) continue;
+    const curatedKey = artwork.photoId ? curated.get(artwork.photoId) : undefined;
+    const words = fullStory(artwork);
+    if (words) STORY[curatedKey ?? `p-${(artwork.photoId || artwork.id).toLowerCase()}`] = words;
+    if (curatedKey) continue;
     const key = `p-${(artwork.photoId || artwork.id).toLowerCase()}`;
     const artist = artwork.artist?.name?.trim() || 'ARTINU photographer';
     A[key] = [artwork.title, artist, artwork.location || artwork.artist?.city || '', artwork.photoId || '', caption(artwork)];
@@ -138,13 +158,16 @@ export async function withLiveGallery(html: string): Promise<{ html: string; liv
   }
 
   const merged = html
-    .replace('window.ARTS=A;', `Object.assign(A,${js(A)});const IMG=${js(IMG)},IMGL=${js(IMGL)};window.ARTS=A;`)
+    .replace('window.ARTS=A;', `Object.assign(A,${js(A)});const IMG=${js(IMG)},IMGL=${js(IMGL)},STORY=${js(STORY)};window.ARTS=A;`)
     .replace(
       'const ORDER=Object.keys(F);',
       `Object.assign(F,${js(F)});for(const k of ${js(retired)})delete F[k];const ORDER=Object.keys(F);`,
     )
     .replace('const SLUG={', `const SLUG={...${js(SLUG)},`)
     .replace('const L={cat:{', blackAndWhite ? "const L={cat:{black_white:'Black & white'," : 'const L={cat:{')
+    // The photo view shows the whole story, not the one-line caption.
+    .replace("$('#lbC').textContent=p.c;", "$('#lbC').textContent=(typeof STORY!=='undefined'&&STORY[k])||p.c;")
+    .replace('.lb-c{font:italic 400 17px/1.5 var(--serif);color:#3d3831;margin:18px 0}', '.lb-c{font:italic 400 17px/1.5 var(--serif);color:#3d3831;margin:18px 0;white-space:pre-line}')
     .replace('const im=await loadImg(p.img);', "const im=await loadImg((W>512&&typeof IMGL!=='undefined'&&IMGL[key])||p.img);")
     .replace(/img:`\/rd\/img\/a-\$\{k\}\.webp`/g, 'img:((typeof IMG!=="undefined"&&IMG[k])||`/rd/img/a-${k}.webp`)')
     .replace(/'\/rd\/img\/a-'\+K\[k\+\+%K\.length\]\+'\.webp'/g, "(q=>(typeof IMG!=='undefined'&&IMG[q])||'/rd/img/a-'+q+'.webp')(K[k++%K.length])");
