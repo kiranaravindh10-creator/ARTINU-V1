@@ -3,6 +3,7 @@ import path from 'node:path';
 import PDFDocument from 'pdfkit';
 import QRCode from 'qrcode';
 import { env } from '@/config/env';
+import { invoiceSoftCopyUrl } from '@/services/billing.service';
 import { amountInWords } from '@/services/invoice.service';
 
 /**
@@ -58,7 +59,7 @@ function rich(doc: Doc, text: string, x: number, y: number, options: PDFKit.Mixi
   });
 }
 
-const dmy = (date: string | null) => (date ? date.split('-').reverse().join('.') : '');
+const dmy = (date: string | null) => (date ? date.slice(0, 10).split('-').reverse().join('.') : '');
 const dmySlash = (date: string | null) => {
   if (!date) return '';
   const [y, m, d] = date.split('-');
@@ -214,11 +215,12 @@ async function invoicePage(doc: Doc, invoice: BillingInvoice, settings: BillingS
     y = doc.y + 3;
   }
 
-  // The lines.
-  const cols = { id: PAGE.margin + 8, desc: PAGE.margin + 82, price: PAGE.margin + 318, qty: PAGE.margin + 392, total: right - 8 };
+  // The lines: one row per frame size (at each price), then any other charges.
+  // The invoice stays one page however many photographs it covers; which
+  // photographs they were is kept on the invoice in the Console.
+  const cols = { desc: PAGE.margin + 8, price: PAGE.margin + 318, qty: PAGE.margin + 392, total: right - 8 };
   const header = (top: number) => {
     doc.font('bold').fontSize(9.5).fillColor(INK);
-    doc.text('PHOTO ID', cols.id, top, { characterSpacing: 1 });
     doc.text('DESCRIPTION', cols.desc, top, { characterSpacing: 1 });
     doc.text('PRICE', cols.price - 20, top, { width: 70, align: 'center', characterSpacing: 1 });
     doc.text('QTY', cols.qty - 10, top, { width: 50, align: 'center', characterSpacing: 1 });
@@ -229,24 +231,20 @@ async function invoicePage(doc: Doc, invoice: BillingInvoice, settings: BillingS
   y = header(Math.max(y + 22, 318));
   const LIMIT = PAGE.height - 70;
 
-  for (const line of invoice.lines) {
-    const sub = [line.photoTitle && line.photographer ? `${line.photoTitle} - ${line.photographer}` : line.photoTitle, line.frameSize ? `Frame ${line.frameSize}` : null]
-      .filter(Boolean)
-      .join(' · ');
+  for (const row of invoiceRows(invoice.lines)) {
     doc.font('regular').fontSize(10);
-    const descH = doc.heightOfString(line.description, { width: 220 }) + (sub ? doc.font('regular').fontSize(7.8).heightOfString(sub, { width: 220 }) + 2 : 0);
+    const descH = doc.heightOfString(row.description, { width: 280 }) + (row.note ? doc.font('regular').fontSize(7.8).heightOfString(row.note, { width: 280 }) + 2 : 0);
     const rowH = Math.max(descH, 14) + 12;
     if (y + rowH > LIMIT) {
       doc.addPage();
       doc.font('regular').fontSize(9).fillColor(MUTED).text(`${invoice.number} - continued`, PAGE.margin, 46);
       y = header(76);
     }
-    doc.font('semibold').fontSize(9).fillColor(INK).text(line.photoCode ?? '-', cols.id, y + 1, { width: 70, characterSpacing: 0.4 });
-    doc.font('regular').fontSize(10).fillColor(INK).text(line.description, cols.desc, y, { width: 220, characterSpacing: 0.3 });
-    if (sub) doc.font('regular').fontSize(7.8).fillColor(MUTED).text(sub, cols.desc, doc.y + 1, { width: 220 });
-    doc.font('regular').fontSize(10).fillColor(INK).text(rupees(line.unitPrice), cols.price - 20, y, { width: 70, align: 'center' });
-    doc.text(String(line.quantity), cols.qty - 10, y, { width: 50, align: 'center' });
-    doc.text(rupees(line.amount), cols.total - 90, y, { width: 90, align: 'right' });
+    doc.font('regular').fontSize(10).fillColor(INK).text(row.description, cols.desc, y, { width: 280, characterSpacing: 0.3 });
+    if (row.note) doc.font('regular').fontSize(7.8).fillColor(MUTED).text(row.note, cols.desc, doc.y + 1, { width: 280 });
+    doc.font('regular').fontSize(10).fillColor(INK).text(rupees(row.unitPrice), cols.price - 20, y, { width: 70, align: 'center' });
+    doc.text(String(row.quantity), cols.qty - 10, y, { width: 50, align: 'center' });
+    doc.text(rupees(row.amount), cols.total - 90, y, { width: 90, align: 'right' });
     y += rowH;
   }
 
@@ -309,7 +307,59 @@ async function invoicePage(doc: Doc, invoice: BillingInvoice, settings: BillingS
     'For any assistance, please feel free to reach out to us.',
   ];
   const thanksY = Math.max(doc.y + 40, PAGE.height - 118);
-  thanks.forEach((line, index) => doc.text(line, PAGE.margin + 18, thanksY + index * 11.5, { width: CONTENT_W - 36 }));
+  thanks.forEach((line, index) => doc.text(line, PAGE.margin + 18, thanksY + index * 11.5, { width: CONTENT_W - 130 }));
+
+  // The soft copy: scanning opens this invoice's PDF on artinu.in.
+  const copy = await QRCode.toBuffer(invoiceSoftCopyUrl(invoice.id, settings.website), { errorCorrectionLevel: 'M', margin: 1, width: 240 });
+  const qrSize = 54;
+  doc.image(copy, right - qrSize - 12, thanksY - 10, { width: qrSize });
+  doc.font('regular').fontSize(6.5).fillColor(MUTED).text('Scan for the soft copy', right - qrSize - 42, thanksY - 10 + qrSize + 2, { width: qrSize + 60, align: 'center', lineBreak: false });
+}
+
+interface InvoiceRow {
+  description: string;
+  note: string | null;
+  unitPrice: number;
+  quantity: number;
+  amount: number;
+}
+
+const paise = (rupee: number) => Math.round(rupee * 100);
+
+/**
+ * The invoice's rows: photographs grouped by frame size and price ("A3 framed
+ * photographs" x 3), A3 before A4, then every other charge as entered.
+ */
+export function invoiceRows(lines: BillingInvoice['lines']): InvoiceRow[] {
+  const groups = new Map<string, InvoiceRow & { size: string | null }>();
+  const charges: InvoiceRow[] = [];
+  for (const line of lines) {
+    if (line.kind !== 'photo') {
+      charges.push({ description: line.description, note: null, unitPrice: line.unitPrice, quantity: line.quantity, amount: line.amount });
+      continue;
+    }
+    const size = line.frameSize?.trim().toUpperCase() || null;
+    const key = `${size ?? ''}|${paise(line.unitPrice)}`;
+    const group = groups.get(key);
+    if (group) {
+      group.quantity += line.quantity;
+      group.amount = (paise(group.amount) + paise(line.amount)) / 100;
+    } else {
+      groups.set(key, {
+        size,
+        description: size ? `${size} framed photographs` : 'Framed photographs',
+        note: null,
+        unitPrice: line.unitPrice,
+        quantity: line.quantity,
+        amount: line.amount,
+      });
+    }
+  }
+  const order = (size: string | null) => (size === 'A3' ? 0 : size === 'A4' ? 1 : size ? 2 : 3);
+  const photos = [...groups.values()]
+    .sort((a, b) => order(a.size) - order(b.size) || (a.size ?? '').localeCompare(b.size ?? '') || b.unitPrice - a.unitPrice)
+    .map(({ size: _size, ...row }) => ({ ...row, description: row.quantity === 1 ? row.description.replace('photographs', 'photograph') : row.description }));
+  return [...photos, ...charges];
 }
 
 // ── The pack ────────────────────────────────────────────────────────────────
