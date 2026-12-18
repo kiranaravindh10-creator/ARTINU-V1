@@ -50,7 +50,25 @@ export function useFramedWork(artistId: string | null | undefined): FramedWork {
   }, [data, artistId, isLoading]);
 }
 
-const placeNames = (items: SpaceInstallation[]) => {
+/**
+ * Every photograph on a café wall now, for choosing work: the Console's
+ * photo picker draws these in a frame so they are not hung twice by mistake.
+ * Same public list as above, without the photographer filter.
+ */
+export function useFramedEverywhere(): Map<string, SpaceInstallation[]> {
+  const { data } = useQuery({
+    queryKey: ['community', 'in-spaces', {}],
+    queryFn: () => communityService.inSpaces({}),
+    staleTime: 60_000,
+  });
+  return React.useMemo(() => {
+    const byArtwork = new Map<string, SpaceInstallation[]>();
+    for (const item of data?.installations ?? []) byArtwork.set(item.artwork.id, [...(byArtwork.get(item.artwork.id) ?? []), item]);
+    return byArtwork;
+  }, [data]);
+}
+
+export const placeNames = (items: SpaceInstallation[]) => {
   const names = [...new Set(items.map((item) => item.location.name))];
   return names.length > 1 ? `${names[0]} +${names.length - 1}` : names[0];
 };

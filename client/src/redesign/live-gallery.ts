@@ -1,4 +1,4 @@
-import type { ArtworkWithArtist, Paginated } from '@artinu/shared';
+import type { ArtworkWithArtist, Paginated, SpaceInstallation } from '@artinu/shared';
 
 /*
   The redesigned Gallery page with every published photograph in it.
@@ -49,6 +49,33 @@ async function fetchCatalogue(): Promise<ArtworkWithArtist[] | null> {
     return all.length ? all : null;
   }
 }
+
+/**
+ * Where each photograph hangs now: ARTINU in Spaces' public list (active
+ * installations in active spaces), as artwork id -> space names, newest first.
+ * Marks on the cards only, so a failed read leaves the page without them
+ * rather than failing it.
+ */
+async function fetchOnWall(): Promise<Map<string, string[]>> {
+  const base = apiBase();
+  const onWall = new Map<string, string[]>();
+  if (!base) return onWall;
+  try {
+    const response = await fetch(`${base}/community/in-spaces`, { signal: AbortSignal.timeout(60_000), next: { revalidate: 600 } });
+    if (!response.ok) return onWall;
+    const data = (await response.json()) as { installations?: SpaceInstallation[] };
+    for (const item of data.installations ?? []) {
+      const names = onWall.get(item.artwork.id) ?? [];
+      if (!names.includes(item.location.name)) names.push(item.location.name);
+      onWall.set(item.artwork.id, names);
+    }
+  } catch {
+    // No marks this time; the next refresh tries again.
+  }
+  return onWall;
+}
+
+const placeLabel = (names: string[]) => (names.length > 1 ? `${names[0]} +${names.length - 1}` : names[0]!);
 
 // The page's own filter vocabulary (its `const L`).
 const ROOMS: Record<string, string> = { cafe: 'cafe', restaurant: 'cafe', retail: 'cafe', hotel: 'hotel', office: 'office', clinic: 'office', home_decor: 'home' };
@@ -113,7 +140,7 @@ export async function withLiveGallery(html: string): Promise<{ html: string; liv
   const anchors = ['window.ARTS=A;', 'const ORDER=Object.keys(F);', 'const SLUG={', 'const L={cat:{'];
   if (!anchors.every((anchor) => html.includes(anchor))) return { html, live: false };
 
-  const catalogue = await fetchCatalogue();
+  const [catalogue, onWall] = await Promise.all([fetchCatalogue(), fetchOnWall()]);
   if (!catalogue || catalogue.length === 0) return { html, live: false };
 
   // The curated photographs, by photo ID, as the page has them.
@@ -135,12 +162,17 @@ export async function withLiveGallery(html: string): Promise<{ html: string; liv
   const STORY: Record<string, string> = {};
   /** The photo view's large image for the hand-picked photographs, whose page images are 512px. */
   const IMGC: Record<string, string> = {};
+  /** "Nib & Nosh Cafe" for each photograph on a café wall now, by the page's key. */
+  const ONWALL: Record<string, string> = {};
   let blackAndWhite = false;
 
   for (const artwork of catalogue) {
     const curatedKey = artwork.photoId ? curated.get(artwork.photoId) : undefined;
     const words = fullStory(artwork);
-    if (words) STORY[curatedKey ?? `p-${(artwork.photoId || artwork.id).toLowerCase()}`] = words;
+    const pageKey = curatedKey ?? `p-${(artwork.photoId || artwork.id).toLowerCase()}`;
+    if (words) STORY[pageKey] = words;
+    const walls = onWall.get(artwork.id);
+    if (walls?.length) ONWALL[pageKey] = placeLabel(walls);
     if (curatedKey) {
       const large = imageOf(artwork);
       if (large) IMGC[curatedKey] = large;
@@ -164,7 +196,7 @@ export async function withLiveGallery(html: string): Promise<{ html: string; liv
   }
 
   const merged = html
-    .replace('window.ARTS=A;', `Object.assign(A,${js(A)});const IMG=${js(IMG)},IMGL=${js(IMGL)},STORY=${js(STORY)},IMGC=${js(IMGC)};window.ARTS=A;`)
+    .replace('window.ARTS=A;', `Object.assign(A,${js(A)});const IMG=${js(IMG)},IMGL=${js(IMGL)},STORY=${js(STORY)},IMGC=${js(IMGC)},ONWALL=${js(ONWALL)};window.ARTS=A;`)
     .replace(
       'const ORDER=Object.keys(F);',
       `Object.assign(F,${js(F)});for(const k of ${js(retired)})delete F[k];const ORDER=Object.keys(F);`,

@@ -28,6 +28,7 @@ import { cn } from '@/lib/utils';
 import { catalogService } from '@/services/catalog.service';
 import { communityAdminService } from '@/services/community.service';
 import { Frame, describePrint } from '@/features/community/components/GalleryFrame';
+import { placeNames, useFramedEverywhere } from '@/features/community/components/FramedWork';
 
 const FRAME_STYLES = [
   { value: 'Black frame, white mat', label: 'Black, white mat' },
@@ -68,6 +69,7 @@ export function GalleryPicker({ selected, onToggle, single = false }: { selected
     queryFn: () => catalogService.gallery({ q: search || undefined, page, pageSize: 24, sort: 'latest' }),
     placeholderData: keepPreviousData,
   });
+  const onWall = useFramedEverywhere();
   return (
     <div className="space-y-3">
       <Input value={q} onChange={(event) => setQ(event.target.value)} placeholder="Search title, photographer or photo ID" icon={<Search />} aria-label="Search the gallery" />
@@ -77,16 +79,36 @@ export function GalleryPicker({ selected, onToggle, single = false }: { selected
         <div className={cn('grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6', isFetching && 'opacity-70')}>
           {(data?.items ?? []).map((artwork) => {
             const isSelected = selected.includes(artwork.id);
+            // On a café wall now: drawn in the house frame (black moulding,
+            // cream mat, as GalleryFrame draws it) and named, so it is not
+            // hung again by mistake. Still selectable: a photograph can hang
+            // in more than one space.
+            const walls = onWall.get(artwork.id);
+            const where = walls?.length ? placeNames(walls) : null;
             return (
               <button
                 key={artwork.id}
                 type="button"
                 onClick={() => onToggle(artwork)}
                 className={cn('group relative overflow-hidden rounded-lg border-2 text-left transition-all', isSelected ? 'border-bronze' : 'border-transparent hover:border-line-strong')}
-                title={`${artwork.title} - ${artwork.artist.name}${artwork.photoId ? ` (${artwork.photoId})` : ''}`}
+                title={`${artwork.title} - ${artwork.artist.name}${artwork.photoId ? ` (${artwork.photoId})` : ''}${walls?.length ? ` - on the wall at ${[...new Set(walls.map((item) => item.location.name))].join(', ')}` : ''}`}
               >
-                <Photo src={artwork.thumbnailUrl} variants={artwork.imageVariants} alt={artwork.title} thumbnail className="aspect-square w-full" />
-                <span className="block truncate px-1.5 py-1 text-[0.6875rem] text-ink-soft">{artwork.title}</span>
+                {where ? (
+                  <div className="aspect-square w-full p-[5px]" style={{ background: 'linear-gradient(145deg, #3a332d 0%, #16120f 42%, #0b0907 100%)' }}>
+                    <div className="size-full bg-[#f7f4ee] p-[8%]" style={{ boxShadow: 'inset 1px 1px 2px rgb(20 18 15 / 0.22)' }}>
+                      <Photo src={artwork.thumbnailUrl} variants={artwork.imageVariants} alt={artwork.title} thumbnail className="size-full" />
+                    </div>
+                  </div>
+                ) : (
+                  <Photo src={artwork.thumbnailUrl} variants={artwork.imageVariants} alt={artwork.title} thumbnail className="aspect-square w-full" />
+                )}
+                <span className={cn('block truncate px-1.5 text-[0.6875rem] text-ink-soft', where ? 'pt-1' : 'py-1')}>{artwork.title}</span>
+                {where && (
+                  <span className="flex items-center gap-1 px-1.5 pb-1 text-[0.625rem] font-medium text-bronze-deep">
+                    <FrameIcon className="size-3 shrink-0" aria-hidden />
+                    <span className="truncate">On the wall · {where}</span>
+                  </span>
+                )}
                 <span className={cn('absolute right-1.5 top-1.5 inline-flex size-6 items-center justify-center rounded-full', isSelected ? 'bg-bronze text-white' : 'bg-surface/90 text-ink opacity-0 group-hover:opacity-100')}>
                   {isSelected ? <Check className="size-3.5" /> : single ? <ChevronRight className="size-3.5" /> : <Plus className="size-3.5" />}
                 </span>

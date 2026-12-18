@@ -221,6 +221,12 @@ body.menu-open .m-links a{opacity:1;transform:none}
 .card:hover .ph{box-shadow:0 26px 40px -22px rgba(43,30,22,.6)}
 .card:hover .ph img{transform:scale(1.05)}
 .card:hover .ph::after{transform:translateX(120%)}
+/* On a café wall now: drawn in its frame (the house black moulding, a cream mat), so it is not picked for the next space by mistake. */
+.card.onwall .ph{background:#f7f4ee;border:7px solid #16120f;border-image:linear-gradient(145deg,#3a332d 0%,#16120f 42%,#0b0907 100%) 1;border-radius:0;box-shadow:inset 1px 1px 2px rgba(20,18,15,.22),0 18px 30px -16px rgba(20,18,15,.55)}
+.card.onwall .ph img{inset:6%;width:88%;height:88%;box-shadow:0 0 0 1px rgba(20,18,15,.14)}
+.card.onwall:hover .ph img{transform:none}
+.card .wallmark{position:absolute;left:9px;top:9px;z-index:2;max-width:calc(100% - 18px);padding:5px 9px;border-radius:999px;background:rgba(248,247,246,.94);color:var(--ink);font:600 11px var(--sans);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 4px 12px -6px rgba(20,18,15,.4)}
+.card .pick~.wallmark{top:40px}
 .card .add{position:absolute;right:9px;bottom:9px;z-index:2;height:34px;padding:0 13px 0 11px;border-radius:999px;border:0;background:rgba(248,247,246,.94);color:var(--ink);font:600 13px var(--sans);display:flex;align-items:center;gap:6px;cursor:pointer;box-shadow:0 6px 16px rgba(0,0,0,.2);opacity:0;transform:translateY(6px);transition:opacity .3s,transform .3s,background .3s,color .3s}
 .card .add i{font-style:normal;font-size:16px;line-height:1}
 .card:hover .add,.card .add:focus-visible,.card .add.on{opacity:1;transform:none}
@@ -956,9 +962,11 @@ const ITEMS=ORDER.map((k,i)=>{ const p=art(k), f=F[k];
   return {k,i,p,f,hay}; });
 
 /* ---------- cards ---------- */
+/* Where a photograph hangs now (ARTINU in Spaces), filled in by the live gallery. */
+const onWall=k=>(typeof ONWALL!=='undefined'&&ONWALL[k])||'';
 const grid=$('#grid');
-grid.innerHTML=ITEMS.map(({k,p})=>`<article class="card" data-k="${k}"><div class="pw"><div class="ph" tabindex="0" role="button" aria-label="View ${esc(p.t)} by ${esc(p.a)}"><img src="${p.img}" alt="${esc(p.t)} by ${esc(p.a)}" loading="lazy"></div>
-  ${PICKS.has(k)?'<span class="pick">Curator’s pick</span>':''}<button class="add" type="button" aria-pressed="false" aria-label="Add ${esc(p.t)} to your wall"><i>+</i><span>My wall</span></button></div>
+grid.innerHTML=ITEMS.map(({k,p})=>`<article class="card${onWall(k)?' onwall':''}" data-k="${k}"><div class="pw"><div class="ph" tabindex="0" role="button" aria-label="View ${esc(p.t)} by ${esc(p.a)}"><img src="${p.img}" alt="${esc(p.t)} by ${esc(p.a)}" loading="lazy"></div>
+  ${PICKS.has(k)?'<span class="pick">Curator’s pick</span>':''}${onWall(k)?'<span class="wallmark" title="Framed and on show at '+esc(onWall(k))+'">On the wall · '+esc(onWall(k))+'</span>':''}<button class="add" type="button" aria-pressed="false" aria-label="Add ${esc(p.t)} to your wall"><i>+</i><span>My wall</span></button></div>
   <h3>${esc(p.t)}</h3><p><a href="/artists/${SLUG[p.a]||''}">${esc(p.a)}</a>, ${esc(p.l)}</p></article>`).join('');
 const cards=$$('#grid .card'), byK=Object.fromEntries(cards.map(c=>[c.dataset.k,c]));
 if(!REDUCED&&matchMedia('(hover:hover)').matches) cards.forEach(c=>{ const ph=c.querySelector('.ph');
