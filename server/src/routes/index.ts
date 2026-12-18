@@ -3,6 +3,7 @@ import { adminRouter } from '@/routes/admin.routes';
 import { analyticsRouter } from '@/routes/analytics.routes';
 import { artworkRouter } from '@/routes/artwork.routes';
 import { billingRouter } from '@/routes/billing.routes';
+import { invoiceCopyRouter } from '@/routes/invoice-copy.routes';
 import { authRouter } from '@/routes/auth.routes';
 import { invoiceRouter } from '@/routes/invoice.routes';
 import { notificationRouter } from '@/routes/notification.routes';
@@ -56,6 +57,8 @@ apiRouter.use('/community', communityRouter);
 apiRouter.use('/admin/locations', locationAdminRouter);
 apiRouter.use('/admin/installations', installationAdminRouter);
 apiRouter.use('/admin/billing', billingRouter);
+// The QR on an invoice: its PDF, without signing in, for the code made for it.
+apiRouter.use('/invoice-copy', invoiceCopyRouter);
 apiRouter.use('/admin/community', communityAdminRouter);
 apiRouter.use('/signin-page', signinPageRouter);
 apiRouter.use('/admin/signin-page', signinPageAdminRouter);

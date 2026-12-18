@@ -11,7 +11,8 @@ import {
   type BillingSettingsInput,
   type BillingStatusInput,
 } from '@artinu/shared';
-import { randomUUID } from 'node:crypto';
+import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
+import { env } from '@/config/env';
 import { db, type BillingSettingsRecord } from '@/database/db';
 import { recordAudit } from '@/services/audit.service';
 import { badRequest, conflict, isUniqueViolation, notFound } from '@/utils/errors';
@@ -141,6 +142,31 @@ export async function listBillingInvoices(query: BillingListQuery): Promise<Bill
     items,
     summary: { unpaidCount: unpaid.length, unpaidTotal: sum(unpaid), paidThisMonth: sum(paidThisMonth), count: all.length },
   };
+}
+
+/**
+ * THE SOFT-COPY LINK printed as a QR on every invoice.
+ *
+ * Scanning it opens the invoice PDF on artinu.in without signing in, so the
+ * link carries a code only the API can make: an HMAC of the invoice id with
+ * the server secret. Nobody can reach another invoice by changing the id.
+ * The PDF is drawn fresh each time, so a paid or cancelled invoice shows as
+ * such. Changing JWT_SECRET retires every link already printed.
+ */
+export function invoiceLinkCode(id: string): string {
+  return createHmac('sha256', env.JWT_SECRET).update(`artinu-invoice-soft-copy:${id}`).digest('base64url').slice(0, 24);
+}
+
+export function isInvoiceLinkCode(id: string, code: string): boolean {
+  const expected = Buffer.from(invoiceLinkCode(id));
+  const given = Buffer.from(code);
+  return expected.length === given.length && timingSafeEqual(expected, given);
+}
+
+/** The address in the QR: the company site from the billing settings (artinu.in). */
+export function invoiceSoftCopyUrl(invoiceId: string, website: string | null | undefined): string {
+  const site = (website ?? '').trim().replace(/^https?:\/\//i, '').replace(/\/+$/, '') || 'artinu.in';
+  return `https://${site}/invoice/${invoiceId}/${invoiceLinkCode(invoiceId)}`;
 }
 
 export async function getBillingInvoice(id: string): Promise<BillingInvoice> {
