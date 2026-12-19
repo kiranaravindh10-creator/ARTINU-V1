@@ -644,6 +644,11 @@ function SettingsDialog({ open, onClose }: { open: boolean; onClose: () => void 
             {text('upiId', 'UPI ID', 'Printed with a QR that fills in the amount.')}
             {text('payeeName', 'Name on UPI')}
             {text('phone', 'Phone on the invoice')}
+            <p className="text-xs text-muted sm:col-span-3">Net banking: printed below the UPI ID once the bank, account number and IFSC are all filled in.</p>
+            {text('bankName', 'Bank name')}
+            {text('accountHolder', 'Account holder')}
+            {text('accountNumber', 'Account number', undefined, { inputMode: 'numeric', autoComplete: 'off' })}
+            {text('ifsc', 'IFSC', undefined, { maxLength: 11, style: { textTransform: 'uppercase' } })}
             {text('email', 'Email')}
             {text('website', 'Website')}
             {text('cityLine', 'City line')}

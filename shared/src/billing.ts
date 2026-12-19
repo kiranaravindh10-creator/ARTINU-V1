@@ -141,6 +141,14 @@ export interface BillingSettings {
   phone: string;
   upiId: string | null;
   payeeName: string;
+  /**
+   * Net banking (NEFT / IMPS / RTGS), printed below the UPI ID when the bank,
+   * the account number and the IFSC are all set.
+   */
+  bankName: string | null;
+  accountHolder: string | null;
+  accountNumber: string | null;
+  ifsc: string | null;
   /** Days from the invoice date to the due date, when none is given. 0 = due the same day. */
   dueDays: number;
   signatoryName: string;
@@ -159,6 +167,10 @@ export const DEFAULT_BILLING_SETTINGS: Omit<BillingSettings, 'updatedBy' | 'upda
   phone: '',
   upiId: null,
   payeeName: 'ARTINU',
+  bankName: null,
+  accountHolder: null,
+  accountNumber: null,
+  ifsc: null,
   dueDays: 0,
   signatoryName: 'S R Kiran Aravindh',
   signatoryTitle: 'Founder, ARTINU',
@@ -296,6 +308,32 @@ export const billingSettingsSchema = z.object({
     .or(z.literal('').transform(() => null))
     .transform((value) => value || null),
   payeeName: z.string().trim().min(1).max(80),
+  bankName: z
+    .string()
+    .trim()
+    .max(80)
+    .nullable()
+    .optional()
+    .transform((value) => value || null),
+  accountHolder: z
+    .string()
+    .trim()
+    .max(120)
+    .nullable()
+    .optional()
+    .transform((value) => value || null),
+  accountNumber: z
+    .string()
+    .nullable()
+    .optional()
+    .transform((value) => (value ?? '').replace(/\s+/g, '') || null)
+    .refine((value) => value === null || /^\d{9,18}$/.test(value), 'An account number is 9 to 18 digits'),
+  ifsc: z
+    .string()
+    .nullable()
+    .optional()
+    .transform((value) => (value ?? '').trim().toUpperCase() || null)
+    .refine((value) => value === null || /^[A-Z]{4}0[A-Z0-9]{6}$/.test(value), 'An IFSC looks like UTIB0000065'),
   dueDays: z.coerce.number().int().min(0).max(90),
   signatoryName: z.string().trim().min(1).max(120),
   signatoryTitle: z.string().trim().min(1).max(120),
