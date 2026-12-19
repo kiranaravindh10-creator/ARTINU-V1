@@ -67,6 +67,9 @@ async function highestSequence(branchCode: string): Promise<number> {
   return rows.reduce((max, row) => Math.max(max, Number(row.sequence) || 0), 0);
 }
 
+const logged = (key: string, value: unknown) =>
+  key === 'accountNumber' && typeof value === 'string' && value ? `ending ${value.slice(-4)}` : value;
+
 export async function saveBillingSettings(actor: Actor, input: BillingSettingsInput): Promise<BillingSettings> {
   const used = await highestSequence(input.branchCode);
   if (input.nextSequence <= used) {
@@ -88,8 +91,9 @@ export async function saveBillingSettings(actor: Actor, input: BillingSettingsIn
     entityId: SETTINGS_ID,
     meta: {
       changed,
-      before: Object.fromEntries(changed.map((key) => [key, before[key]])),
-      after: Object.fromEntries(changed.map((key) => [key, input[key]])),
+      // The account number goes into the log as its last four digits only.
+      before: Object.fromEntries(changed.map((key) => [key, logged(key, before[key])])),
+      after: Object.fromEntries(changed.map((key) => [key, logged(key, input[key])])),
     },
   });
   return getBillingSettings();

@@ -277,20 +277,41 @@ async function invoicePage(doc: Doc, invoice: BillingInvoice, settings: BillingS
 
   // Payment.
   const px = PAGE.margin + 4;
+  // Bank transfer details print only when they are complete.
+  const bank =
+    settings.bankName && settings.accountNumber && settings.ifsc
+      ? { bankName: settings.bankName, accountHolder: settings.accountHolder, accountNumber: settings.accountNumber, ifsc: settings.ifsc }
+      : null;
   if (invoice.status === 'paid') {
     doc.font('bold').fontSize(13).fillColor('#1f7a3a').text('PAID', px, bandTop);
     doc.font('regular').fontSize(8.5).fillColor(SOFT).text(`Received on ${dmy(invoice.paidAt)} - thank you.`, px, doc.y + 2);
-  } else if (settings.upiId && invoice.status === 'unpaid' && invoice.total > 0) {
+  } else if ((settings.upiId || bank) && invoice.status === 'unpaid' && invoice.total > 0) {
     doc.font('semibold').fontSize(12).fillColor(INK).text('PAYMENT DETAILS', px, bandTop);
-    doc.font('regular').fontSize(8).fillColor(INK).text('Please use the scanner for the UPI', px, doc.y + 2);
-    doc.text('UPI ID: ', px, doc.y + 1, { continued: true }).font('bold').text(settings.upiId);
-    if (settings.phone) doc.font('regular').text('Mobile number : ', px, doc.y + 1, { continued: true }).font('bold').text(settings.phone);
-    // The UPI ID goes in as written (the settings only accept name@bank): some
-    // payment apps refuse a pa= with the @ escaped.
-    const upi = `upi://pay?pa=${settings.upiId}&pn=${encodeURIComponent(settings.payeeName)}&am=${invoice.total.toFixed(2)}&cu=INR&tn=${encodeURIComponent(`Invoice ${invoice.number}`)}`;
-    const qr = await QRCode.toBuffer(upi, { errorCorrectionLevel: 'M', margin: 1, width: 360 });
-    doc.image(qr, px + 168, bandTop - 2, { width: 96 });
-    doc.font('regular').fontSize(6).fillColor(MUTED).text(`${settings.upiId} · ${rupees(invoice.total)}`, px + 140, bandTop + 97, { width: 152, align: 'center' });
+    // Kept clear of the UPI QR, which starts 168pt to the right.
+    const detail = (label: string, value: string) =>
+      doc.font('regular').fontSize(8).fillColor(INK).text(label, px, doc.y + 1, { width: 160, continued: true }).font('bold').text(value);
+    if (settings.upiId) {
+      doc.font('regular').fontSize(8).fillColor(INK).text('Please use the scanner for the UPI', px, doc.y + 2, { width: 160 });
+      detail('UPI ID: ', settings.upiId);
+      if (settings.phone) detail('Mobile number : ', settings.phone);
+      const besideQr = doc.y;
+      // The UPI ID goes in as written (the settings only accept name@bank): some
+      // payment apps refuse a pa= with the @ escaped.
+      const upi = `upi://pay?pa=${settings.upiId}&pn=${encodeURIComponent(settings.payeeName)}&am=${invoice.total.toFixed(2)}&cu=INR&tn=${encodeURIComponent(`Invoice ${invoice.number}`)}`;
+      const qr = await QRCode.toBuffer(upi, { errorCorrectionLevel: 'M', margin: 1, width: 360 });
+      doc.image(qr, px + 168, bandTop - 2, { width: 96 });
+      doc.font('regular').fontSize(6).fillColor(MUTED).text(`${settings.upiId} · ${rupees(invoice.total)}`, px + 140, bandTop + 97, { width: 152, align: 'center' });
+      // The bank details continue in the column beside the QR, not under it.
+      doc.y = besideQr;
+    }
+    if (bank) {
+      const after = settings.upiId ? doc.y + 7 : doc.y + 3;
+      doc.font('semibold').fontSize(8.5).fillColor(INK).text('Net banking (NEFT / IMPS / RTGS)', px, after, { width: 160 });
+      detail('Bank: ', bank.bankName);
+      if (bank.accountHolder) detail('Account holder: ', bank.accountHolder);
+      detail('Account number: ', bank.accountNumber);
+      detail('IFSC: ', bank.ifsc);
+    }
   }
   if (invoice.status === 'cancelled') {
     doc.save().rotate(-28, { origin: [PAGE.width / 2, PAGE.height / 2] });
