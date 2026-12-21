@@ -342,6 +342,19 @@ export const uploadLimiter = rateLimit({
   ...limiterOptions,
 });
 
+/**
+ * Photographs sent one at a time as raw bytes (photo-staging.service.ts). Up
+ * to 50 MB each, so this is counted separately from - and more tightly than -
+ * ordinary requests: generous for 15 application photographs or a Studio
+ * batch with retries, not for filling the bucket.
+ */
+export const photoUploadLimiter = rateLimit({
+  windowMs: 15 * 60_000,
+  limit: 60,
+  message: { message: 'Too many photographs at once. Please wait a few minutes and try again.' },
+  ...limiterOptions,
+});
+
 // ── Errors ───────────────────────────────────────────────────────────────────
 
 /** Rolling error log surfaced on the IT dashboard (`GET /admin/system`). */

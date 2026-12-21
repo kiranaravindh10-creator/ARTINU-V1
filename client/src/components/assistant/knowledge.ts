@@ -692,7 +692,7 @@ export const INTENTS: Intent[] = [
       /\b(file|image|photo) (format|formats|size|sizes|type|types|resolution)\b/.test(q) ||
       /\bhow many (photos?|photographs?|images?|pictures?) (can|should|do|must|to) (i|we)?\b/.test(q),
     answer:
-      'Your own work, in any style. ARTINU welcomes all styles and all stories, and photos shot on a phone are welcome too. The guidelines are simple.\n\n• Upload only photographs you shot yourself. You keep your copyright.\n• No AI-generated or heavily synthesised imagery.\n• Keep details accurate, like where the photo was taken and roughly when.\n• Nothing hateful, explicit or exploitative.\n• Quality over quantity. Six strong photographs beat thirty average ones.\n\nThe application asks for 6 to 15 images, as JPG or PNG files of up to 10MB each.',
+      'Your own work, in any style. ARTINU welcomes all styles and all stories, and photos shot on a phone are welcome too. The guidelines are simple.\n\n• Upload only photographs you shot yourself. You keep your copyright.\n• No AI-generated or heavily synthesised imagery.\n• Keep details accurate, like where the photo was taken and roughly when.\n• Nothing hateful, explicit or exploitative.\n• Quality over quantity. Six strong photographs beat thirty average ones.\n\nThe application asks for 6 to 15 images, as JPG or PNG files of up to 50MB each.',
     actions: ['submit'],
     followUps: ['What happens after I submit?', 'Who can join ARTINU?', 'Do I keep my copyright?'],
   },
@@ -783,7 +783,7 @@ export const INTENTS: Intent[] = [
       /\b(im|i am) (a |an )?(photographer|artist|creator|visual artist|painter|illustrator|filmmaker|photography student|hobby photographer)\b/.test(q) ||
       /\b(join|joining|apply|applying|application|sign up|signup|register|registration|submit|submitting|submission|send (my|our|in my) (work|photos?|photographs?|portfolio)|upload (my|our) (work|photos?|photographs?|portfolio|art|artwork)|become (an? )?(artinu )?(photographer|artist|member|creator|contributor))\b/.test(q),
     answer:
-      "Great to hear from you. You can apply to join on the ARTINU site. Fill in your details, tell ARTINU about your photography, and upload 6 to 15 of your best images, as JPG or PNG files of up to 10MB each. A person on the ARTINU team reviews every application, and you'll hear back within seven to ten days.",
+      "Great to hear from you. You can apply to join on the ARTINU site. Fill in your details, tell ARTINU about your photography, and upload 6 to 15 of your best images, as JPG or PNG files of up to 50MB each. A person on the ARTINU team reviews every application, and you'll hear back within seven to ten days.",
     actions: ['submit'],
     followUps: ['What type of photographs can I submit?', 'What happens after I submit?', 'How does ARTINU support photographers?'],
   },
