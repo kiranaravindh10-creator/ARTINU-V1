@@ -15,6 +15,8 @@ import { db } from '@/database/db';
 
 export interface PipelineInput {
   imageBase64?: string;
+  /** The file's size when it arrived as bytes rather than base64. */
+  bytes?: number;
   imageUrl: string;
   width: number;
   height: number;
@@ -86,7 +88,7 @@ export async function runValidationPipeline(
   input: PipelineInput,
 ): Promise<ArtworkValidationResult[]> {
   const results: ArtworkValidationResult[] = [];
-  const bytes = decodedBytes(input.imageBase64);
+  const bytes = input.bytes ?? decodedBytes(input.imageBase64);
   const pixels = Math.max(1, input.width * input.height);
   const longEdge = Math.max(input.width, input.height);
   const shortEdge = Math.max(1, Math.min(input.width, input.height));

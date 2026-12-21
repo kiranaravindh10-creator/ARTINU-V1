@@ -40,10 +40,11 @@ import { SimpleSelect } from '@/components/ui/select';
 import { errorMessage } from '@/lib/api';
 import { IMAGES } from '@/lib/images';
 import { publicService } from '@/services/public.service';
-import { fileToImageDataUrl, formatBytes } from '@/lib/utils';
+import { formatBytes } from '@/lib/utils';
 import { cn } from '@/lib/utils';
+import { eachWithLimit, MAX_PHOTO_BYTES, MAX_PHOTO_LABEL, sendPhoto } from '@/lib/photo-upload';
 
-const MAX_FILE_BYTES = 10 * 1024 * 1024;
+const MAX_FILE_BYTES = MAX_PHOTO_BYTES;
 const MIN_PHOTOS = 6;
 const MAX_PHOTOS = 15;
 
@@ -59,17 +60,37 @@ const TIPS = [
   'Be honest, authentic, and passionate.',
 ];
 
+/*
+  A photograph is kept as the File itself, with a local preview address - not
+  read into base64. Fifteen 50 MB photographs as base64 would be a gigabyte of
+  text in a phone's memory. Each one is sent on its own when the form is
+  submitted (see sendPhoto), and `url` remembers where it landed so a retry
+  does not send it twice.
+*/
 interface Upload {
+  id: string;
   name: string;
   size: number;
-  dataUrl: string;
+  file: File;
+  preview: string;
+  url?: string;
 }
+
+let uploadSeq = 0;
 
 export default function ApplyPage() {
   const navigate = useNavigate();
   const [uploads, setUploads] = React.useState<Upload[]>([]);
   const [dragging, setDragging] = React.useState(false);
+  const [sending, setSending] = React.useState<{ done: number; total: number; percent: number } | null>(null);
   const inputRef = React.useRef<HTMLInputElement>(null);
+
+  // Local previews hold memory until they are let go.
+  const previews = React.useRef(new Set<string>());
+  React.useEffect(() => {
+    const held = previews.current;
+    return () => held.forEach((preview) => URL.revokeObjectURL(preview));
+  }, []);
 
   const {
     register,
@@ -117,34 +138,80 @@ export default function ApplyPage() {
         continue;
       }
       if (file.size > MAX_FILE_BYTES) {
-        toast.error(`${file.name} is ${formatBytes(file.size)} - the limit is 10 MB.`);
+        toast.error(`${file.name} is ${formatBytes(file.size)} - the limit is ${MAX_PHOTO_LABEL}.`);
         continue;
       }
       if (uploads.length + accepted.length >= MAX_PHOTOS) {
         toast.error(`You can upload up to ${MAX_PHOTOS} photographs.`);
         break;
       }
-      accepted.push({ name: file.name, size: file.size, dataUrl: await fileToImageDataUrl(file) });
+      const preview = URL.createObjectURL(file);
+      previews.current.add(preview);
+      uploadSeq += 1;
+      accepted.push({ id: `photo-${uploadSeq}`, name: file.name, size: file.size, file, preview });
     }
 
     if (accepted.length === 0) return;
     const next = [...uploads, ...accepted];
     setUploads(next);
+    // The form counts these; the real addresses replace them on submit.
     setValue(
       'portfolioUrls',
-      next.map((upload) => upload.dataUrl),
+      next.map((upload) => upload.url ?? upload.preview),
       { shouldValidate: true },
     );
   };
 
   const removeUpload = (index: number) => {
+    const gone = uploads[index];
+    if (gone) {
+      URL.revokeObjectURL(gone.preview);
+      previews.current.delete(gone.preview);
+    }
     const next = uploads.filter((_, position) => position !== index);
     setUploads(next);
     setValue(
       'portfolioUrls',
-      next.map((upload) => upload.dataUrl),
+      next.map((upload) => upload.url ?? upload.preview),
       { shouldValidate: true },
     );
+  };
+
+  /*
+    Submitting sends the photographs first, one at a time (two in flight), then
+    the form with their addresses. A photograph that already went up on an
+    earlier attempt is not sent again.
+  */
+  const submit = async (values: ArtistApplicationInput) => {
+    const list = uploads;
+    const waiting = list.filter((upload) => !upload.url);
+    const total = list.length;
+    let done = total - waiting.length;
+    const fractions = new Map<string, number>();
+    const report = () => {
+      const inFlight = [...fractions.values()].reduce((sum, part) => sum + part, 0);
+      setSending({ done, total, percent: Math.round(((done + inFlight) / Math.max(1, total)) * 100) });
+    };
+    report();
+    try {
+      await eachWithLimit(waiting, 2, async (upload) => {
+        const sent = await sendPhoto('/applications/photos', upload.file, (fraction) => {
+          fractions.set(upload.id, fraction);
+          report();
+        });
+        upload.url = sent.url;
+        fractions.delete(upload.id);
+        done += 1;
+        report();
+      });
+    } catch (error) {
+      setSending(null);
+      toast.error(errorMessage(error));
+      return;
+    }
+    setUploads([...list]);
+    setSending(null);
+    apply.mutate({ ...values, portfolioUrls: list.map((upload) => upload.url!) });
   };
 
   const toggleGenre = (value: string) => {
@@ -205,7 +272,7 @@ export default function ApplyPage() {
       {/* ── Application ────────────────────────────────────────────────── */}
       <Section id="application" size="compact">
         <Container>
-          <form onSubmit={handleSubmit((values) => apply.mutate(values))}>
+          <form onSubmit={handleSubmit(submit)}>
             <div className="grid overflow-hidden rounded-xl border border-line bg-surface shadow-card lg:grid-cols-3">
               {/* 1 · Your information */}
               <div className="space-y-5 p-6 sm:p-8">
@@ -385,7 +452,7 @@ export default function ApplyPage() {
                   <p className="mt-4 text-xs text-subtle">
                     Upload {MIN_PHOTOS} - {MAX_PHOTOS} images
                     <br />
-                    (JPG, PNG - Max 10MB each)
+                    (JPG, PNG - Max 50MB each)
                   </p>
                   <input
                     ref={inputRef}
@@ -412,10 +479,11 @@ export default function ApplyPage() {
                 {uploads.length > 0 && (
                   <div className="grid grid-cols-3 gap-2">
                     {uploads.map((upload, index) => (
-                      <div key={upload.dataUrl.slice(-24)} className="group relative">
-                        <Photo src={upload.dataUrl} alt={upload.name} ratio="aspect-square" className="rounded-sm" />
+                      <div key={upload.id} className="group relative">
+                        <Photo src={upload.preview} alt={upload.name} ratio="aspect-square" className="rounded-sm" />
                         <button
                           type="button"
+                          disabled={sending !== null}
                           onClick={() => removeUpload(index)}
                           aria-label={`Remove ${upload.name}`}
                           className="absolute right-1 top-1 flex size-6 items-center justify-center rounded-full bg-ink/80 text-canvas opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
@@ -470,10 +538,22 @@ export default function ApplyPage() {
                   </span>
                 </label>
 
-                <Button type="submit" size="lg" loading={isSubmitting || apply.isPending}>
+                <Button type="submit" size="lg" loading={isSubmitting || sending !== null || apply.isPending}>
                   Submit application <ArrowRight className="size-4" />
                 </Button>
               </div>
+
+              {sending && (
+                <p className="mt-3 text-right text-xs text-muted" aria-live="polite">
+                  Uploading your photographs - {Math.min(sending.done + 1, sending.total)} of {sending.total} ({sending.percent}%).
+                  Please keep this page open.
+                </p>
+              )}
+              {!sending && apply.isPending && (
+                <p className="mt-3 text-right text-xs text-muted" aria-live="polite">
+                  Photographs uploaded - sending your application.
+                </p>
+              )}
 
               {errors.acceptTerms && (
                 <p className="mt-2 text-xs text-danger">{errors.acceptTerms.message}</p>

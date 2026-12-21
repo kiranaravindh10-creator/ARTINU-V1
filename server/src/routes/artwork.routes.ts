@@ -13,6 +13,7 @@ import { paginate } from '@/database/table';
 import {
   asyncHandler,
   cachePublic,
+  photoUploadLimiter,
   requireAuth,
   requireRole,
   uploadLimiter,
@@ -32,10 +33,13 @@ import { sendModerationDecision, sendUploadReceived } from '@/services/email.ser
 import { profileFor } from '@/services/auth.service';
 import {
   decodeDataUrl,
+  isRemoteUrl,
   removeStored,
   removeVariants,
   storeImageSet,
+  type StoredImageSet,
 } from '@/services/storage.service';
+import { peekStaged, rawPhotoBody, releaseStaged, stagePhoto } from '@/services/photo-staging.service';
 import { withArtists } from '@/services/user.service';
 import { allocatePhotoId } from '@/services/photo-id.service';
 import { suggestCaptureDate } from '@/services/exif.service';
@@ -257,6 +261,42 @@ artworkRouter.post(
 
 // ── Upload ───────────────────────────────────────────────────────────────────
 
+/** Photographs a photographer may publish in a rolling week. */
+const WEEKLY_UPLOADS = 14;
+
+async function uploadsThisWeek(artistId: string): Promise<number> {
+  const oneWeekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+  const mine = await db.artworks.find({ where: { artistId } });
+  return mine.filter((artwork) => artwork.createdAt >= oneWeekAgo).length;
+}
+
+/*
+  The photograph's file, as raw bytes, up to 50 MB - sent before the details
+  (POST /artworks below, with its address in place of the base64). A 50 MB file
+  cannot travel as base64 in JSON. See photo-staging.service.ts.
+*/
+artworkRouter.post(
+  '/photo',
+  requireAuth,
+  requireRole('artist'),
+  photoUploadLimiter,
+  rawPhotoBody,
+  asyncHandler(async (req, res) => {
+    if ((await uploadsThisWeek(req.user!.id)) >= WEEKLY_UPLOADS) {
+      res.status(429).json({ message: `Upload limit reached: ${WEEKLY_UPLOADS} photographs per rolling week.` });
+      return;
+    }
+    const photo = await stagePhoto({
+      buffer: req.body as Buffer,
+      contentType: req.headers['content-type'] ?? '',
+      folder: 'photographers',
+      owner: req.user!.id,
+      photographerId: req.user!.id,
+    });
+    res.status(201).json(photo);
+  }),
+);
+
 const uploadSchema = artworkUploadSchema.extend({
   width: z.coerce.number().int().min(1).optional(),
   height: z.coerce.number().int().min(1).optional(),
@@ -296,12 +336,24 @@ artworkRouter.post(
      * To bring inspection back, restore the `moderateImage` call here; the
      * service in services/image-moderation.service.ts is still intact.
      */
-    const imageSet = await storeImageSet(
-      input.imageBase64,
-      'photographers',
-      input.fileName,
-      req.user!.id,
-    );
+    /*
+      Either the photograph's address, from POST /artworks/photo (any size up
+      to 50 MB), or the photograph itself as base64 - the original way, kept
+      for pages already open in someone's browser.
+    */
+    const stagedUrl = isRemoteUrl(input.imageBase64) ? input.imageBase64.trim() : null;
+    let imageSet: StoredImageSet;
+    let fileBytes: number | undefined;
+    if (stagedUrl) {
+      const staged = peekStaged(stagedUrl, req.user!.id);
+      if (!staged) {
+        throw badRequest('That photograph needs to be added again - its upload did not finish or has expired.');
+      }
+      imageSet = { original: staged.original, variants: staged.variants };
+      fileBytes = staged.bytes;
+    } else {
+      imageSet = await storeImageSet(input.imageBase64, 'photographers', input.fileName, req.user!.id);
+    }
     const stored = imageSet.original;
 
     // Prefer what the file actually says over what the client claimed, so the
@@ -315,7 +367,8 @@ artworkRouter.post(
     // standing between an upload and the public gallery. It previously ran with
     // `validation: []` hardcoded — every check bypassed and nothing recorded.
     const validation = await runValidationPipeline({
-      imageBase64: input.imageBase64,
+      imageBase64: stagedUrl ? undefined : input.imageBase64,
+      bytes: fileBytes,
       imageUrl: stored.url,
       width,
       height,
@@ -348,6 +401,7 @@ artworkRouter.post(
           logger.warn('Could not remove the rejected upload variants', error),
         ),
       ]);
+      if (stagedUrl) releaseStaged(stagedUrl);
       throw badRequest(failure.detail);
     }
 
@@ -428,6 +482,7 @@ artworkRouter.post(
       throw new Error('Could not allocate a unique Photo ID.');
     };
     const artwork = await insertArtwork();
+    if (stagedUrl) releaseStaged(stagedUrl);
 
     const uploaderProfile = await profileFor(req.user!.id);
       void sendUploadReceived(

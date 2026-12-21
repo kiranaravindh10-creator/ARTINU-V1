@@ -81,8 +81,21 @@ export interface OnboardingOptions {
   knownSizes?: Map<string, { width: number; height: number }>;
   /** The files' bytes when the caller already holds them (the form has just stored them), by URL. */
   knownFiles?: Map<string, { buffer: Buffer; contentType: string }>;
+  /**
+   * Photographs uploaded one at a time before the form was sent
+   * (photo-staging.service.ts): already stored with their screen copies, so
+   * nothing is read back or made again.
+   */
+  prepared?: Map<string, PreparedPhoto>;
   /** Recorded on the audit entries - e.g. the repair script's name. */
   source?: string;
+}
+
+export interface PreparedPhoto {
+  width: number | null;
+  height: number | null;
+  variants: Record<number, string>;
+  cameraDate: string | null;
 }
 
 /** One setup at a time per address, so a double-submit cannot race itself. */
@@ -356,19 +369,32 @@ async function run(application: ArtistApplication, options: OnboardingOptions): 
       continue;
     }
 
-    // The file is read once: its size, its screen copies and its camera date
-    // all come from the same bytes.
-    const file = await bytesOf(url, options.knownFiles?.get(url));
-    if (file === 'missing') {
-      result.photographs.push({ url, outcome: 'missing_file', artworkId: null, photoId: null });
-      continue;
+    let width: number;
+    let height: number;
+    let variants: Record<number, string>;
+    let cameraDate: string | null;
+    const ready = options.prepared?.get(url);
+    if (ready) {
+      // Uploaded on its own before the form was sent: already has everything.
+      width = ready.width ?? 2400;
+      height = ready.height ?? 1600;
+      variants = ready.variants;
+      cameraDate = ready.cameraDate;
+    } else {
+      // The file is read once: its size, its screen copies and its camera date
+      // all come from the same bytes.
+      const file = await bytesOf(url, options.knownFiles?.get(url));
+      if (file === 'missing') {
+        result.photographs.push({ url, outcome: 'missing_file', artworkId: null, photoId: null });
+        continue;
+      }
+      const size = (file && imageDimensions(file.buffer, file.contentType)) || options.knownSizes?.get(url) || null;
+      width = size?.width ?? 2400;
+      height = size?.height ?? 1600;
+      variants = file ? await screenCopies(file, url) : {};
+      const camera = file ? suggestionFromScan(scanJpeg(file.buffer)) : null;
+      cameraDate = camera?.status === 'found' ? camera.date : null;
     }
-    const size = (file && imageDimensions(file.buffer, file.contentType)) || options.knownSizes?.get(url) || null;
-    const width = size?.width ?? 2400;
-    const height = size?.height ?? 1600;
-    const variants = file ? await screenCopies(file, url) : {};
-    const camera = file ? suggestionFromScan(scanJpeg(file.buffer)) : null;
-    const cameraDate = camera?.status === 'found' ? camera.date : null;
 
     let allocated = await allocatePhotoId(user.id);
     let created: Artwork | null = null;

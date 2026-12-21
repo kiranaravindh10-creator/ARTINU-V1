@@ -8,12 +8,13 @@ import {
 } from '@artinu/shared';
 import { Router } from 'express';
 import { db } from '@/database/db';
-import { asyncHandler, attachUser, authLimiter, requireAuth, validate } from '@/middleware/index';
+import { asyncHandler, attachUser, authLimiter, photoUploadLimiter, requireAuth, validate } from '@/middleware/index';
 import { conflict, isUniqueViolation } from '@/utils/errors';
 import { now } from '@/utils/ids';
 import { recordAudit } from '@/services/audit.service';
 import { sendConsultationReceived, sendMail } from '@/services/email.service';
-import { onboardApplication } from '@/services/artist-onboarding.service';
+import { onboardApplication, type PreparedPhoto } from '@/services/artist-onboarding.service';
+import { claimStaged, rawPhotoBody, stagePhoto } from '@/services/photo-staging.service';
 import { env } from '@/config/env';
 import { logger } from '@/utils/logger';
 import { notify, notifyRole } from '@/services/notification.service';
@@ -215,6 +216,27 @@ publicRouter.get(
 
 // ── Artist applications ──────────────────────────────────────────────────────
 
+/*
+  One application photograph, as raw bytes, before the form is sent. The form
+  used to carry all of them as base64 in one request, which went over the size
+  limit with six phone photographs ("That request was too large."). See
+  photo-staging.service.ts.
+*/
+publicRouter.post(
+  '/applications/photos',
+  photoUploadLimiter,
+  rawPhotoBody,
+  asyncHandler(async (req, res) => {
+    const photo = await stagePhoto({
+      buffer: req.body as Buffer,
+      contentType: req.headers['content-type'] ?? '',
+      folder: 'artworks',
+      owner: 'application',
+    });
+    res.status(201).json(photo);
+  }),
+);
+
 publicRouter.post(
   '/applications',
   authLimiter,
@@ -240,9 +262,23 @@ publicRouter.post(
     // fetching the file back.
     const knownSizes = new Map<string, { width: number; height: number }>();
     const knownFiles = new Map<string, { buffer: Buffer; contentType: string }>();
+    // Photographs sent ahead through /applications/photos are already stored
+    // with their screen copies - setup uses those instead of reading them back.
+    const prepared = new Map<string, PreparedPhoto>();
     const portfolioUrls = await Promise.all(
       input.portfolioUrls.map(async (value) => {
-        if (isRemoteUrl(value)) return value;
+        if (isRemoteUrl(value)) {
+          const staged = claimStaged(value.trim(), 'application');
+          if (staged) {
+            prepared.set(value, {
+              width: staged.original.width ?? null,
+              height: staged.original.height ?? null,
+              variants: staged.variants,
+              cameraDate: staged.cameraDate,
+            });
+          }
+          return value;
+        }
         const stored = await storeImage(value, 'artworks');
         if (stored.width && stored.height) knownSizes.set(stored.url, { width: stored.width, height: stored.height });
         if (stored.buffer) knownFiles.set(stored.url, { buffer: stored.buffer, contentType: stored.contentType });
@@ -282,7 +318,7 @@ publicRouter.post(
       review" - there is no review of the account, only of each photograph
       before it goes public, as with every upload.
     */
-    const setup = await onboardApplication(application, { knownSizes, knownFiles }).catch((error) => {
+    const setup = await onboardApplication(application, { knownSizes, knownFiles, prepared }).catch((error) => {
       logger.error(`Account setup for application ${application.id} failed`, error);
       void db.applications
         .update(application.id, { reviewNote: 'Account setup failed - retry it from Console → Artists → Applications.', updatedAt: now() })

@@ -12,15 +12,15 @@ import { LocationInput } from '@/components/ui/location-input';
 import { Photo } from '@/components/ui/photo';
 import { errorMessage } from '@/lib/api';
 import { catalogService } from '@/services/catalog.service';
-import { fileToImageDataUrl, formatBytes, isHeicFile, readImageSizeOrZero } from '@/lib/utils';
+import { formatBytes, isHeicFile, readImageSizeOrZero } from '@/lib/utils';
+import { MAX_PHOTO_BYTES, MAX_PHOTO_LABEL, sendPhoto } from '@/lib/photo-upload';
 import { cn } from '@/lib/utils';
 
 /**
  * How many photographs can go up in one batch.
  *
- * Raised from 4 to 50. Nothing else about an upload changed - same formats,
- * same 25 MB per file, same quality, same pipeline. Only how many may be
- * queued at once.
+ * Raised from 4 to 50. Same formats, same quality, same pipeline; files may
+ * now be up to 50 MB each (was 25 MB).
  */
 const MAX_PHOTOS = 50;
 
@@ -34,10 +34,12 @@ const MAX_PHOTOS = 50;
  * queue holding their full base64 payload in memory, and on a phone connection
  * the early requests time out before the late ones ever start.
  *
- * Four at a time keeps the pipe busy without any of that. A fifty-photograph
+ * Two at a time keeps the pipe busy without any of that. A fifty-photograph
  * batch simply takes longer, which is honest, rather than failing halfway.
+ * (Was four. Each file is now sent as raw bytes before its details, up to
+ * 50 MB, and the API has 512 MB of memory - two in flight is what it can hold.)
  */
-const UPLOAD_CONCURRENCY = 4;
+const UPLOAD_CONCURRENCY = 2;
 
 /**
  * Run `task` over `items`, at most `limit` at once, settling every one.
@@ -73,7 +75,12 @@ const MAX_TAGS = 10;
 
 interface Picked {
   id: string;
-  dataUrl: string;
+  /** The file itself, sent as bytes on publish - not read into base64. */
+  file: File;
+  /** A local preview address for the file. */
+  preview: string;
+  /** Where the file landed once sent, so a retry does not send it again. */
+  url?: string;
   name: string;
   size: number;
   width: number;
@@ -98,7 +105,19 @@ export default function ArtistUploadPage() {
   const fileInput = React.useRef<HTMLInputElement>(null);
 
   const [picked, setPicked] = React.useState<Picked[]>([]);
+  const [published, setPublished] = React.useState(0);
   const [dragging, setDragging] = React.useState(false);
+
+  // Local previews hold memory until they are let go.
+  const previews = React.useRef(new Set<string>());
+  const letGo = (preview: string) => {
+    URL.revokeObjectURL(preview);
+    previews.current.delete(preview);
+  };
+  React.useEffect(() => {
+    const held = previews.current;
+    return () => held.forEach((preview) => URL.revokeObjectURL(preview));
+  }, []);
   const [errors, setErrors] = React.useState<Record<string, { title?: string; location?: string }>>(
     {},
   );
@@ -119,7 +138,10 @@ export default function ArtistUploadPage() {
      * `allSettled` reports what actually happened to each file.
      */
     mutationFn: async (photos: Picked[]): Promise<UploadOutcome[]> => {
+      setPublished(0);
       const settled = await settleWithLimit(photos, UPLOAD_CONCURRENCY, async (photo) => {
+          // The file first, as bytes (up to 50 MB); then its details.
+          if (!photo.url) photo.url = (await sendPhoto('/artworks/photo', photo.file)).url;
           const input: ArtworkUploadInput = {
             title: photo.title.trim(),
             description: null,
@@ -130,13 +152,22 @@ export default function ArtistUploadPage() {
             tags: photo.tags,
             location: photo.location.trim(),
             capturedAt: photo.capturedAt || null,
-            imageBase64: photo.dataUrl,
+            imageBase64: photo.url,
           };
-        return catalogService.upload({
-          ...input,
-          width: photo.width,
-          height: photo.height,
-        });
+        const artwork = await catalogService
+          .upload({
+            ...input,
+            width: photo.width,
+            height: photo.height,
+          })
+          .catch((error: unknown) => {
+            // Refused (or the upload expired): the sent file is gone, so a retry sends it again.
+            const status = (error as { response?: { status?: number } })?.response?.status;
+            if (status && status >= 400 && status < 500 && status !== 429) photo.url = undefined;
+            throw error;
+          });
+        setPublished((count) => count + 1);
+        return artwork;
       });
 
       return settled.map((outcome, index) =>
@@ -208,22 +239,24 @@ export default function ArtistUploadPage() {
         toast.error(`${file.name} was skipped. ${guidance}`);
         continue;
       }
-      if (file.size > 25 * 1024 * 1024) {
-        toast.error(`${file.name} is ${formatBytes(file.size)} - the limit is 25 MB.`);
+      if (file.size > MAX_PHOTO_BYTES) {
+        toast.error(`${file.name} is ${formatBytes(file.size)} - the limit is ${MAX_PHOTO_LABEL}.`);
         continue;
       }
-      const dataUrl = await fileToImageDataUrl(file);
+      const preview = URL.createObjectURL(file);
+      previews.current.add(preview);
       /*
         Zeroes are fine for a HEIC: no browser but Safari can decode one, so the
         preview below shows a placeholder and these numbers stay empty until the
         server reads the real ones out of the converted JPEG.
       */
-      const { width, height } = await readImageSizeOrZero(dataUrl);
+      const { width, height } = await readImageSizeOrZero(preview);
       setPicked((current) => [
         ...current,
         {
           id: newId(),
-          dataUrl,
+          file,
+          preview,
           name: file.name,
           size: file.size,
           width,
@@ -245,7 +278,11 @@ export default function ArtistUploadPage() {
   };
 
   const removePhoto = (id: string) => {
-    setPicked((current) => current.filter((photo) => photo.id !== id));
+    setPicked((current) => {
+      const gone = current.find((photo) => photo.id === id);
+      if (gone) letGo(gone.preview);
+      return current.filter((photo) => photo.id !== id);
+    });
     setErrors((current) => {
       const { [id]: _drop, ...rest } = current;
       return rest;
@@ -296,6 +333,7 @@ export default function ArtistUploadPage() {
 
   const startOver = () => {
     setResults(null);
+    picked.forEach((photo) => letGo(photo.preview));
     setPicked([]);
     setErrors({});
   };
@@ -472,7 +510,7 @@ export default function ArtistUploadPage() {
                 </button>
               </p>
               <p className="mt-3 text-xs text-subtle">
-                JPG, PNG, WebP, AVIF or GIF · up to 25 MB each · up to {MAX_PHOTOS} at a time
+                JPG, PNG, WebP, AVIF or GIF · up to {MAX_PHOTO_LABEL} each · up to {MAX_PHOTOS} at a time
                 <br />
                 Any size and resolution - we accept whatever you shoot
               </p>
@@ -504,7 +542,7 @@ export default function ArtistUploadPage() {
             }}
           />
 
-          {uploadAll.isPending && <UploadingProgress count={picked.length} done={0} />}
+          {uploadAll.isPending && <UploadingProgress count={picked.length} done={published} />}
         </div>
       </section>
 
@@ -557,7 +595,7 @@ function PhotoCard({
         <div>
           <div className="relative overflow-hidden rounded-md">
             <Photo
-              src={photo.dataUrl}
+              src={photo.preview}
               alt={photo.name}
               className="aspect-[3/4] w-full"
               imgClassName="h-full w-full object-cover"
@@ -715,17 +753,12 @@ function PhotoCard({
   );
 }
 
+/*
+  Real progress: `done` counts photographs actually published. It used to tick
+  forward on a timer, which at 50 MB a file would race far ahead of the upload.
+*/
 function UploadingProgress({ count, done }: { count: number; done: number }) {
-  const [progress, setProgress] = React.useState(done);
-
-  React.useEffect(() => {
-    if (progress >= count) return;
-    const timer = setInterval(
-      () => setProgress((value) => Math.min(count, value + 1)),
-      600,
-    );
-    return () => clearInterval(timer);
-  }, [count, progress]);
+  const progress = Math.min(done, Math.max(0, count - 1));
 
   return (
     <div className="mt-5 rounded-md border border-line bg-canvas-soft p-4">

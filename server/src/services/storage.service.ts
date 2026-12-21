@@ -78,8 +78,17 @@ export interface StoredFile {
  */
 const MIN_IMAGE_EDGE = 800;
 
-/** 25 MB, matching the documented ceiling on POST /uploads. */
-const MAX_BYTES = 25 * 1024 * 1024;
+/**
+ * 50 MB per photograph (was 25 MB).
+ *
+ * A file this size cannot travel as base64 inside JSON - the encoding adds a
+ * third, and the JSON body limit is 50 MB for the whole request - so large
+ * photographs arrive as raw bytes, one per request, through `storeImageBuffer`
+ * (see photo-staging.service.ts). The Supabase buckets carry the same 50 MB
+ * limit (migration 025).
+ */
+export const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
+const MAX_BYTES = MAX_UPLOAD_BYTES;
 
 /**
  * Accepted image types and the extension each is stored under.
@@ -235,20 +244,7 @@ export async function storeBase64(
   }
 
   const contentType = match[1].toLowerCase();
-  const extension = EXTENSIONS[contentType];
-  if (!extension) {
-    const reason = UNRENDERABLE[contentType];
-    if (reason) {
-      throw badRequest(`${reason} Export it as a JPEG or PNG and upload that instead.`);
-    }
-    if (contentType === 'image/svg+xml') {
-      // Not merely unsupported — actively refused. See EXTENSIONS.
-      throw badRequest('SVG files are not accepted. Upload a photograph as a JPEG, PNG, WebP, AVIF or GIF.');
-    }
-    throw badRequest(
-      `${contentType} is not an image format browsers can display. Upload a JPEG, PNG, WebP, AVIF or GIF.`,
-    );
-  }
+  extensionFor(contentType);
 
   const base64 = match[3].replace(/\s+/g, '');
 
@@ -258,7 +254,45 @@ export async function storeBase64(
     throw badRequest(`That image is larger than ${MAX_BYTES / (1024 * 1024)} MB.`);
   }
 
-  let buffer: Buffer = Buffer.from(base64, 'base64');
+  return storeImageBuffer(Buffer.from(base64, 'base64'), contentType, folder, fileName, photographerId);
+}
+
+/**
+ * The extension a content type is stored under, or the reason it is refused.
+ * Shared by the data-URL path and the raw-bytes path so both say the same thing.
+ */
+function extensionFor(contentType: string): string {
+  const extension = EXTENSIONS[contentType];
+  if (extension) return extension;
+  const reason = UNRENDERABLE[contentType];
+  if (reason) {
+    throw badRequest(`${reason} Export it as a JPEG or PNG and upload that instead.`);
+  }
+  if (contentType === 'image/svg+xml') {
+    // Not merely unsupported — actively refused. See EXTENSIONS.
+    throw badRequest('SVG files are not accepted. Upload a photograph as a JPEG, PNG, WebP, AVIF or GIF.');
+  }
+  throw badRequest(
+    `${contentType} is not an image format browsers can display. Upload a JPEG, PNG, WebP, AVIF or GIF.`,
+  );
+}
+
+/**
+ * Store an image that arrived as raw bytes - the same checks, conversion and
+ * naming as `storeBase64`, which decodes and then calls this.
+ */
+export async function storeImageBuffer(
+  input: Buffer,
+  declaredType: string,
+  folder: StorageFolder,
+  fileName?: string,
+  photographerId?: string,
+): Promise<StoredFile> {
+  assertWritable('storing an image');
+  const contentType = (declaredType ?? '').split(';')[0]!.trim().toLowerCase();
+  const extension = extensionFor(contentType);
+
+  let buffer: Buffer = input;
   if (buffer.byteLength === 0) throw badRequest('That image appears to be empty.');
   if (buffer.byteLength > MAX_BYTES) {
     throw badRequest(`That image is larger than ${MAX_BYTES / (1024 * 1024)} MB.`);
@@ -345,7 +379,22 @@ export async function storeImageSet(
   photographerId?: string,
 ): Promise<StoredImageSet> {
   const original = await storeBase64(dataUrl, folder, fileName, photographerId);
+  return withScreenCopies(original);
+}
 
+/** `storeImageSet` for a photograph that arrived as raw bytes. */
+export async function storeImageSetFromBuffer(
+  buffer: Buffer,
+  contentType: string,
+  folder: StorageFolder,
+  fileName?: string,
+  photographerId?: string,
+): Promise<StoredImageSet> {
+  const original = await storeImageBuffer(buffer, contentType, folder, fileName, photographerId);
+  return withScreenCopies(original);
+}
+
+async function withScreenCopies(original: StoredFile): Promise<StoredImageSet> {
   if (!original.buffer) return { original, variants: {} };
 
   const derived = await generateVariants(original.buffer, original.contentType);
