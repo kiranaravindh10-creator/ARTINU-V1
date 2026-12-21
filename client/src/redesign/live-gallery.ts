@@ -6,11 +6,14 @@ import type { ArtworkWithArtist, Paginated, SpaceInstallation } from '@artinu/sh
   The designed page carries a hand-made list of 25 real ARTINU photographs:
   `const A` (title, photographer, place, photo ID, caption), `const F` (the
   filters: category, mood, colour, room, tags) and `const SLUG` (photographer
-  page links), with images in public/rd/img. Those stay - they are the curated
-  order the page opens with - and every other published photograph is added
-  after them, newest first, mapped onto the same filters the page already
-  offers, with its image from the catalogue. A curated photograph that is no
-  longer published is left out of the grid.
+  page links), with images in public/rd/img. Those stay, and every other
+  published photograph is added to them, mapped onto the same filters the page
+  already offers, with its image from the catalogue. A curated photograph that
+  is no longer published is left out of the grid.
+
+  The grid opens NEWEST UPLOAD FIRST - top row first, left to right - so a new
+  upload is the first thing on the page. The designed order is still there as
+  "Curator's order" in Sort by.
 
   The catalogue is read on the server when the page is built and again at most
   every ten minutes (the route's revalidate). If the API cannot be reached the
@@ -195,12 +198,28 @@ export async function withLiveGallery(html: string): Promise<{ html: string; liv
     if (artwork.artist?.slug) SLUG[artist] = artwork.artist.slug;
   }
 
+  /*
+    Newest upload first: each photograph's place by upload date, the curated
+    ones included (by their page key). A curated photograph the catalogue does
+    not have keeps its designed place after all of these.
+  */
+  const NEWEST: Record<string, number> = {};
+  [...catalogue]
+    .sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))
+    .forEach((artwork, index) => {
+      const key = (artwork.photoId && curated.get(artwork.photoId)) || `p-${(artwork.photoId || artwork.id).toLowerCase()}`;
+      if (!(key in NEWEST)) NEWEST[key] = index;
+    });
+
   const merged = html
     .replace('window.ARTS=A;', `Object.assign(A,${js(A)});const IMG=${js(IMG)},IMGL=${js(IMGL)},STORY=${js(STORY)},IMGC=${js(IMGC)},ONWALL=${js(ONWALL)};window.ARTS=A;`)
     .replace(
       'const ORDER=Object.keys(F);',
-      `Object.assign(F,${js(F)});for(const k of ${js(retired)})delete F[k];const ORDER=Object.keys(F);`,
+      `Object.assign(F,${js(F)});for(const k of ${js(retired)})delete F[k];const NEWEST=${js(NEWEST)},DESIGNED=Object.fromEntries(Object.keys(F).map((k,i)=>[k,i])),newRank=k=>(k in NEWEST)?NEWEST[k]:1e9+DESIGNED[k];const ORDER=Object.keys(F).sort((a,b)=>newRank(a)-newRank(b));`,
     )
+    // Sort by: "Newest first" is the opening order; the designed order stays available.
+    .replace('<option value="cur">Curator’s order</option>', '<option value="cur">Newest first</option><option value="des">Curator’s order</option>')
+    .replace('else l.sort((a,b)=>a.i-b.i);', "else if(S.sort==='des') l.sort((a,b)=>DESIGNED[a.k]-DESIGNED[b.k]); else l.sort((a,b)=>a.i-b.i);")
     .replace('const SLUG={', `const SLUG={...${js(SLUG)},`)
     .replace('const L={cat:{', blackAndWhite ? "const L={cat:{black_white:'Black & white'," : 'const L={cat:{')
     // The photo view shows the whole story, not the one-line caption.
