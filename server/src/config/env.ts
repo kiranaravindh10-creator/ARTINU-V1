@@ -88,13 +88,19 @@ const schema = z.object({
    */
   SENDGRID_API_KEY: z.string().optional(),
   /**
-   * Which transport actually delivers. 'auto' is the intended setting: SendGrid
-   * when its key is present, SMTP when that is configured instead, and the
-   * console otherwise so every flow stays walkable with no provider at all.
+   * Resend (resend.com). Server-only, same rules as the SendGrid key. Sends over
+   * HTTPS, so it works on hosts that block outbound SMTP ports - Render's free
+   * web services do. Unset simply means Resend is not the transport.
+   */
+  RESEND_API_KEY: z.string().optional(),
+  /**
+   * Which transport actually delivers. 'auto' is the intended setting: Resend
+   * when its key is present, then SendGrid, then SMTP, and the console
+   * otherwise so every flow stays walkable with no provider at all.
    * The explicit values exist to pin one, or to force 'console' in a staging
    * environment that must not send real mail.
    */
-  MAIL_PROVIDER: z.enum(['auto', 'sendgrid', 'smtp', 'console']).default('auto'),
+  MAIL_PROVIDER: z.enum(['auto', 'resend', 'sendgrid', 'smtp', 'console']).default('auto'),
   /**
    * The From header, provider-neutral. Defaults to SMTP_FROM so existing
    * deployments keep the sender they already had. Must be an address SendGrid
@@ -314,10 +320,15 @@ const authDriver = 'local' as const;
 // no credentials behind it.
 const smtpConfigured = Boolean(raw.SMTP_HOST && raw.SMTP_USER);
 const sendgridConfigured = Boolean(raw.SENDGRID_API_KEY);
+const resendConfigured = Boolean(raw.RESEND_API_KEY);
 
-const mailProvider: 'sendgrid' | 'smtp' | 'console' =
+const mailProvider: 'resend' | 'sendgrid' | 'smtp' | 'console' =
   raw.MAIL_PROVIDER === 'console'
     ? 'console'
+    : raw.MAIL_PROVIDER === 'resend'
+      ? resendConfigured
+        ? 'resend'
+        : 'console'
     : raw.MAIL_PROVIDER === 'sendgrid'
       ? sendgridConfigured
         ? 'sendgrid'
@@ -326,8 +337,10 @@ const mailProvider: 'sendgrid' | 'smtp' | 'console' =
         ? smtpConfigured
           ? 'smtp'
           : 'console'
-        : // 'auto' — SendGrid wins when both are present.
-          sendgridConfigured
+        : // 'auto' — Resend, then SendGrid, then SMTP.
+          resendConfigured
+          ? 'resend'
+          : sendgridConfigured
           ? 'sendgrid'
           : smtpConfigured
             ? 'smtp'
@@ -349,6 +362,7 @@ export const env = {
     : path.resolve(here, '../..', raw.STORAGE_LOCAL_DIR),
   smtpConfigured,
   sendgridConfigured,
+  resendConfigured,
   /** The transport that will actually be used, after credential resolution. */
   MAIL_PROVIDER: mailProvider,
   /** True when a real provider is behind sendMail — not the console fallback. */
