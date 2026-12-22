@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!--RD_HEAD-->
+<link rel="preconnect" href="https://cdnjs.cloudflare.com">
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <meta name="description" content="Photographers: ARTINU prints, frames and hangs your work in cafés, hotels and offices across Bengaluru, with your name beside it. Free to join, earn 9.25% while your work hangs, and keep your copyright.">
 <style>
 @font-face{font-family:"Brygada 1918";font-style:normal;font-weight:400;font-display:swap;src:url(/rd/fonts/brygada-1918-latin-400-normal.woff2) format("woff2")}
@@ -34,16 +37,16 @@ img{display:block}
 @keyframes grain{0%{transform:translate(0,0)}20%{transform:translate(-3%,2%)}40%{transform:translate(2%,-3%)}60%{transform:translate(-2%,-1%)}80%{transform:translate(3%,3%)}100%{transform:translate(0,0)}}
 
 /* cursor */
-.cur{position:fixed;left:0;top:0;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:var(--cream);z-index:100;pointer-events:none;mix-blend-mode:difference;transition:width .3s,height .3s,margin .3s}
-.cur.big{width:56px;height:56px;margin:-28px 0 0 -28px}
+.cur{position:fixed;left:0;top:0;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:var(--cream);z-index:100;pointer-events:none;mix-blend-mode:difference}
+.cur.big{}
 @media (hover:none){.cur{display:none}}
 
 /* nav: quiet, fixed, inverts against whatever is behind it */
 .nav-veil{position:fixed;top:0;left:0;right:0;height:84px;z-index:79;pointer-events:none;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);-webkit-mask-image:linear-gradient(#000 40%,transparent);mask-image:linear-gradient(#000 40%,transparent);opacity:0;transition:opacity .5s}
 body.scrolled .nav-veil{opacity:1}body.menu-open .nav-veil{opacity:0}
 .nav-veil{background:rgba(43,30,22,.8);transition:opacity .5s,background .5s}.nav-light .nav-veil{background:rgba(240,239,238,.88)}
-.logo{padding:10px 15px;margin-left:-15px;border:1px solid transparent;border-radius:999px;transition:background .5s,border-color .5s,margin .4s}
-body.scrolled .logo{margin-left:0;background:var(--glass);border-color:var(--line);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.logo{padding:10px 15px;margin-left:-15px;border:1px solid transparent;border-radius:999px;transition:background .5s,border-color .5s,translate .4s}
+body.scrolled .logo{translate:15px 0;background:var(--glass);border-color:var(--line);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
 .light .kick,.vs-month,.vs-col.on .vs-lab,.months div.on{font-weight:700}
 @media(max-width:820px){.nav-veil{height:70px}}
 .nav{--fg:var(--wall);--glass:rgba(43,30,22,.44);--line:rgba(255,255,255,.15);--hl:rgba(255,255,255,.14);--solid:var(--wall);--solidfg:var(--kaapi);position:fixed;top:0;left:0;right:0;z-index:80;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:20px;padding:18px 3.2vw;color:var(--fg);transition:color .5s;pointer-events:none}
@@ -231,7 +234,7 @@ body.menu-open .m-links a{opacity:1;transform:none}
 .wy-feed{overflow:hidden}
 .wy-roll{display:grid;gap:10px;padding:10% 6%;animation:roll 7s linear infinite}
 .wy-roll.fast{animation-duration:2.2s}
-@keyframes roll{to{transform:translateY(-50%)}}
+@keyframes roll{to{transform:translateY(calc(-1 * var(--roll,50%)))}}
 .wy-post{display:grid;gap:6px}
 .wy-post .u{display:flex;align-items:center;gap:6px}
 .wy-post .u i{width:16px;height:16px;border-radius:50%;background:#d1cfcc}
@@ -519,14 +522,14 @@ a.si{display:inline-flex;align-items:center;min-height:44px}
 </header>
 <div class="menu" id="menu" aria-hidden="true" inert>
   <nav class="m-links" aria-label="Mobile"><a href="/spaces"><em>01</em>Spaces</a><a href="/artists"><em>02</em>Artists</a><a href="/gallery"><em>03</em>Gallery</a><a href="/about"><em>04</em>About</a><a href="/lets-talk"><em>05</em>Let’s talk</a></nav>
-  <div class="m-frame"><img id="menuImg" src="/rd/img/a-tide.webp" alt=""><span id="menuCap">Waiting for the tide, Omkar Clicks</span></div>
+  <div class="m-frame"><img id="menuImg" src="/rd/img/a-tide.webp" alt="" loading="lazy" decoding="async"><span id="menuCap">Waiting for the tide, Omkar Clicks</span></div>
   <div class="m-foot"><a href="/join">Join as an artist →</a><a href="/lets-talk?type=cafe">Book a wall visit →</a><a href="/signin">Sign in</a></div>
 </div>
 
 <!-- ======================= HERO: camera roll to wall ======================= -->
 <header id="ah">
   <div id="ahGL" aria-hidden="true"></div>
-  <figure class="ah-poster" aria-hidden="true"><img src="/rd/img/a-synagogue.webp" alt=""><figcaption><b>Sudeep</b><span>Fort Kochi, India</span></figcaption></figure>
+  <figure class="ah-poster" aria-hidden="true"><img src="/rd/img/a-synagogue.webp" alt="" fetchpriority="high" decoding="async"><figcaption><b>Sudeep</b><span>Fort Kochi, India</span></figcaption></figure>
   <div class="ah-veil" aria-hidden="true"></div>
   <div class="ah-copy">
     <h1 class="ah-h"><span class="wl"><span>Your work,</span></span><span class="wl"><span><em>on a real wall.</em></span></span></h1>
@@ -576,7 +579,7 @@ a.si{display:inline-flex;align-items:center;min-height:44px}
         <div class="wy-phone" aria-hidden="true"><div class="wy-scr">
           <div class="wy-feed" id="wyFeed"><div class="wy-roll" id="wyRoll"></div></div>
           <div class="wy-scan" id="wyScan">
-            <div class="wy-cam"><img id="wyScanImg" alt=""><div class="wy-card"><i class="nm"></i><i class="nm s"></i></div></div><div class="wy-qr" id="wyQR"></div>
+            <div class="wy-cam"><img id="wyScanImg" alt="" loading="lazy" decoding="async"><div class="wy-card"><i class="nm"></i><i class="nm s"></i></div></div><div class="wy-qr" id="wyQR"></div>
             <i class="vf"></i><i class="ln"></i>
             <span class="wy-st">Point your camera at the code</span>
             <div class="wy-link" id="wyLink"><b class="lg" id="wyLinkLg"></b><span><b>Thridham on ARTINU</b><small>artinu.in/artists/thridham</small></span></div>
@@ -703,11 +706,24 @@ a.si{display:inline-flex;align-items:center;min-height:44px}
 <script type="module">
 import * as THREE from 'three';
 const __gateIO=new IntersectionObserver(es=>es.forEach(e=>{ const el=e.target, was=el.__vis; el.__vis=e.isIntersecting;
-  if(e.isIntersecting&&was===false&&el.__r&&el.__last) el.__rr(el.__last[0],el.__last[1]); }),{rootMargin:'250px'});
+  if(e.isIntersecting&&was===false&&el.__r&&el.__last) el.__rr(el.__last[0],el.__last[1]);
+  if(el.__wake) el.__wake(e.isIntersecting); }),{rootMargin:'250px'});
 function __gateR(r){ const rr=r.render.bind(r), el=r.domElement; el.__r=r; el.__rr=rr; el.__vis=true; __gateIO.observe(el);
-  r.render=function(sc,cam){ el.__last=[sc,cam]; if(el.__vis===false&&r.__drawn) return; r.__drawn=true; return rr(sc,cam); }; return r; }
-import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+  // passes into an off-screen target (reflections being baked) always run; only drawing to the screen is gated
+  r.render=function(sc,cam){ if(r.getRenderTarget()!==null) return rr(sc,cam); el.__last=[sc,cam]; if(el.__vis===false&&r.__drawn) return; r.__drawn=true; return rr(sc,cam); };
+  // speed: the frame loop itself stops while the scene is off screen (not just the drawing), and starts again when it returns
+  const sal=r.setAnimationLoop.bind(r); let loopFn=null;
+  r.setAnimationLoop=fn=>{ loopFn=fn; sal(el.__vis===false||document.hidden?null:fn); };
+  el.__wake=on=>sal(on&&!document.hidden?loopFn:null);
+  document.addEventListener('visibilitychange',()=>el.__wake(el.__vis!==false));
+  return r; }
+// speed: a hand-written frame loop that runs only while its canvas is on screen
+function __ownLoop(el,step){ let raf=0; const tick=now=>{ raf=el.__vis===false||document.hidden?0:requestAnimationFrame(tick); if(raf) step(now); };
+  const go=()=>{ if(!raf&&el.__vis!==false&&!document.hidden) raf=requestAnimationFrame(tick); };
+  const prev=el.__wake; el.__wake=on=>{ if(prev) prev(on); if(on) go(); }; document.addEventListener('visibilitychange',go); go(); }
+// speed: a scene below the fold is built only when it comes within a screen of view
+function __whenNear(id,build){ const el=document.getElementById(id); if(!el) return;
+  const io=new IntersectionObserver(es=>{ if(es.some(e=>e.isIntersecting)){ io.disconnect(); build(); } },{rootMargin:'100% 0px'}); io.observe(el); }
 const mouse=()=>window.__mouse||[0,0];
 
 /* ======== shared: textures, the ARTINU frame ======== */
@@ -1077,8 +1093,10 @@ function roundedRect(w,h,r){ const s=new THREE.Shape(), x=-w/2, y=-h/2; s.moveTo
 })();
 
 /* ======== Footer: the ARTINU logo as a 3D object ======== */
-(async function(){
+// speed: built when the footer comes near (letters extruded, reflections baked), with its two add-ons fetched only then
+__whenNear('logo3d', async function(){
   const host=document.getElementById('logo3d'); if(!host||!window.LOGO3D) return;
+  const [{ SVGLoader }, { RoomEnvironment }]=await Promise.all([import('three/addons/loaders/SVGLoader.js'), import('three/addons/environments/RoomEnvironment.js')]);
   let r; try{ r=__gateR(new THREE.WebGLRenderer({antialias:true,alpha:true})); }catch(e){ return; }
   const mob=innerWidth<820;
   host.appendChild(r.domElement); host.classList.add('gl');
@@ -1121,7 +1139,7 @@ function roundedRect(w,h,r){ const s=new THREE.Shape(), x=-w/2, y=-h/2; s.moveTo
       m.rotation.x=u.er.x*(1-e)+Math.sin(t*.9+i)*.04*e; m.rotation.y=u.er.y*(1-e)+u.rot+u.hz/90*Math.sin(t*5)*.1; m.rotation.z=u.er.z*(1-e); });
     gx+=((ptr.y*.22)-gx)*.06; gy+=((ptr.x*.38+dragRot)-gy)*.06; dragRot*=.96; group.rotation.x=-gx; group.rotation.y=gy;
     glint.position.set(ptr.x*1100,ptr.y*500,700); r.render(sc,cam); });
-})();
+});
 </script>
 <script>
 (function(){
@@ -1162,6 +1180,8 @@ function qrCells(seed){const cells=[];const fin=(x,y)=>{for(let i=0;i<7;i++)for(
 window.__qrCells=qrCells;
 const WM='<svg class="wm" viewBox="0 0 1913 361" aria-hidden="true"><use href="#wm"/></svg>';
 const qrSVG=seed=>qrCells(seed).map(([x,y])=>`<rect x="${x}" y="${y}" width="1" height="1" fill="#2b1e16"/>`).join('');
+// speed: a code that never animates cell by cell is one path instead of ~300 rectangles (it looks the same)
+const qrPath=(seed,s=1)=>`<path fill="#2b1e16" d="${qrCells(seed).map(([x,y])=>`M${x} ${y}h${s}v${s}h-${s}z`).join('')}"/>`;
 
 
 /* ---------- smooth scroll ---------- */
@@ -1170,8 +1190,13 @@ try{ if(window.Lenis&&!matchMedia('(prefers-reduced-motion: reduce)').matches){ 
 
 /* ---------- cursor ---------- */
 const cur=$('#cur'); let cx0=innerWidth/2, cy0=innerHeight/2;
-addEventListener('pointermove',e=>{gsap.to(cur,{x:e.clientX,y:e.clientY,duration:.35,ease:'power3'});});
-document.addEventListener('pointerover',e=>{cur.classList.toggle('big',!!e.target.closest('a,.cta,button'));});
+// speed: one reusable tween per axis instead of a new tween on every pointer move
+const curX=gsap.quickTo(cur,'x',{duration:.35,ease:'power3'}), curY=gsap.quickTo(cur,'y',{duration:.35,ease:'power3'});
+addEventListener('pointermove',e=>{curX(e.clientX); curY(e.clientY);});
+// speed: the cursor grows by scaling (drawn on the GPU), not by changing its width and height
+gsap.set(cur,{scale:8/56});
+document.addEventListener('pointerover',e=>{ const big=!!e.target.closest('a,.cta,button'); if(big===cur.classList.contains('big')) return;
+  cur.classList.toggle('big',big); gsap.to(cur,{scale:big?1:8/56,duration:.3,ease:'power1.inOut',overwrite:'auto'}); });
 
 /* ---------- nav: half bar with sliding highlight, light/dark glass by section, menu ---------- */
 window.LOGO3D=["M11.0 16.9C9.6 19.6 9.7 28.6 11.2 29.7C11.9 30.3 14.8 31.3 17.5 32.0C40.7 38.1 43.2 41.9 82.5 131.5C87.8 143.6 93.7 156.9 95.5 161.0C97.4 165.1 99.7 170.8 100.8 173.5C101.9 176.2 104.1 181.4 105.8 185.0C110.1 194.3 119.4 215.9 138.3 260.1C154.0 296.8 160.2 311.6 171.1 338.0L175.8 349.5L190.4 349.8L205.1 350.1L208.4 342.8C211.9 335.3 223.7 309.1 227.2 301.0C228.3 298.5 230.3 294.0 231.7 291.0C234.7 284.5 258.4 231.5 261.3 225.0C262.3 222.5 264.5 217.7 266.1 214.2C267.7 210.7 269.0 207.7 269.0 207.5C269.0 207.2 270.4 204.0 272.1 200.3C273.8 196.5 277.6 188.1 280.5 181.5C283.4 174.9 290.4 159.6 296.0 147.5C301.6 135.4 310.1 116.7 315.0 106.0C344.3 41.0 346.2 38.0 361.8 32.5L367.5 30.4L367.8 24.1C368.0 20.3 367.6 17.3 366.9 16.4C365.3 14.5 212.1 14.3 210.2 16.2C208.6 17.8 208.6 28.5 210.3 29.8C211.0 30.4 214.7 31.4 218.5 32.0C243.7 36.1 251.1 45.2 244.9 64.1C242.9 70.2 228.2 103.2 222.3 115.0L219.5 120.5L161.2 120.8L102.9 121.0L100.0 114.8C94.8 103.3 81.9 72.0 80.5 67.2C77.3 56.8 79.5 47.3 86.4 41.2C91.0 37.1 95.2 35.4 106.5 32.8C117.9 30.2 118.2 30.0 117.8 23.1C117.5 18.3 117.1 17.4 115.0 16.3C113.1 15.3 100.7 15.0 62.3 15.0C13.7 15.0 12.0 15.1 11.0 16.9ZM211.3 139.4C211.8 140.7 198.7 169.6 182.6 202.5C177.5 212.9 170.2 227.9 166.5 235.8C162.7 243.6 159.2 249.9 158.6 249.7C158.0 249.5 153.8 240.6 149.2 229.9C144.6 219.2 138.5 205.1 135.5 198.5C132.6 191.9 128.5 182.4 126.5 177.5C124.5 172.6 122.0 166.7 121.0 164.5C114.6 150.0 111.0 140.6 111.4 139.4C112.1 137.5 210.6 137.5 211.3 139.4Z", "M632.8 13.0C612.0 16.5 593.8 28.5 582.5 46.0C574.3 58.6 564.5 80.5 551.5 115.5C535.2 159.2 525.3 169.5 500.4 168.8L490.5 168.5L490.5 116.5C490.5 65.6 490.5 64.4 492.7 57.4C497.6 42.1 504.4 36.7 525.0 32.0C532.4 30.3 533.0 29.7 533.0 23.5C533.0 14.3 539.6 15.0 455.7 15.0C409.4 15.0 381.2 15.4 379.5 16.0C377.0 16.9 376.9 17.3 377.2 23.2L377.5 29.3L386.0 32.2C396.0 35.5 401.1 39.3 404.4 45.9C409.7 56.6 409.5 51.3 409.5 181.5L409.5 302.5L407.2 310.5C402.8 326.2 399.3 329.0 374.2 336.6C372.5 337.1 372.6 347.4 374.4 348.9C376.3 350.5 550.5 350.6 564.4 349.0C597.1 345.3 625.3 331.7 642.3 311.5C660.2 290.3 665.7 259.0 656.4 231.8C646.9 203.8 618.6 182.2 583.2 176.0C574.9 174.5 574.6 173.4 581.6 170.5C591.4 166.5 598.7 161.5 607.6 152.6C619.5 140.6 628.0 127.6 643.1 97.6C663.1 58.1 670.2 47.7 680.5 43.5C684.2 41.9 691.2 41.6 694.5 42.9C697.5 44.1 698.9 43.2 701.6 37.9L704.1 33.0L701.7 30.6C698.1 27.1 686.6 21.0 677.2 17.7C662.6 12.7 645.5 10.9 632.8 13.0ZM523.0 187.0C543.0 189.5 557.5 198.2 564.5 212.0C570.4 223.7 572.2 232.4 572.7 251.5C573.3 271.9 572.4 279.7 568.1 292.4C564.1 304.1 560.0 310.8 553.0 317.3C541.7 327.8 532.7 330.5 508.0 330.5L490.5 330.5L490.2 259.5C490.1 220.4 490.2 187.9 490.5 187.2C491.1 185.7 510.8 185.5 523.0 187.0Z", "M755.1 16.4C754.4 17.3 754.0 20.1 754.2 23.6L754.5 29.5L763.5 31.7C784.3 37.0 790.1 43.3 793.2 64.0C794.4 72.3 795.2 245.3 794.2 294.0L793.5 330.5L786.0 330.2C751.2 329.0 719.3 301.2 701.4 256.6L696.1 243.5L690.6 243.2C686.1 243.0 684.8 243.2 684.3 244.6C684.0 245.5 684.7 261.2 685.9 279.4C687.2 297.6 688.4 320.1 688.7 329.3C689.2 342.6 689.6 346.6 690.9 348.1C692.5 350.0 695.4 350.0 835.4 350.1C960.4 350.1 978.5 349.9 979.8 348.6C980.9 347.5 981.5 342.7 982.1 327.3C982.6 316.4 983.4 300.5 984.0 292.0C984.5 283.5 985.3 269.2 985.6 260.3L986.3 244.1L983.6 243.0C976.9 240.5 974.3 242.2 971.5 251.0C957.0 296.7 920.2 330.1 884.0 330.4L874.5 330.5L874.2 209.0C874.0 86.9 874.4 65.3 877.4 55.3C881.1 43.2 889.4 36.2 904.5 32.4C914.0 30.0 914.1 29.8 913.8 22.6L913.5 16.5L907.5 15.9C904.2 15.6 868.8 15.2 828.9 15.1C766.5 15.0 756.1 15.1 755.1 16.4Z", "M1002.0 17.0C999.5 19.5 999.2 27.1 1001.6 29.1C1002.5 29.8 1006.9 31.2 1011.4 32.1C1032.9 36.4 1038.7 43.7 1041.0 69.0C1042.8 88.9 1041.7 294.9 1039.7 305.6C1036.5 322.9 1030.5 329.3 1013.6 333.6C1006.4 335.4 1004.0 337.8 1004.0 343.0C1004.0 350.5 998.8 350.0 1082.1 350.0C1138.7 350.0 1156.9 349.7 1157.8 348.8C1158.5 348.1 1159.0 345.2 1159.0 342.3C1159.0 336.3 1158.6 336.0 1150.0 334.0C1132.7 330.0 1125.8 322.5 1122.9 304.4C1121.1 293.2 1120.9 77.0 1122.7 65.9C1124.4 55.6 1127.3 48.2 1131.6 43.1C1136.1 37.8 1140.5 35.6 1151.6 32.9C1157.2 31.6 1161.2 30.0 1162.2 28.8C1164.4 26.4 1164.6 20.1 1162.6 17.4C1161.2 15.6 1159.1 15.5 1082.6 15.2C1005.0 15.0 1004.0 15.0 1002.0 17.0Z", "M1181.6 16.9C1180.4 18.3 1180.0 20.1 1180.2 23.6C1180.6 29.4 1181.3 29.9 1195.2 33.1C1211.8 36.8 1218.7 42.4 1223.3 55.9L1225.5 62.5L1225.8 176.2C1226.1 300.2 1226.2 296.7 1220.4 308.1C1214.7 319.4 1202.5 328.8 1188.0 333.1C1183.9 334.3 1179.9 335.7 1179.2 336.3C1177.6 337.5 1177.6 347.2 1179.2 348.8C1180.1 349.7 1192.5 350.0 1229.0 350.0L1277.6 350.0L1281.2 346.2C1283.2 344.2 1298.6 325.9 1315.5 305.5C1332.4 285.2 1350.1 263.8 1354.8 258.1C1365.6 245.2 1408.6 196.0 1431.9 170.0C1441.4 159.3 1453.6 145.7 1458.9 139.8C1465.2 132.7 1468.8 129.4 1469.4 130.0C1471.1 131.7 1470.2 289.2 1468.5 299.8C1465.3 319.7 1457.3 328.0 1436.0 333.7L1425.5 336.5L1425.5 343.0L1425.5 349.5L1476.4 349.8C1534.0 350.1 1531.0 350.4 1531.0 342.5C1531.0 337.2 1530.1 336.5 1520.5 333.9C1503.8 329.6 1497.5 324.0 1493.2 309.5C1491.9 305.2 1491.7 285.8 1491.5 161.5C1491.5 82.8 1491.1 17.9 1490.6 17.2C1490.1 16.4 1485.8 16.0 1475.5 16.0L1461.2 16.0L1458.0 19.8C1456.2 21.8 1444.5 34.3 1432.0 47.5C1419.6 60.7 1406.2 74.9 1402.4 79.1C1398.6 83.3 1389.4 93.2 1382.0 101.1C1367.9 116.1 1351.0 135.3 1304.0 189.5C1301.0 192.9 1291.3 204.0 1282.5 214.1C1273.7 224.1 1262.7 236.8 1258.1 242.2C1253.5 247.6 1249.1 252.0 1248.3 252.0C1246.4 252.0 1247.0 76.1 1248.9 66.8C1252.9 46.8 1261.4 37.7 1280.5 33.0C1292.8 30.0 1294.0 29.1 1294.0 23.0C1294.0 14.5 1297.6 15.0 1236.8 15.0C1185.6 15.0 1183.2 15.1 1181.6 16.9Z", "M1710.6 10.0C1640.9 15.9 1599.0 49.6 1588.9 108.0C1588.3 111.0 1587.4 115.8 1586.8 118.5C1586.2 121.7 1585.5 156.3 1585.1 215.0C1584.4 303.1 1584.3 306.8 1582.3 313.2C1581.2 316.9 1579.1 321.4 1577.7 323.3C1574.7 327.3 1565.5 332.4 1557.5 334.4C1554.4 335.3 1551.1 336.5 1550.4 337.1C1548.5 338.6 1548.6 345.0 1550.6 347.8L1552.1 350.0L1625.9 350.0C1688.5 350.0 1699.9 349.8 1700.9 348.6C1701.6 347.8 1702.0 344.9 1701.8 341.9L1701.5 336.6L1693.9 334.4C1678.0 330.0 1672.4 325.3 1668.7 313.3C1666.7 306.8 1666.6 303.6 1666.1 248.5C1664.9 129.2 1666.3 109.6 1677.4 84.7C1692.1 51.6 1725.8 33.6 1765.2 37.9C1808.1 42.5 1831.5 68.1 1839.7 119.5C1842.1 134.2 1842.4 283.4 1840.1 298.5C1836.8 320.3 1830.3 327.8 1809.5 333.8L1799.5 336.7L1799.8 342.1C1799.9 345.1 1800.2 348.1 1800.5 348.8C1801.1 350.5 1901.0 350.6 1902.8 348.8C1904.2 347.4 1904.4 337.4 1903.1 336.6C1902.6 336.2 1898.2 334.8 1893.3 333.4C1878.5 329.1 1872.2 324.1 1867.7 313.0L1865.5 307.5L1864.9 208.5L1864.4 109.5L1861.7 99.0C1854.7 71.9 1845.0 53.8 1830.2 39.9C1806.0 17.2 1760.5 5.9 1710.6 10.0Z"];
@@ -1196,14 +1221,16 @@ $$('.roll').forEach(a=>{const t=a.textContent.trim(); const chars=[...t].map((c,
   const rest=()=>{ hl.style.width=here.offsetWidth+'px'; hl.style.transform=`translateX(${here.offsetLeft}px)`; bar.classList.add('rest'); };
   bar.addEventListener('pointerleave',()=>setTimeout(rest,0)); (document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(rest); addEventListener('resize',rest); rest(); })();
 /* ================= ARTISTS PAGE ================= */
-addEventListener('scroll',()=>document.body.classList.toggle('scrolled',scrollY>60),{passive:true}); document.body.classList.toggle('scrolled',scrollY>60);
+// speed: the nav's scrolled state is checked once per frame, and the page is touched only when it changes
+let __scrolledNow=null, __scrollTick=false; const __markScrolled=()=>{ __scrollTick=false; const s=scrollY>60; if(s!==__scrolledNow){ __scrolledNow=s; document.body.classList.toggle('scrolled',s); } };
+addEventListener('scroll',()=>{ if(!__scrollTick){ __scrollTick=true; requestAnimationFrame(__markScrolled); } },{passive:true}); __markScrolled();
 const REDUCED=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* the ARTINU frame as HTML: Photo ID above the QR, logo below it, name, place and caption on the left */
 function afHTML(k,o={}){ const p=art(k);
-  return `<div class="af"><div class="af-m"><div class="af-ph">${o.empty?`<span>${o.empty}</span>`:''}<img src="${o.src||p.img}" alt="${o.alt!=null?o.alt:o.empty?'':p.t+' by '+p.a}" loading="lazy"></div>
+  return `<div class="af"><div class="af-m"><div class="af-ph">${o.empty?`<span>${o.empty}</span>`:''}<img src="${o.src||p.img}" alt="${o.alt!=null?o.alt:o.empty?'':p.t+' by '+p.a}" loading="lazy" decoding="async"></div>
     <div class="af-cd"><div><b>${o.name||p.a}</b><span>${o.place||p.l}</span><i>${o.cap||p.c}</i></div>
-    <div class="af-q"><em>${o.id||p.id}</em><svg viewBox="0 0 25 25" shape-rendering="crispEdges">${qrSVG(o.id||p.id)}</svg>${WM}</div></div></div></div>`; }
+    <div class="af-q"><em>${o.id||p.id}</em><svg viewBox="0 0 25 25" shape-rendering="crispEdges">${qrPath(o.id||p.id)}</svg>${WM}</div></div></div></div>`; }
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 /* ---------- hero: lines rise, the tag follows the frame being made ---------- */
@@ -1243,16 +1270,24 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 /* ---------- why: a feed forgets, a wall doesn't ---------- */
 (function(){
   const FEED=['tide','roofs','golden','mist','foodst','pitstop','cloudveil','bridge','stroll','orange'];
-  const post=k=>`<div class="wy-post"><div class="u"><i></i><s></s></div><img src="/rd/img/a-${k}.webp" alt=""><div class="a"><i></i><i></i><i></i></div></div>`;
-  $('#wyRoll').innerHTML=FEED.concat(FEED).map(post).join('');
+  const post=k=>`<div class="wy-post"><div class="u"><i></i><s></s></div><img src="/rd/img/a-${k}.webp" alt="" loading="lazy" decoding="async"><div class="a"><i></i><i></i><i></i></div></div>`;
+  // speed: the ten posts plus just enough copies of the first ones to cover the screen while the loop wraps,
+  // instead of the whole feed twice; the loop distance is measured, so the wrap is seamless
+  { const roll=$('#wyRoll'); roll.innerHTML=FEED.map(post).join('');
+    const fit=()=>{ while(roll.children.length>FEED.length) roll.lastElementChild.remove();
+      const first=roll.children[0], step=first.offsetHeight+(parseFloat(getComputedStyle(roll).rowGap)||0);
+      const copies=step>0?Math.min(FEED.length,Math.ceil((roll.parentElement.clientHeight+first.offsetTop)/step)+1):FEED.length;
+      roll.insertAdjacentHTML('beforeend',FEED.slice(0,copies).map(post).join(''));
+      roll.style.setProperty('--roll',(roll.children[FEED.length].offsetTop-first.offsetTop)+'px'); };
+    fit(); let rt; new ResizeObserver(()=>{ clearTimeout(rt); rt=setTimeout(fit,150); }).observe(roll.parentElement); }
   const K='kanchen', P=art(K);
   $('#wyFr').innerHTML=afHTML(K)+'<i class="hl" id="wyHl"></i>';
   $('#wyScanImg').src=P.img;
-  $('#wyQR').innerHTML=`<em>${P.id}</em><svg class="q" viewBox="0 0 25 25" shape-rendering="crispEdges">${qrSVG(P.id)}</svg>${WM}`;
+  $('#wyQR').innerHTML=`<em>${P.id}</em><svg class="q" viewBox="0 0 25 25" shape-rendering="crispEdges">${qrPath(P.id)}</svg>${WM}`;
   $('#wyLinkLg').innerHTML=WM;
   $('#wyProf').innerHTML=`<div class="cv" style="background-image:url(/rd/img/a-roofs.webp)"></div><div class="av" style="background-image:url(/rd/img/a-kanchen.webp)"></div>
     <h4>${P.a}</h4><p class="pl">Photographer, Bengaluru</p><div class="fo" id="wyFo">Follow</div>
-    <div class="gr"><img src="/rd/img/a-kanchen.webp" alt=""><img src="/rd/img/a-roofs.webp" alt=""></div>`;
+    <div class="gr"><img src="/rd/img/a-kanchen.webp" alt="" loading="lazy" decoding="async"><img src="/rd/img/a-roofs.webp" alt="" loading="lazy" decoding="async"></div>`;
   const wts=$$('#wyTxt .wt'), roll=$('#wyRoll'), hl=$('#wyHl'), fr=$('#wyFr');
   let cur=-1; gsap.set(wts,{autoAlpha:0});
   function show(i){ if(i===cur) return; const prev=wts[cur]; cur=i; gsap.killTweensOf(wts);
@@ -1644,17 +1679,18 @@ Object.assign(window.__STEW_R=window.__STEW_R||{},{p0:(graphic) => {
 (function(){
   const ASSETS={"a1978a5fea64fa3b33de46573992c8a5dd0a1fee4c2671a78657f072d0047234": "/rd/img/a-tide.webp", "cd7e2422927c4af076e334cbe50b8ec22119f130c882feedf5d6eb273ed246a8": "/rd/img/a-pitstop.webp", "2963539c9ecc3f30ecb88a94a66615ef3662d82352b76e14d4660d4d50669be1": "/rd/img/a-blr-heart.webp", "54b484b1f5b4ca7e143ed725faf6dc167b8b12a08c0e1a42e770cffeccd43085": "/rd/img/a-varanga.webp", "27cd62ea8562112bd184666a5c8be8ba0015afa099a1689aa315d2da913792b7": "/rd/img/a-devotion.webp", "8ea4d636e604d5b401c51c337cb2fdaa26f610db8482d80e3efc7cd8f71a0906": "/rd/img/a-river.webp", "e3e4ee24a6f5dfa890188f49cf75cee3df9ab7971d9bcff3417a41857ab6cb57": "/rd/img/a-golden.webp"};
   const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  document.querySelectorAll('canvas[data-stew]').forEach(cv=>{ if(!document.getElementById('stew-'+cv.dataset.stew)) return;
-    const P=new StewPlayer(cv, document.getElementById('stew-'+cv.dataset.stew).textContent, {assets:ASSETS, transparent:true});
-    const card=cv.closest('.sx')||cv; let vis=false, rate=1, t=+(cv.dataset.t0||0), last=0, busy=false;
-    new IntersectionObserver(es=>{ vis=es[0].isIntersecting; },{rootMargin:'120px'}).observe(cv);
+  document.querySelectorAll('canvas[data-stew]').forEach(cv=>{ const src=document.getElementById('stew-'+cv.dataset.stew); if(!src) return;
+    // speed: each film is built only when it comes near the screen, and its frame loop runs only while it is on screen
+    const card=cv.closest('.sx')||cv; let vis=false, rate=1, t=+(cv.dataset.t0||0), last=0, busy=false, P=null, live=false, raf=0;
     card.addEventListener('pointerenter',()=>rate=1.8); card.addEventListener('pointerleave',()=>rate=1);
-    P.ready.then(()=>{
-      if(still){ P.frame(+cv.dataset.still); return; }
-      const loop=async now=>{ requestAnimationFrame(loop); if(!vis||document.hidden||busy){ last=now; return; }
-        const dt=last?Math.min(.1,(now-last)/1000):0; last=now; t=(t+dt*rate)%P.dur; cv.__t=t; busy=true; try{ await P.frame(t); }finally{ busy=false; } };
-      requestAnimationFrame(loop); window.__stew=window.__stew||{}; window.__stew[cv.dataset.stew]=P;
-    });
+    const loop=async now=>{ if(!vis||document.hidden){ raf=0; return; } raf=requestAnimationFrame(loop); if(busy){ last=now; return; }
+      const dt=last?Math.min(.1,(now-last)/1000):0; last=now; t=(t+dt*rate)%P.dur; cv.__t=t; busy=true; try{ await P.frame(t); }finally{ busy=false; } };
+    const wake=()=>{ if(live&&!raf&&vis&&!document.hidden){ last=0; raf=requestAnimationFrame(loop); } };
+    const build=()=>{ P=new StewPlayer(cv, src.textContent, {assets:ASSETS, transparent:true});
+      P.ready.then(()=>{ if(still){ P.frame(+cv.dataset.still); return; } live=true; window.__stew=window.__stew||{}; window.__stew[cv.dataset.stew]=P; wake(); }); };
+    const near=new IntersectionObserver(es=>{ if(es[0].isIntersecting){ near.disconnect(); build(); } },{rootMargin:'600px'}); near.observe(cv);
+    new IntersectionObserver(es=>{ vis=es[0].isIntersecting; wake(); },{rootMargin:'120px'}).observe(cv);
+    document.addEventListener('visibilitychange',wake);
   });
 })();
 
@@ -1672,6 +1708,16 @@ Object.assign(window.__STEW_R=window.__STEW_R||{},{p0:(graphic) => {
   }
 })();
 
+</script>
+<style>/* speed: looping CSS animations in a part of the page that is off screen are paused */
+.rd-off,.rd-off *{animation-play-state:paused!important}</style>
+<script>
+/* speed: mark each top-level part of the page while it is off screen, so its looping CSS animations stop */
+(function(){
+  if(!('IntersectionObserver' in window)) return;
+  var io=new IntersectionObserver(function(es){ es.forEach(function(e){ e.target.classList.toggle('rd-off',!e.isIntersecting); }); },{rootMargin:'100px'});
+  [].forEach.call(document.querySelectorAll('section,header,footer'),function(el){ if(!el.parentElement.closest('section,header,footer')) io.observe(el); });
+})();
 </script>
 </body>
 </html>
