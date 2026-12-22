@@ -763,8 +763,6 @@ a.si{display:inline-flex;align-items:center;min-height:44px}
 <style>
 #ex{position:relative;height:440vh;background:#eeeeed}
 .ex-pin{position:sticky;top:0;height:100vh;overflow:hidden}
-#exGL{position:absolute;inset:0}
-#exGL canvas{display:block;width:100%!important;height:100%!important}
 .ex-copy{position:absolute;left:6vw;top:14vh;bottom:8vh;width:min(420px,33vw);display:flex;flex-direction:column;justify-content:space-between;z-index:2;pointer-events:none}
 .ex-copy h2{font:400 clamp(36px,3.8vw,60px)/1.04 var(--serif);letter-spacing:-.02em;color:#2b1e16}
 .ex-list{list-style:none;margin:0;padding:0;display:grid;gap:20px}
@@ -772,13 +770,215 @@ a.si{display:inline-flex;align-items:center;min-height:44px}
 .ex-list li.on{opacity:1;border-color:#745f00}
 .ex-list b{display:block;font:400 clamp(19px,1.6vw,25px)/1.2 var(--serif);color:#2b1e16}
 .ex-list span{display:block;margin-top:6px;font-size:15px;line-height:1.55;color:#4a453d}
-.ex-pin::after{content:"";position:absolute;inset:0 auto 0 0;width:46vw;background:linear-gradient(90deg,rgba(238,238,237,.96) 0,rgba(238,238,237,.86) 55%,rgba(238,238,237,0));z-index:1;pointer-events:none}
-.ex-tag{position:absolute;right:5vw;bottom:5vh;z-index:2;font:500 13px var(--sans);color:#5a544b;pointer-events:none}
-@media(max-width:900px){.ex-pin::after{width:auto;inset:0 0 auto 0;height:26vh;background:linear-gradient(180deg,rgba(238,238,237,.95),rgba(238,238,237,0))}#ex{height:400vh}.ex-copy{left:6vw;right:6vw;top:10vh;bottom:4vh;width:auto}.ex-copy h2{font-size:clamp(30px,8vw,40px)}.ex-list{position:relative;min-height:120px;gap:0}.ex-list li{position:absolute;left:0;right:0;bottom:0;opacity:0;padding:14px 16px;border-left:2px solid #745f00;background:rgba(238,238,237,.92);border-radius:14px}.ex-list li.on{opacity:1}.ex-tag{display:none}}
+.ex-tag{display:none}
+/*
+  The four reasons, told as four small scenes that play as you scroll:
+  a photographer and a stranger on one street, the label and its QR code,
+  the café wall filling with neighbours' work first, and the hours that are
+  credited and paid for. Drawn in the page's own colours and type, with real
+  ARTINU photographs.
+*/
+#exStage{position:absolute;z-index:2;left:42vw;right:4vw;top:11vh;bottom:6vh;display:flex;flex-direction:column;pointer-events:none}
+.exv{position:relative;flex:1;min-height:0}
+.exb{position:absolute;left:0;top:0;width:800px;height:600px;transform-origin:0 0;--s:1}
+.exs{position:absolute;inset:0;opacity:0;visibility:hidden}
+.exs svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.exb text{font-family:var(--sans);fill:#4a453d}
+.exb .lab{font-size:max(15px,calc(11px / var(--s)));font-weight:500;letter-spacing:.02em}
+.exb .nb{font-size:max(13px,calc(10px / var(--s)));font-weight:600;letter-spacing:.14em;fill:#8a8378}
+.exb .nb.far{fill:#b3ada3}
+.ex-cap{height:64px;display:flex;align-items:center;justify-content:center;text-align:center;font:400 clamp(17px,1.35vw,21px)/1.35 var(--serif);color:#2b1e16;transition:opacity .25s}
+.ex-cap.out{opacity:0}
+/* photographs and frames */
+.exph{position:absolute;background:#f7f3ea;box-shadow:0 10px 24px -12px rgba(43,30,22,.45)}
+.exph img{display:block;width:100%;height:100%;object-fit:cover}
+.exfr{position:absolute;border:solid #231a14;background:#f7f3ea;box-shadow:0 18px 34px -16px rgba(43,30,22,.55)}
+/* scene 2: label and phone */
+.s2lab{position:absolute;left:112px;top:446px;width:236px;height:84px;background:#fff;border-radius:6px;box-shadow:0 12px 26px -14px rgba(43,30,22,.5);padding:14px 16px;font-family:var(--sans);color:#2b1e16}
+.s2lab b{display:block;font:400 20px/1.1 var(--serif)}
+.s2lab span{display:block;margin-top:6px;font-size:13px;color:#6a645a}
+.s2lab svg{position:absolute;left:auto;bottom:auto;right:12px;top:12px;width:60px;height:60px}
+.s2ph{position:absolute;left:478px;top:34px;width:226px;height:468px;border-radius:36px;background:#1e150f;padding:10px;box-shadow:0 30px 50px -24px rgba(30,21,15,.7)}
+.s2scr{position:relative;width:100%;height:100%;border-radius:27px;overflow:hidden;background:#f9f9f8}
+.s2cam{position:absolute;inset:0;background:#2a2622}
+.s2cam .qr{position:absolute;left:50%;top:45%;width:120px;height:120px;margin:-60px 0 0 -60px;background:#fff;padding:8px;border-radius:4px}
+.s2cam .qr svg{position:static;width:100%;height:100%}
+.s2cam i{position:absolute;width:26px;height:26px;border:3px solid #f2cf3a}
+.s2cam .c1{left:30px;top:112px;border-right:0;border-bottom:0}.s2cam .c2{right:30px;top:112px;border-left:0;border-bottom:0}
+.s2cam .c3{left:30px;bottom:150px;border-right:0;border-top:0}.s2cam .c4{right:30px;bottom:150px;border-left:0;border-top:0}
+.s2cam .scan{position:absolute;left:34px;right:34px;top:118px;height:3px;background:#f2cf3a;box-shadow:0 0 14px 3px rgba(242,207,58,.65)}
+.s2cam p{position:absolute;left:0;right:0;bottom:92px;text-align:center;font:500 13px var(--sans);color:#e8e4dc}
+.s2pro{position:absolute;inset:0;font-family:var(--sans);color:#2b1e16;opacity:0}
+.s2pro .hero{height:150px;overflow:hidden}.s2pro .hero img{width:100%;height:100%;object-fit:cover;object-position:50% 35%}
+.s2pro .av{position:absolute;left:18px;top:124px;width:56px;height:56px;border-radius:50%;background:#f2cf3a;border:4px solid #f9f9f8;display:grid;place-items:center;font:600 18px var(--sans);color:#2b1e16}
+.s2pro .tx{padding:44px 18px 0}
+.s2pro .nm{font:400 22px/1.1 var(--serif)}
+.s2pro .rl{margin-top:4px;font-size:12px;color:#6a645a}
+.s2pro .k{margin-top:16px;font-size:11px;font-weight:600;letter-spacing:.14em;color:#745f00}
+.s2pro .st{margin-top:6px;font:italic 400 15px/1.4 var(--serif);color:#3d3831}
+.s2pro .bt{display:flex;gap:8px;margin-top:16px}
+.s2pro .bt span{flex:1;text-align:center;padding:9px 0;border-radius:99px;font-size:12px;font-weight:600;border:1.5px solid #2b1e16}
+.s2pro .bt span:first-child{background:#2b1e16;color:#f9f9f8}
+.s2flash{position:absolute;inset:0;background:#fff;opacity:0}
+/* scene 3: the café wall */
+.s3wall{position:absolute;left:584px;top:44px;width:190px;height:486px;background:#fff;border-radius:14px;box-shadow:0 16px 32px -20px rgba(43,30,22,.45);font-family:var(--sans)}
+.s3wall h4{margin:0;padding:16px 16px 0;font:600 11px var(--sans);letter-spacing:.14em;color:#745f00}
+.s3wall .t{padding:4px 16px 0;font:400 18px/1.15 var(--serif);color:#2b1e16}
+.s3wall .sub{position:absolute;left:16px;right:12px;font-size:11px;font-weight:600;letter-spacing:.08em;color:#8a8378}
+.s3slot{position:absolute;border:1.5px dashed #d3cfc7;border-radius:3px}
+/* scene 4 */
+.s4card{position:absolute;top:70px;width:226px;height:392px;background:#fff;border-radius:16px;box-shadow:0 16px 32px -22px rgba(43,30,22,.5);font-family:var(--sans);text-align:center}
+.s4card h5{margin:22px 0 0;font:400 26px var(--serif);color:#2b1e16}
+.s4card p{position:absolute;left:16px;right:16px;bottom:22px;margin:0;font-size:14px;line-height:1.45;color:#5a544b}
+.s4plate{position:absolute;left:30px;right:30px;top:230px;padding:8px 6px;background:#f4efe4;border:1px solid #e0d8c6;font:400 15px/1.2 var(--serif);color:#2b1e16}
+.s4plate small{display:block;font:500 11px var(--sans);color:#6a645a;margin-top:3px;letter-spacing:.04em}
+.s4paid{position:absolute;left:50%;top:268px;transform:translateX(-50%);padding:6px 14px;border-radius:99px;background:#6f8f6a;color:#fff;font:600 13px var(--sans);letter-spacing:.04em;white-space:nowrap}
+@media(max-width:900px){
+  #ex{height:400vh}
+  .ex-copy{left:6vw;right:6vw;top:9vh;bottom:4vh;width:auto}.ex-copy h2{font-size:clamp(30px,8vw,40px)}
+  .ex-list{position:relative;min-height:120px;gap:0}
+  .ex-list li{position:absolute;left:0;right:0;bottom:0;opacity:0;padding:14px 16px;border-left:2px solid #745f00;background:rgba(238,238,237,.94);border-radius:14px}
+  .ex-list li.on{opacity:1}
+  #exStage{left:4vw;right:4vw;top:19vh;bottom:31vh}
+  .ex-cap{height:54px;font-size:16px}
+}
 </style>
 <section id="ex" class="light" aria-label="Why ARTINU exists">
   <div class="ex-pin">
-    <div id="exGL" aria-hidden="true"></div>
+    <div id="exStage" aria-hidden="true">
+      <div class="exv"><div class="exb" id="exB">
+
+        <!-- 1 · The right art finds the right people: one street, a photographer, a stranger, a café between them -->
+        <div class="exs" id="ex1">
+          <svg viewBox="0 0 800 600">
+            <rect x="0" y="470" width="800" height="78" rx="12" fill="#e3e2de"/>
+            <line x1="24" y1="510" x2="776" y2="510" stroke="#f9f9f8" stroke-width="3" stroke-dasharray="20 18"/>
+            <rect x="0" y="462" width="800" height="10" rx="3" fill="#d7d5d0"/>
+            <g stroke="#d3d0ca" stroke-width="2">
+              <rect x="34" y="296" width="140" height="168" rx="4" fill="#f9f9f8"/>
+              <rect x="184" y="246" width="86" height="218" rx="4" fill="#f2f1ee"/>
+              <rect x="530" y="268" width="98" height="196" rx="4" fill="#f2f1ee"/>
+              <rect x="638" y="316" width="136" height="148" rx="4" fill="#f9f9f8"/>
+            </g>
+            <g fill="#e6e4df">
+              <rect x="52" y="320" width="30" height="36" rx="2"/><rect x="126" y="320" width="30" height="36" rx="2"/><rect x="52" y="376" width="30" height="36" rx="2"/>
+              <rect x="200" y="270" width="22" height="30" rx="2"/><rect x="232" y="270" width="22" height="30" rx="2"/><rect x="200" y="318" width="22" height="30" rx="2"/><rect x="232" y="318" width="22" height="30" rx="2"/><rect x="200" y="366" width="22" height="30" rx="2"/><rect x="232" y="366" width="22" height="30" rx="2"/>
+              <rect x="546" y="292" width="26" height="32" rx="2"/><rect x="586" y="292" width="26" height="32" rx="2"/><rect x="546" y="342" width="26" height="32" rx="2"/><rect x="586" y="342" width="26" height="32" rx="2"/>
+              <rect x="656" y="340" width="30" height="36" rx="2"/><rect x="726" y="340" width="30" height="36" rx="2"/>
+            </g>
+            <rect x="276" y="232" width="248" height="232" rx="4" fill="#c2593a"/>
+            <text x="400" y="274" text-anchor="middle" style="font:500 25px var(--serif);fill:#f9f9f8;letter-spacing:.3em">CAFÉ</text>
+            <path d="M266 296h268l-14 32H280z" fill="#f2cf3a"/>
+            <path d="M300 296h22l-3 32h-22zM344 296h22l-2 32h-22zM388 296h22l-1 32h-22zM432 296h22v32h-22zM476 296h22l1 32h-22z" fill="#e2b51e"/>
+            <rect x="300" y="340" width="156" height="112" rx="3" fill="#f6e9cf" stroke="#8e3f25" stroke-width="5"/>
+            <rect x="466" y="350" width="40" height="114" rx="2" fill="#8e3f25"/>
+            <circle cx="497" cy="410" r="3" fill="#f2cf3a"/>
+            <!-- "same street" bracket -->
+            <g id="ex1gap">
+              <path d="M108 540v12h604v-12" fill="none" stroke="#8a8378" stroke-width="2"/>
+              <g class="pill" transform="translate(400 0)"><rect y="538" height="30" rx="15" fill="#eeeeed"/><text class="lab" y="558" text-anchor="middle">same street, never met</text></g>
+            </g>
+            <!-- the photographer -->
+            <g id="ex1art" transform="translate(108 468)">
+              <g class="pill"><rect y="-134" height="30" rx="15" fill="#2b1e16"/><text class="lab" y="-113" text-anchor="middle" style="fill:#f9f9f8">a photographer</text></g>
+              <circle cy="-76" r="14" fill="#2b1e16"/><rect x="-17" y="-58" width="34" height="58" rx="15" fill="#2b1e16"/>
+            </g>
+            <!-- the stranger -->
+            <g id="ex1per" transform="translate(706 468)">
+              <g class="pill"><rect y="-134" height="30" rx="15" fill="#6f8f6a"/><text class="lab" y="-113" text-anchor="middle" style="fill:#f9f9f8">someone who'd love it</text></g>
+              <circle cy="-76" r="14" fill="#6f8f6a"/><rect x="-17" y="-58" width="34" height="58" rx="15" fill="#6f8f6a"/>
+              <g id="ex1heart" opacity="0"><circle cx="30" cy="-92" r="19" fill="#fff" stroke="#e7d9d2" stroke-width="2"/><path d="M30-96c-7-6-15-1-12 6 2 5 12 12 12 12s10-7 12-12c3-7-5-12-12-6z" fill="#c2593a"/></g>
+            </g>
+          </svg>
+          <div class="exfr" id="ex1fr" style="left:349px;top:360px;width:58px;height:70px;border-width:4px;padding:4px;opacity:0"></div>
+          <div class="exph" id="ex1ph" style="left:128px;top:398px;width:46px;height:58px"><img src="/rd/img/a-golden.webp" alt="" loading="lazy" decoding="async"></div>
+          <svg viewBox="0 0 800 600"><path id="ex1th" d="M466 392C446 374 410 330 380 358C332 250 200 290 126 398" fill="none" stroke="#d9a400" stroke-width="3.5" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/></svg>
+        </div>
+
+        <!-- 2 · Every piece comes with its person: the label's QR code opens the photographer -->
+        <div class="exs" id="ex2">
+          <svg viewBox="0 0 800 600"><rect x="24" y="14" width="752" height="560" rx="22" fill="#f3f2ef"/></svg>
+          <div class="exfr" id="ex2fr" style="left:98px;top:50px;width:264px;height:330px;border-width:12px;padding:14px"><img src="/rd/img/a-golden.webp" alt="" loading="lazy" decoding="async" style="display:block;width:100%;height:100%;object-fit:cover"></div>
+          <div class="s2lab" id="ex2lab"><b>Golden Hours</b><span>Sanjana Hebbar · SHC003</span><svg viewBox="0 0 25 25" class="exqr"></svg></div>
+          <div class="s2ph" id="ex2ph"><div class="s2scr">
+            <div class="s2pro" id="ex2pro">
+              <div class="hero"><img src="/rd/img/a-golden.webp" alt="" loading="lazy" decoding="async"></div>
+              <div class="av">SH</div>
+              <div class="tx">
+                <div class="nm">Sanjana Hebbar</div>
+                <div class="rl">Photographer on ARTINU</div>
+                <div class="k">THE STORY</div>
+                <div class="st">“A little sunshine captured in golden petals.”</div>
+                <div class="bt"><span>Follow</span><span>More work</span></div>
+              </div>
+            </div>
+            <div class="s2cam" id="ex2cam"><div class="qr"><svg viewBox="0 0 25 25" class="exqr"></svg></div><i class="c1"></i><i class="c2"></i><i class="c3"></i><i class="c4"></i><div class="scan" id="ex2scan"></div><p>Point at the label</p></div>
+            <div class="s2flash" id="ex2fl"></div>
+          </div></div>
+        </div>
+
+        <!-- 3 · Local artists come first: the café's wall fills with neighbours' work, then the city's -->
+        <div class="exs" id="ex3">
+          <svg viewBox="0 0 800 600">
+            <rect x="24" y="44" width="540" height="486" rx="20" fill="#f4f3f0" stroke="#e1dfda" stroke-width="2"/>
+            <g fill="none" stroke="#e2e0db" stroke-linecap="round">
+              <path d="M40 250C160 236 260 300 548 262" stroke-width="12"/><path d="M200 60C232 200 300 330 270 514" stroke-width="12"/>
+              <path d="M40 420C220 380 360 430 548 380" stroke-width="7"/><path d="M420 60C400 180 450 320 400 514" stroke-width="7"/><path d="M40 140C200 160 380 110 548 150" stroke-width="5"/>
+            </g>
+            <path d="M84 312c26-18 64-12 74 10s-18 42-48 38-46-32-26-48z" fill="#dfe3d4"/><path d="M430 196c20-12 52-6 58 12s-14 34-38 30-38-28-20-42z" fill="#dfe3d4"/>
+            <g id="ex3rip" fill="none" stroke="#d9a400" stroke-width="2.5"><circle cx="294" cy="286" r="10" opacity="0"/><circle cx="294" cy="286" r="10" opacity="0"/></g>
+            <text class="nb" x="294" y="340" text-anchor="middle" style="fill:#8e3f25">RAJAJINAGAR</text>
+            <text class="nb" x="400" y="118" text-anchor="middle">MALLESHWARAM</text>
+            <text class="nb" x="146" y="180" text-anchor="middle">BASAVESHWARANAGAR</text>
+            <text class="nb" x="164" y="470" text-anchor="middle">VIJAYANAGAR</text>
+            <text class="nb far" x="470" y="72" text-anchor="middle">YELAHANKA</text>
+            <text class="nb far" x="476" y="512" text-anchor="middle">ELECTRONIC CITY</text>
+            <text class="nb far" x="96" y="92" text-anchor="middle">PEENYA</text>
+            <g id="ex3pins"></g>
+            <g transform="translate(294 288)"><path d="M0 0c-16-20-22-30-22-40a22 22 0 1 1 44 0c0 10-6 20-22 40z" fill="#c2593a"/><path d="M-9-46h14v9a7 7 0 0 1-14 0zM5-43h3a3.5 3.5 0 0 1 0 7h-3" fill="none" stroke="#f9f9f8" stroke-width="2.5"/></g>
+          </svg>
+          <div class="s3wall"><h4>THE CAFÉ'S WALL</h4><div class="t">A café in Rajajinagar</div>
+            <div class="sub" style="top:96px">FROM NEARBY</div><div class="sub" style="top:346px">THEN, ACROSS THE CITY</div>
+            <div class="s3slot" style="left:16px;top:118px;width:74px;height:92px"></div><div class="s3slot" style="left:100px;top:118px;width:74px;height:92px"></div>
+            <div class="s3slot" style="left:16px;top:222px;width:74px;height:92px"></div><div class="s3slot" style="left:100px;top:222px;width:74px;height:92px"></div>
+            <div class="s3slot" style="left:16px;top:368px;width:46px;height:58px"></div><div class="s3slot" style="left:72px;top:368px;width:46px;height:58px"></div><div class="s3slot" style="left:128px;top:368px;width:46px;height:58px"></div>
+          </div>
+          <div id="ex3ph"></div>
+        </div>
+
+        <!-- 4 · Your effort is valued: the hours, the credit, the pay -->
+        <div class="exs" id="ex4">
+          <svg viewBox="0 0 800 600">
+            <g fill="none" stroke="#c9c4ba" stroke-width="2.5" stroke-linecap="round">
+              <path id="ex4a1" d="M250 266h36" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/><path id="ex4a2" d="M514 266h36" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>
+            </g>
+          </svg>
+          <div class="s4card" style="left:18px"><h5>The hours</h5>
+            <svg viewBox="0 0 226 392" style="position:absolute;inset:0">
+              <circle cx="113" cy="176" r="72" fill="#f6f4f0" stroke="#2b1e16" stroke-width="3"/>
+              <g stroke="#2b1e16" stroke-width="3" stroke-linecap="round"><path d="M113 112v10M113 230v10M49 176h10M167 176h10"/></g>
+              <path id="ex4arc" d="M113 116A60 60 0 1 1 112.9 116" fill="none" stroke="#f2cf3a" stroke-width="8" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>
+              <g id="ex4hand"><path d="M113 176V128" stroke="#2b1e16" stroke-width="4" stroke-linecap="round"/></g>
+              <path id="ex4hr" d="M113 176h30" stroke="#2b1e16" stroke-width="5" stroke-linecap="round"/>
+              <circle cx="113" cy="176" r="6" fill="#c2593a"/>
+            </svg>
+            <p>Early starts, long walks, patient edits.</p></div>
+          <div class="s4card" style="left:287px"><h5>Credited</h5>
+            <div class="exfr" style="left:58px;top:78px;width:110px;height:138px;border-width:6px;padding:6px"><img src="/rd/img/a-golden.webp" alt="" loading="lazy" decoding="async" style="display:block;width:100%;height:100%;object-fit:cover"></div>
+            <div class="s4plate" id="ex4plate">Golden Hours<small>PHOTOGRAPH BY SANJANA HEBBAR</small></div>
+            <p>Their name goes up beside the work, wherever it hangs.</p></div>
+          <div class="s4card" style="left:556px"><h5>Paid</h5>
+            <svg viewBox="0 0 226 392" style="position:absolute;inset:0">
+              <circle cx="113" cy="186" r="54" fill="#f2cf3a"/><text x="113" y="186" text-anchor="middle" dominant-baseline="central" style="font:600 26px var(--sans);fill:#2b1e16">SH</text>
+              <g id="ex4coin"><circle cx="113" cy="96" r="26" fill="#e2b51e" stroke="#b58a00" stroke-width="3"/><text x="113" y="97" text-anchor="middle" dominant-baseline="central" style="font:600 26px var(--sans);fill:#5c4500">₹</text></g>
+            </svg>
+            <div class="s4paid" id="ex4paid">✓ Paid to the artist</div>
+            <p>When their work earns, they're paid for it.</p></div>
+        </div>
+
+      </div></div>
+      <p class="ex-cap" id="exCap"></p>
+    </div>
     <div class="ex-copy">
       <h2>Why ARTINU exists</h2>
       <ol class="ex-list" id="exList">
@@ -987,6 +1187,116 @@ a.si{display:inline-flex;align-items:center;min-height:44px}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
+<script>
+/* ======== Why ARTINU exists: four small scenes, one per reason, played by the scroll ========
+   A classic script on purpose: it needs GSAP only, not three.js, so it still runs if the 3D module can't load. */
+(function(){
+  const stage = document.getElementById('exStage'), board = document.getElementById('exB'); if (!stage || !board) return;
+  const view = stage.querySelector('.exv'), cap = document.getElementById('exCap'), $ = id => document.getElementById(id);
+  const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const scenes = [1, 2, 3, 4].map(i => $('ex' + i));
+  const items = [...document.querySelectorAll('#exList li')];
+
+  // the 800×600 board is scaled to fit; labels keep a readable size (see .lab / .nb)
+  const pills = () => board.querySelectorAll('g.pill').forEach(g => { const t = g.querySelector('text'), r = g.querySelector('rect'); try { const w = t.getBBox().width + 30; r.setAttribute('x', -w / 2); r.setAttribute('width', w); } catch (e) {} });
+  const fit = () => { const w = view.clientWidth, h = view.clientHeight; if (!w || !h) return; const s = Math.min(w / 800, h / 600);
+    board.style.setProperty('--s', s); board.style.transform = `translate(${(w - 800 * s) / 2}px,${(h - 600 * s) / 2}px) scale(${s})`; requestAnimationFrame(pills); };
+  fit(); new ResizeObserver(fit).observe(view);
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => requestAnimationFrame(pills));
+  // the label's QR code (the page's own pattern for SHC003)
+  const fillQR = () => { if (!window.__qrCells) return false; const svg = window.__qrCells('SHC003').map(([x, y]) => `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="#2b1e16"/>`).join('');
+    board.querySelectorAll('.exqr').forEach(el => { el.innerHTML = svg; }); return true; };
+  if (!fillQR()) addEventListener('load', fillQR, { once: true });
+
+  // scene 3: photographers' pins on the map and their work flying to the café's wall
+  const NEAR = [[226, 214, 'blr-heart'], [362, 200, 'rain'], [214, 352, 'pitstop'], [376, 352, 'golden']];
+  const FAR = [[470, 96, 'mist'], [92, 128, 'backwaters'], [478, 478, 'river']];
+  const NEAR_SLOT = [[600, 162, 74, 92], [684, 162, 74, 92], [600, 266, 74, 92], [684, 266, 74, 92]];
+  const FAR_SLOT = [[600, 412, 46, 58], [656, 412, 46, 58], [712, 412, 46, 58]];
+  const pinG = $('ex3pins'), phHost = $('ex3ph'), NS = 'http://www.w3.org/2000/svg';
+  const mkPin = ([x, y]) => { const g = document.createElementNS(NS, 'g'); g.setAttribute('transform', `translate(${x} ${y})`);
+    g.innerHTML = '<circle r="15" fill="#fff" stroke="#b9b4ab" stroke-width="2.5"/><rect x="-7" y="-5" width="14" height="10" rx="2" fill="#8a8378"/><circle r="3" fill="#fff"/>'; pinG.appendChild(g); return g; };
+  const mkThumb = (slot, key) => { const d = document.createElement('div'); d.className = 'exph';
+    Object.assign(d.style, { left: slot[0] + 'px', top: slot[1] + 'px', width: slot[2] + 'px', height: slot[3] + 'px', opacity: 0, transformOrigin: '0 0' });
+    d.innerHTML = `<img src="/rd/img/a-${key}.webp" alt="" loading="lazy" decoding="async">`; phHost.appendChild(d); return d; };
+  const nearPins = NEAR.map(mkPin), farPins = FAR.map(mkPin);
+  const nearPh = NEAR.map((p, i) => mkThumb(NEAR_SLOT[i], p[2])), farPh = FAR.map((p, i) => mkThumb(FAR_SLOT[i], p[2]));
+
+  // what the scene is saying, in plain words, at each point of the scroll (scene index + progress)
+  const CAPS = [
+    [0, 'A photographer and someone who would love their work live on the same street, and never meet.'],
+    [.3, 'ARTINU hangs the photograph in the café they both walk past.'],
+    [.68, 'One coffee later, the work has found its person.'],
+    [1, 'Every photograph hangs with a small label and a QR code.'],
+    [1.28, 'Anyone curious can scan it…'],
+    [1.56, '…and meet the photographer: who they are, the story behind the shot, more of their work.'],
+    [2, 'A café in Rajajinagar has a wall to fill.'],
+    [2.16, 'Photographers from Rajajinagar and the streets around it go up first…'],
+    [2.54, '…then work from across Bengaluru.'],
+    [3, 'Behind every photograph are hours nobody sees.'],
+    [3.44, 'At ARTINU those hours are credited: the photographer’s name goes up with the work…'],
+    [3.7, '…and when the work earns, they are paid for it.']
+  ];
+  let capI = -1, capT = 0, lastI = -1;
+  const setCap = v => { let i = 0; CAPS.forEach(([at], j) => { if (v >= at - 1e-6) i = j; }); if (i === capI) return; capI = i;
+    cap.classList.add('out'); clearTimeout(capT); capT = setTimeout(() => { cap.textContent = CAPS[i][1]; cap.classList.remove('out'); }, RM ? 0 : 180); };
+  const setItem = v => { const I = Math.max(0, Math.min(3, Math.floor(v))); if (I === lastI) return; lastI = I; items.forEach((li, j) => li.classList.toggle('on', j === I)); };
+  cap.textContent = CAPS[0][1]; capI = 0; setItem(0);
+
+  if (!window.gsap || !window.ScrollTrigger) { scenes[0].style.opacity = 1; scenes[0].style.visibility = 'visible'; return; }
+  gsap.registerPlugin(ScrollTrigger);
+  const tl = gsap.timeline({ paused: true, defaults: { ease: 'power2.inOut', duration: .1 } });
+  tl.set(scenes[0], { autoAlpha: 1 }, 0);
+  [1, 2, 3].forEach(i => { tl.to(scenes[i - 1], { autoAlpha: 0, duration: .06 }, i - .05).fromTo(scenes[i], { autoAlpha: 0 }, { autoAlpha: 1, duration: .06 }, i - .01); });
+
+  // 1 · the work goes up in the café between them, the stranger walks in, a thread ties all three
+  tl.to('#ex1ph', { keyframes: { x: [0, 118, 229], y: [0, -158, -34], ease: 'none' }, scale: .913, transformOrigin: '0 0', duration: .26, ease: 'power1.inOut' }, .05)
+    .fromTo('#ex1fr', { opacity: 0, scale: .82 }, { opacity: 1, scale: 1, duration: .07 }, .27)
+    .to('#ex1gap', { opacity: 0, duration: .08 }, .36)
+    .to('#ex1per', { x: 482, duration: .28, ease: 'power1.inOut' }, .36)
+    .to('#ex1per', { keyframes: { y: [468, 462, 468, 462, 468, 462, 468, 462, 468] }, duration: .28, ease: 'none' }, .36)
+    .fromTo('#ex1heart', { opacity: 0, scale: .3, transformOrigin: '50% 50%' }, { opacity: 1, scale: 1, duration: .06, ease: 'back.out(3)' }, .65)
+    .to('#ex1th', { strokeDashoffset: 0, duration: .2, ease: 'none' }, .7);
+
+  // 2 · the label's QR code, a phone, and the photographer's page
+  tl.from('#ex2fr', { y: 18, opacity: 0, duration: .1 }, 1.02)
+    .from('#ex2lab', { y: 26, opacity: 0, duration: .08 }, 1.1)
+    .from('#ex2ph', { x: 300, rotation: 9, opacity: 0, duration: .16, ease: 'power3.out' }, 1.18)
+    .to('#ex2scan', { keyframes: { y: [0, 150, 0, 150] }, duration: .2, ease: 'none' }, 1.32)
+    .to('#ex2fl', { opacity: 1, duration: .02 }, 1.52).set('#ex2cam', { autoAlpha: 0 }, 1.54).set('#ex2pro', { opacity: 1 }, 1.54)
+    .to('#ex2fl', { opacity: 0, duration: .05 }, 1.54)
+    .from('#ex2pro .hero, #ex2pro .av, #ex2pro .nm, #ex2pro .rl, #ex2pro .k, #ex2pro .st, #ex2pro .bt', { y: 16, opacity: 0, duration: .07, stagger: .03 }, 1.58);
+
+  // 3 · the café's wall fills: nearby photographers first, then the city
+  const rip = [...document.querySelectorAll('#ex3rip circle')];
+  const lightPin = g => [g.querySelector('circle'), g.querySelector('rect')];
+  tl.from([...nearPins, ...farPins], { scale: 0, transformOrigin: '50% 50%', duration: .06, stagger: .012 }, 2.04)
+    .fromTo(rip[0], { attr: { r: 10 } }, { attr: { r: 200 }, keyframes: { '0%': { opacity: 0 }, '12%': { opacity: .9 }, '100%': { opacity: 0 } }, duration: .28, ease: 'power1.out' }, 2.12);
+  nearPins.forEach((g, i) => { const [c, r] = lightPin(g); tl.to(c, { fill: '#f2cf3a', stroke: '#b58a00', duration: .04 }, 2.16 + i * .03).to(r, { fill: '#2b1e16', duration: .04 }, 2.16 + i * .03); });
+  nearPh.forEach((d, i) => { const [x, y] = NEAR[i], [sx, sy] = NEAR_SLOT[i];
+    tl.fromTo(d, { x: x - 12 - sx, y: y - 15 - sy, scale: .32, opacity: 0 }, { x: 0, y: 0, scale: 1, opacity: 1, duration: .16, ease: 'power2.inOut' }, 2.22 + i * .05); });
+  tl.fromTo(rip[1], { attr: { r: 10 } }, { attr: { r: 360 }, keyframes: { '0%': { opacity: 0 }, '12%': { opacity: .7 }, '100%': { opacity: 0 } }, duration: .3, ease: 'power1.out' }, 2.5);
+  farPins.forEach((g, i) => { const [c, r] = lightPin(g); tl.to(c, { fill: '#f6e39a', stroke: '#c9a227', duration: .04 }, 2.58 + i * .04).to(r, { fill: '#2b1e16', duration: .04 }, 2.58 + i * .04); });
+  farPh.forEach((d, i) => { const [x, y] = FAR[i], [sx, sy] = FAR_SLOT[i];
+    tl.fromTo(d, { x: x - 8 - sx, y: y - 10 - sy, scale: .5, opacity: 0 }, { x: 0, y: 0, scale: 1, opacity: 1, duration: .14 }, 2.62 + i * .05); });
+
+  // 4 · the hours go round, the name goes up, the pay comes in
+  tl.from('#ex4 .s4card', { y: 22, opacity: 0, duration: .07, stagger: .03 }, 3.02)
+    .to('#ex4hand', { rotation: 1080, svgOrigin: '113 176', duration: .3, ease: 'none' }, 3.12)
+    .to('#ex4hr', { rotation: 90, svgOrigin: '113 176', duration: .3, ease: 'none' }, 3.12)
+    .to('#ex4arc', { strokeDashoffset: 0, duration: .3, ease: 'none' }, 3.12)
+    .to('#ex4a1', { strokeDashoffset: 0, duration: .05 }, 3.42)
+    .from('#ex4plate', { y: 28, opacity: 0, duration: .1, ease: 'power3.out' }, 3.47)
+    .to('#ex4a2', { strokeDashoffset: 0, duration: .05 }, 3.64)
+    .from('#ex4coin', { y: -70, opacity: 0, duration: .08, ease: 'power2.in' }, 3.7)
+    .to('#ex4coin', { y: 90, scale: .3, svgOrigin: '113 96', opacity: 0, duration: .08, ease: 'power2.in' }, 3.79)
+    .from('#ex4paid', { scale: .4, opacity: 0, duration: .06, ease: 'back.out(2.5)' }, 3.86)
+    .set({}, {}, 4);
+
+  ScrollTrigger.create({ trigger: '#ex', start: 'top top', end: 'bottom bottom', scrub: RM ? true : .6, animation: tl,
+    onUpdate: s => { const v = s.progress * 4; setItem(v); setCap(v); } });
+})();
+</script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
@@ -1209,207 +1519,6 @@ const ease3=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2, clamp01=v=>Math.min(1,Math.m
     const [cpos,ctar]=camAt(p); const [mx,my]=mouse();
     cp.set(cpos[0]+mx*.25,cpos[1]-my*.12,cpos[2]); ct.set(ctar[0],ctar[1],ctar[2]);
     if(!init){cam.position.copy(cp); init=true;} cam.position.lerp(cp,.12); cam.lookAt(ct); r.render(sc,cam); });
-})();
-
-/* ======== Why ARTINU exists: a neighbourhood where art finds its people ======== */
-(function(){
-  const host = document.getElementById('exGL'); if (!host) return;
-  const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let r; try { r = __gateR(new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })); } catch (e) { return; }
-  r.setPixelRatio(Math.min(devicePixelRatio, host.clientWidth < 820 ? 1.4 : 1.8)); r.outputColorSpace = THREE.SRGBColorSpace;
-  r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = .98; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
-  host.appendChild(r.domElement);
-  const sc = new THREE.Scene(); sc.background = new THREE.Color(0xeeeeed); sc.fog = new THREE.Fog(0xeeeeed, 26, 48);
-  const cam = new THREE.PerspectiveCamera(34, 1, .1, 120);
-  sc.add(new THREE.HemisphereLight(0xffffff, 0xd2d0cd, 1.1));
-  const sun = new THREE.DirectionalLight(0xf1eeea, 1.3); sun.position.set(-8, 14, 9); sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 50 }); sun.shadow.bias = -.0006; sun.shadow.radius = 4; sc.add(sun);
-  const SIZE = 30, ROAD = 3;
-  const GOLD = new THREE.Color(0xf2cf3a), OXIDE = new THREE.Color(0xc2593a), SAGE = new THREE.Color(0x6f8f6a), GREY = new THREE.Color(0x8a8378), INK = new THREE.Color(0x2b1e16);
-
-  // the map: streets, parks and neighbourhood names, painted once
-  const mc = document.createElement('canvas'); mc.width = mc.height = 2048; const m = mc.getContext('2d'); const S = 2048 / SIZE;
-  m.fillStyle = '#e5e5e4'; m.fillRect(0, 0, 2048, 2048);
-  m.fillStyle = '#d9dccf'; [[3, 4, 5, 3], [19, 20, 5, 4], [21, 6, 4, 3], [6, 21, 3, 4]].forEach(([x, y, w, h]) => m.fillRect(x * S, y * S, w * S, h * S));
-  m.strokeStyle = '#cfcdca'; m.lineCap = 'round';
-  for (let i = 0; i <= SIZE; i += ROAD) { m.lineWidth = i % 9 === 0 ? 26 : 12; m.beginPath(); m.moveTo(i * S, 0); m.lineTo(i * S, 2048); m.stroke(); m.beginPath(); m.moveTo(0, i * S); m.lineTo(2048, i * S); m.stroke(); }
-  m.lineWidth = 34; m.strokeStyle = '#cfc6b8'; m.beginPath(); m.moveTo(0, 1650); m.bezierCurveTo(700, 1300, 1300, 900, 2048, 380); m.stroke();
-  m.textAlign = 'center'; m.fillStyle = 'rgba(43,30,22,.42)';
-  const name = (t, x, y) => { m.font = '600 64px "Familjen Grotesk", sans-serif'; m.fillText(t, x * S, y * S); };
-  const mapTex = new THREE.CanvasTexture(mc); mapTex.colorSpace = THREE.SRGBColorSpace; mapTex.anisotropy = 8;
-  const toW = (x, z) => new THREE.Vector3(x - SIZE / 2, 0, z - SIZE / 2);
-  const LABELS = [['Rajajinagar', 15.5, 12.4], ['Malleshwaram', 23.5, 4.5], ['Basaveshwaranagar', 5.5, 12.5], ['Vijayanagar', 8, 25.5]].map(([t, x, z]) => {
-    const c = document.createElement('canvas'); c.width = 640; c.height = 120; const sp = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, opacity: 0, depthWrite: false, depthTest: false }));
-    FONTS_READY.then(() => { const g = c.getContext('2d'); g.font = '600 60px "Familjen Grotesk", sans-serif'; const w = g.measureText(t).width + 56; g.fillStyle = 'rgba(249,249,248,.94)'; g.beginPath(); g.roundRect((640 - w) / 2, 14, w, 92, 46); g.fill(); g.fillStyle = '#2b1e16'; g.textAlign = 'center'; g.fillText(t, 320, 82); const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; sp.material.map = tx; sp.material.needsUpdate = true; });
-    sp.scale.set(3.6, .675, 1); sp.position.copy(toW(x, z)).setY(2.2); sc.add(sp); return sp; });
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(SIZE, SIZE), new THREE.MeshStandardMaterial({ map: mapTex, roughness: 1 }));
-  ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; sc.add(ground);
-
-  // buildings on every block; the café sits in the middle of Rajajinagar
-  const blocks = []; for (let bx = 0; bx < SIZE; bx += ROAD) for (let bz = 0; bz < SIZE; bz += ROAD) blocks.push([bx + ROAD / 2, bz + ROAD / 2]);
-  const CAFE = [15 + 1.5, 15 + 1.5];
-  const bGeo = new THREE.BoxGeometry(1, 1, 1); bGeo.translate(0, .5, 0);
-  const bMat = new THREE.MeshStandardMaterial({ roughness: .85 });
-  const houses = new THREE.InstancedMesh(bGeo, bMat, blocks.length * 2); houses.castShadow = houses.receiveShadow = true;
-  const dummy = new THREE.Object3D(); let hi = 0; const rnd = (a => () => (a = (a * 9301 + 49297) % 233280) / 233280)(7);
-  const tints = [0xf9f9f8, 0xeeedec, 0xe1e0dd, 0xf0efec, 0xd5d4d1];
-  blocks.forEach(([x, z]) => {
-    const cafe = Math.abs(x - CAFE[0]) < .1 && Math.abs(z - CAFE[1]) < .1; const parks = (x > 3 && x < 8 && z > 4 && z < 7) || (x > 19 && x < 24 && z > 20 && z < 24);
-    if (parks) return;
-    for (let k = 0; k < 2; k++) {
-      const w = .9 + rnd() * .5, d = .9 + rnd() * .5, h = cafe ? (k ? 0 : 1.0) : .22 + rnd() * (Math.hypot(x - 15, z - 15) < 6 ? .55 : .9);
-      if (cafe && k) continue;
-      const p = toW(x + (k ? .55 : -.45) * (cafe ? 0 : 1), z + (k ? -.4 : .4) * (cafe ? 0 : 1));
-      dummy.position.copy(p); dummy.scale.set(cafe ? 2 : w, h, cafe ? 2 : d); dummy.rotation.y = 0; dummy.updateMatrix();
-      houses.setMatrixAt(hi, dummy.matrix); houses.setColorAt(hi, new THREE.Color(cafe ? 0xb5532f : tints[Math.floor(rnd() * tints.length)])); hi++;
-    }
-  });
-  houses.count = hi; sc.add(houses);
-  const cafeP = toW(CAFE[0], CAFE[1]);
-  const awning = new THREE.Mesh(new THREE.BoxGeometry(2.2, .08, .5), new THREE.MeshStandardMaterial({ color: 0xf2cf3a, roughness: .6 })); awning.position.set(cafeP.x, .78, cafeP.z + 1.15); awning.castShadow = true; sc.add(awning);
-
-  // three works hovering over the streets, each with its own colour
-  const SHEEN = sheenTexture();
-  const WORKS = [
-    { key: 'golden', at: new THREE.Vector3(cafeP.x, 2.9, cafeP.z), FH: 1.5, tint: GOLD },
-    { key: 'devotion', at: toW(7.5, 10.5).setY(2.3), FH: 1.1, tint: OXIDE },
-    { key: 'mist', at: toW(22.5, 19.5).setY(2.4), FH: 1.1, tint: SAGE }
-  ];
-  WORKS.forEach(w => {
-    const f = makeFrame(w.FH, SHEEN); w.f = f; sc.add(f.grp); f.grp.position.copy(w.at); f.grp.traverse(o => { if (o.isMesh) o.castShadow = true; });
-    mountTexture(w.key, 512, r).then(t => { f.front.material.map = t; f.front.material.needsUpdate = true; });
-    const halo = new THREE.Mesh(new THREE.RingGeometry(.0, .55, 48), new THREE.MeshBasicMaterial({ color: w.tint, transparent: true, opacity: .0, depthWrite: false }));
-    halo.rotation.x = -Math.PI / 2; halo.position.set(w.at.x, .02, w.at.z); sc.add(halo); w.halo = halo;
-  });
-
-  // people walk the streets; some of them are exactly who each work is for
-  const N = 72, people = [];
-  const pGeo = new THREE.CapsuleGeometry(.11, .26, 4, 8); pGeo.translate(0, .24, 0);
-  const crowd = new THREE.InstancedMesh(pGeo, new THREE.MeshStandardMaterial({ roughness: .7 }), N); crowd.castShadow = true; sc.add(crowd);
-  for (let i = 0; i < N; i++) {
-    const alongX = rnd() > .5, lane = Math.floor(rnd() * (SIZE / ROAD + 1)) * ROAD;
-    people.push({ alongX, lane: lane + (rnd() - .5) * .5, t: rnd() * SIZE, v: (.35 + rnd() * .5) * (rnd() > .5 ? 1 : -1), taste: i < 18 ? i % 3 : -1, glow: 0, pos: new THREE.Vector3() });
-  }
-  // artists: gold rings on the ground; the near ones are the local ones
-  const ART = [[13, 11], [18.5, 17.5], [16.5, 12], [12, 18], [4, 26], [27, 3], [26, 26], [3, 3]].map(([x, z], i) => {
-    const p = toW(x, z), g = new THREE.Group(); g.position.copy(p);
-    const body = new THREE.Mesh(pGeo, new THREE.MeshStandardMaterial({ color: INK, roughness: .6 })); body.scale.setScalar(1.25); body.castShadow = true; g.add(body);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(.32, .035, 8, 40), new THREE.MeshBasicMaterial({ color: GOLD, transparent: true, opacity: .9 })); ring.rotation.x = Math.PI / 2; ring.position.y = .03; g.add(ring);
-    sc.add(g); return { g, ring, local: Math.hypot(x - CAFE[0], z - CAFE[1]) < 7, lit: 0 };
-  });
-
-  // threads: a curved line with light flowing along it
-  const SEG = 28;
-  function thread(color, width){
-    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(SEG * 3), 3));
-    const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0, depthWrite: false })); sc.add(line);
-    const dots = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(4 * 3), 3)),
-      new THREE.PointsMaterial({ color, size: width || .2, transparent: true, opacity: 0, depthWrite: false })); sc.add(dots);
-    return { line, dots, a: new THREE.Vector3(), b: new THREE.Vector3(), lift: 2 };
-  }
-  function drawThread(T, op, time, speed){
-    const pa = T.line.geometry.attributes.position, mid = T.a.clone().lerp(T.b, .5); mid.y += T.lift;
-    const c = new THREE.QuadraticBezierCurve3(T.a, mid, T.b);
-    for (let i = 0; i < SEG; i++) { const q = c.getPoint(i / (SEG - 1)); pa.setXYZ(i, q.x, q.y, q.z); } pa.needsUpdate = true;
-    const pd = T.dots.geometry.attributes.position; for (let k = 0; k < 4; k++) { const u = ((time * (speed || .45)) + k / 4) % 1, q = c.getPoint(u); pd.setXYZ(k, q.x, q.y, q.z); } pd.needsUpdate = true;
-    T.line.material.opacity = op * .75; T.dots.material.opacity = op;
-  }
-  const loves = people.map((p, i) => p.taste >= 0 ? thread(WORKS[p.taste].tint) : null);
-  const toArtist = thread(GOLD, .22); toArtist.lift = 1.6;
-  const localThreads = ART.map(() => thread(GOLD, .18));
-
-  // the story card beside the main work
-  const card = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.2), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })); sc.add(card);
-  (async () => { await FONTS_READY; const p = window.artOf('golden'), c = document.createElement('canvas'); c.width = 680; c.height = 480; const x = c.getContext('2d');
-    x.fillStyle = '#f9f9f8'; x.beginPath(); x.roundRect(0, 0, 680, 480, 28); x.fill();
-    x.fillStyle = '#745f00'; x.font = '700 26px "Familjen Grotesk", sans-serif'; x.fillText('The story', 44, 70);
-    x.fillStyle = '#1c1b19'; x.font = '400 54px "Brygada 1918", serif'; x.fillText(p.t, 44, 140);
-    x.fillStyle = '#4a453d'; x.font = '500 30px "Familjen Grotesk", sans-serif'; x.fillText(p.a + ', ' + p.l, 44, 190);
-    x.fillStyle = '#3d3831'; x.font = '400 28px "Familjen Grotesk", sans-serif';
-    const words = (p.c || '').split(' '); let line = '', y = 252; words.forEach(w => { if (x.measureText(line + w).width > 420) { x.fillText(line, 44, y); line = ''; y += 40; } line += w + ' '; }); x.fillText(line, 44, y);
-    const cells = window.__qrCells ? window.__qrCells(p.id) : null; if (cells) { const n = cells.length, sz = 150 / n; x.fillStyle = '#1c1b19'; cells.forEach((row, i) => row.forEach((v, j) => { if (v) x.fillRect(490 + j * sz, 300 + i * sz, sz + .5, sz + .5); })); }
-    x.fillStyle = '#4a453d'; x.font = '600 24px "Familjen Grotesk", sans-serif'; x.fillText('Scan to meet the artist', 44, 430);
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; card.material.map = t; card.material.needsUpdate = true; })();
-
-  // ripples from the café for "local first"
-  const ripples = [0, 1, 2].map(() => { const m2 = new THREE.Mesh(new THREE.RingGeometry(.96, 1, 96), new THREE.MeshBasicMaterial({ color: GOLD, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide })); m2.rotation.x = -Math.PI / 2; m2.position.set(cafeP.x, .03, cafeP.z); sc.add(m2); return m2; });
-  // effort: hour ticks wind around the main work; hearts rise from the crowd
-  const TICKS = 60, ticks = new THREE.InstancedMesh(new THREE.BoxGeometry(.03, .16, .02), new THREE.MeshBasicMaterial({ color: GOLD, transparent: true, opacity: .95 }), TICKS); sc.add(ticks);
-  const hc = document.createElement('canvas'); hc.width = hc.height = 64; const hx = hc.getContext('2d'); hx.fillStyle = '#c2593a'; hx.beginPath(); hx.moveTo(32, 54); hx.bezierCurveTo(4, 34, 10, 6, 32, 20); hx.bezierCurveTo(54, 6, 60, 34, 32, 54); hx.fill();
-  const hearts = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(40 * 3), 3)), new THREE.PointsMaterial({ map: new THREE.CanvasTexture(hc), size: .28, transparent: true, opacity: 0, depthWrite: false })); sc.add(hearts);
-  const heartSeed = Array.from({ length: 40 }, () => ({ i: Math.floor(rnd() * N), o: rnd() }));
-  const glow = new THREE.Mesh(new THREE.CircleGeometry(1.15, 48), new THREE.MeshBasicMaterial({ color: GOLD, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); sc.add(glow);
-
-  // camera: one keyframe per reason
-  const W0 = WORKS[0].at;
-  const KEYS = [
-    { p: new THREE.Vector3(10, 10.5, 13.5), t: new THREE.Vector3(0, .6, 0) },
-    { p: new THREE.Vector3(W0.x + 2.4, 3.3, W0.z + 5.6), t: new THREE.Vector3(W0.x + 1.15, 2.7, W0.z) },
-    { p: new THREE.Vector3(cafeP.x + .01, 21, cafeP.z + 7), t: new THREE.Vector3(cafeP.x, 0, cafeP.z) },
-    { p: new THREE.Vector3(W0.x - 1.6, 3.2, W0.z + 5), t: new THREE.Vector3(W0.x, 2.7, W0.z) }
-  ];
-  const KEYS_N = [
-    { p: new THREE.Vector3(9, 13, 15), t: new THREE.Vector3(0, .4, 0) },
-    { p: new THREE.Vector3(W0.x + 1.7, 3.2, W0.z + 8.2), t: new THREE.Vector3(W0.x + .95, 2.5, W0.z) },
-    { p: new THREE.Vector3(cafeP.x + .01, 26, cafeP.z + 8), t: new THREE.Vector3(cafeP.x, 0, cafeP.z) },
-    { p: new THREE.Vector3(W0.x - 1.2, 3.1, W0.z + 7), t: new THREE.Vector3(W0.x, 2.4, W0.z) }
-  ];
-  let narrow = false;
-  const fit = () => { const w = host.clientWidth, h = host.clientHeight; if (!w) return; r.setSize(w, h, false); cam.aspect = w / h; narrow = w < 900;
-    cam.fov = narrow ? 44 : 34; if (!narrow) cam.setViewOffset(w, h, -w * .17, 0, w, h); else cam.clearViewOffset(); cam.updateProjectionMatrix(); };
-  fit(); new ResizeObserver(fit).observe(host);
-
-  // the four reasons follow the scroll
-  let P = 0; const items = [...document.querySelectorAll('#exList li')], tag = document.getElementById('exTag'); let lastI = -1;
-  const TAGS = ['Works matched to the people who will love them', 'Golden Hours, by Sanjana Hebbar', 'Rajajinagar and the neighbourhoods around it', 'Hours of work, made visible'];
-  if (window.ScrollTrigger) ScrollTrigger.create({ trigger: '#ex', start: 'top top', end: 'bottom bottom', scrub: true, onUpdate: s => { P = s.progress; } });
-  const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  let T = 0, last = performance.now(); const camP = KEYS[0].p.clone(), camT = KEYS[0].t.clone();
-  (function loop(now){
-    requestAnimationFrame(loop); const dt = Math.min(.05, (now - last) / 1000); last = now; T += RM ? 0 : dt;
-    const seg = P * 4, I = clamp(Math.floor(seg), 0, 3), local = seg - I;
-    if (I !== lastI) { lastI = I; items.forEach((li, j) => li.classList.toggle('on', j === I)); if (tag) tag.textContent = TAGS[I]; }
-    // camera glides to the keyframe of the current reason
-    const KK = narrow ? KEYS_N : KEYS;
-    const from = KK[Math.max(0, I - 1)], to = KK[I], k = I === 0 ? 1 : ease(clamp(local / .45, 0, 1));
-    const tp = from.p.clone().lerp(to.p, k), tt = from.t.clone().lerp(to.t, k);
-    if (I === 0 && !RM) tp.applyAxisAngle(new THREE.Vector3(0, 1, 0), Math.sin(T * .08) * .12);
-    const ck = 1 - Math.exp(-dt * (RM ? 60 : 4)); camP.lerp(tp, ck); camT.lerp(tt, ck); cam.position.copy(camP); cam.lookAt(camT);
-    const w1 = I === 0 ? clamp(local * 3, 0, 1) : clamp(1 - (seg - 1) * 3, 0, 1);       // matching threads
-    const w2 = I === 1 ? clamp(local * 3, 0, 1) * clamp((1 - local) * 6, 0, 1) : 0;      // story + artist
-    const w3 = I === 2 ? clamp(local * 2.5, 0, 1) * clamp((1 - local) * 6, 0, 1) : 0;    // local first
-    const w4 = I === 3 ? clamp(local * 2.2, 0, 1) : 0;                                    // effort
-    // works face the camera and bob a little
-    WORKS.forEach((w, i) => { const g = w.f.grp; g.position.y = w.at.y + Math.sin(T * 1.1 + i) * .06; g.lookAt(cam.position.x, g.position.y, cam.position.z);
-      w.halo.material.opacity = .35 * (w1 + (i === 0 ? w2 + w4 : 0)); w.halo.scale.setScalar(1 + Math.sin(T * 2 + i) * .08); });
-    // crowd walks; matched people glow in the colour of their work and get a thread
-    people.forEach((p, i) => {
-      p.t += p.v * dt; if (p.t > SIZE) p.t -= SIZE; if (p.t < 0) p.t += SIZE;
-      p.pos.copy(p.alongX ? toW(p.t, p.lane) : toW(p.lane, p.t));
-      dummy.position.copy(p.pos); dummy.scale.setScalar(1); dummy.rotation.set(0, p.alongX ? (p.v > 0 ? Math.PI / 2 : -Math.PI / 2) : (p.v > 0 ? 0 : Math.PI), 0); dummy.updateMatrix(); crowd.setMatrixAt(i, dummy.matrix);
-      const want = p.taste >= 0 ? w1 : 0; p.glow += (want - p.glow) * (1 - Math.exp(-dt * 5));
-      const col = GREY.clone(); if (p.taste >= 0) col.lerp(WORKS[p.taste].tint, p.glow); crowd.setColorAt(i, col);
-      const L = loves[i]; if (L) { L.a.copy(WORKS[p.taste].f.grp.position).setY(WORKS[p.taste].f.grp.position.y - WORKS[p.taste].FH * .5); L.b.copy(p.pos).setY(.5); drawThread(L, p.glow, T + i * .13); }
-    });
-    crowd.instanceMatrix.needsUpdate = true; crowd.instanceColor.needsUpdate = true;
-    // the story: card unfolds, light runs from the work back to its artist
-    card.position.set(W0.x + 1.75, W0.y - .05, W0.z + .3); card.lookAt(cam.position); card.material.opacity = w2; card.scale.setScalar(.85 + .15 * w2);
-    toArtist.a.copy(WORKS[0].f.grp.position); toArtist.b.copy(ART[0].g.position).setY(.5); drawThread(toArtist, w2, T, .7);
-    // local first: ripples spread, nearby artists light up and send their work in first
-    LABELS.forEach((l, j) => { l.material.opacity = Math.max(w3, w1 * .55); });
-    ripples.forEach((rp, j) => { const u = ((T * .35) + j / 3) % 1; rp.scale.setScalar(.5 + u * 9); rp.material.opacity = w3 * (1 - u) * .8; });
-    ART.forEach((a, j) => { const want = (w3 > 0 ? (a.local ? 1 : .15) : .7) * (w2 > 0 && j === 0 ? 1 : 1); a.lit += (want - a.lit) * (1 - Math.exp(-dt * 4));
-      a.ring.material.opacity = .25 + a.lit * .75; a.ring.scale.setScalar(1 + (a.local ? w3 : 0) * (.3 + Math.sin(T * 4 + j) * .15));
-      const LT = localThreads[j]; LT.a.copy(a.g.position).setY(.4); LT.b.copy(WORKS[0].f.grp.position); LT.lift = 2.5; drawThread(LT, a.local ? w3 : 0, T + j * .3, .5); });
-    // effort: ticks wind round the frame, hearts rise, a warm glow behind the work
-    const shown = Math.floor(TICKS * clamp(w4 * 1.15, 0, 1)), g0 = WORKS[0].f.grp;
-    for (let i = 0; i < TICKS; i++) { const a = i / TICKS * Math.PI * 2, R = 1.25; dummy.position.set(Math.sin(a) * R, Math.cos(a) * R, -.05); dummy.rotation.set(0, 0, -a); dummy.scale.setScalar(i < shown ? 1 : .0001); dummy.updateMatrix();
-      dummy.matrix.premultiply(g0.matrixWorld); ticks.setMatrixAt(i, dummy.matrix); }
-    ticks.instanceMatrix.needsUpdate = true;
-    const hp = hearts.geometry.attributes.position; heartSeed.forEach((h, j) => { const p = people[h.i].pos, u = ((T * .3) + h.o) % 1; hp.setXYZ(j, p.x, .6 + u * 2.4, p.z); }); hp.needsUpdate = true; hearts.material.opacity = w4 * .95;
-    glow.position.copy(g0.position).add(new THREE.Vector3(0, 0, 0)); glow.quaternion.copy(g0.quaternion); glow.translateZ(-.12); glow.material.opacity = 0; glow.visible = false;
-    r.render(sc, cam);
-  })(performance.now());
 })();
 
 /* ======== Footer: the ARTINU logo as a 3D object ======== */

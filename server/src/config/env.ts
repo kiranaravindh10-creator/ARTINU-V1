@@ -50,6 +50,13 @@ const schema = z.object({
   AUTH_DRIVER: z.enum(['local', 'supabase']).default('local'),
   JWT_SECRET: z.string().min(16).default('artinu-development-secret-change-me-32'),
   JWT_EXPIRES_IN: z.string().default('7d'),
+  /**
+   * "Continue with Google" on the sign-in page: the OAuth client ID from Google
+   * Cloud (Web application type, ending .apps.googleusercontent.com). Public by
+   * design - no secret is needed for the ID-token flow. Unset, the Google
+   * button is hidden and password sign-in works as before.
+   */
+  GOOGLE_CLIENT_ID: z.string().optional(),
 
   STORAGE_DRIVER: z.enum(['local', 'supabase', 'cloudinary', 's3']).default('local'),
   STORAGE_LOCAL_DIR: z.string().default('./uploads'),

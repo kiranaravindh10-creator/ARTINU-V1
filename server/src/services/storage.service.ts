@@ -394,6 +394,11 @@ export async function storeImageSetFromBuffer(
   return withScreenCopies(original);
 }
 
+/** The screen copies of a photograph already stored (its `buffer` still in hand). */
+export async function screenCopiesFor(original: StoredFile): Promise<Record<number, string>> {
+  return (await withScreenCopies(original)).variants;
+}
+
 async function withScreenCopies(original: StoredFile): Promise<StoredImageSet> {
   if (!original.buffer) return { original, variants: {} };
 

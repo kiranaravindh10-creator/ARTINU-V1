@@ -13,7 +13,7 @@ import { Photo } from '@/components/ui/photo';
 import { errorMessage } from '@/lib/api';
 import { catalogService } from '@/services/catalog.service';
 import { formatBytes, isHeicFile, readImageSizeOrZero } from '@/lib/utils';
-import { MAX_PHOTO_BYTES, MAX_PHOTO_LABEL, sendPhoto } from '@/lib/photo-upload';
+import { MAX_PHOTO_BYTES, MAX_PHOTO_LABEL, sendPhoto, sendQueue } from '@/lib/photo-upload';
 import { cn } from '@/lib/utils';
 
 /**
@@ -81,6 +81,12 @@ interface Picked {
   preview: string;
   /** Where the file landed once sent, so a retry does not send it again. */
   url?: string;
+  /**
+   * The file starts going up the moment it is picked, while the photographer
+   * writes its title and story - so Publish usually has nothing left to send.
+   * Resolves to where it landed, or undefined if it failed (Publish then sends it).
+   */
+  sending?: Promise<string | undefined>;
   name: string;
   size: number;
   width: number;
@@ -106,6 +112,8 @@ export default function ArtistUploadPage() {
 
   const [picked, setPicked] = React.useState<Picked[]>([]);
   const [published, setPublished] = React.useState(0);
+  const [sent, setSent] = React.useState<Record<string, 'sending' | 'done' | 'failed'>>({});
+  const sendEarly = React.useMemo(() => sendQueue('/artworks/photo', 2), []);
   const [dragging, setDragging] = React.useState(false);
 
   // Local previews hold memory until they are let go.
@@ -140,8 +148,9 @@ export default function ArtistUploadPage() {
     mutationFn: async (photos: Picked[]): Promise<UploadOutcome[]> => {
       setPublished(0);
       const settled = await settleWithLimit(photos, UPLOAD_CONCURRENCY, async (photo) => {
-          // The file first, as bytes (up to 50 MB); then its details.
-          if (!photo.url) photo.url = (await sendPhoto('/artworks/photo', photo.file)).url;
+          // The file first, as bytes (up to 50 MB) - usually already sent in the
+          // background since it was picked; then its details.
+          if (!photo.url) photo.url = (await photo.sending) ?? (await sendPhoto('/artworks/photo', photo.file)).url;
           const input: ArtworkUploadInput = {
             title: photo.title.trim(),
             description: null,
@@ -163,7 +172,10 @@ export default function ArtistUploadPage() {
           .catch((error: unknown) => {
             // Refused (or the upload expired): the sent file is gone, so a retry sends it again.
             const status = (error as { response?: { status?: number } })?.response?.status;
-            if (status && status >= 400 && status < 500 && status !== 429) photo.url = undefined;
+            if (status && status >= 400 && status < 500 && status !== 429) {
+              photo.url = undefined;
+              photo.sending = undefined;
+            }
             throw error;
           });
         setPublished((count) => count + 1);
@@ -251,12 +263,25 @@ export default function ArtistUploadPage() {
         server reads the real ones out of the converted JPEG.
       */
       const { width, height } = await readImageSizeOrZero(preview);
+      const id = newId();
+      setSent((current) => ({ ...current, [id]: 'sending' }));
+      const sending = sendEarly(file).then(
+        (done) => {
+          setSent((current) => ({ ...current, [id]: 'done' }));
+          return done.url;
+        },
+        () => {
+          setSent((current) => ({ ...current, [id]: 'failed' }));
+          return undefined;
+        },
+      );
       setPicked((current) => [
         ...current,
         {
-          id: newId(),
+          id,
           file,
           preview,
+          sending,
           name: file.name,
           size: file.size,
           width,
@@ -462,6 +487,7 @@ export default function ArtistUploadPage() {
                 <PhotoCard
                   key={photo.id}
                   photo={photo}
+                  sent={sent[photo.id]}
                   errors={errors[photo.id]}
                   onChange={(patch) => updatePhoto(photo.id, patch)}
                   onRemove={() => removePhoto(photo.id)}
@@ -571,12 +597,14 @@ export default function ArtistUploadPage() {
 
 function PhotoCard({
   photo,
+  sent,
   errors,
   onChange,
   onRemove,
   onAddTag,
 }: {
   photo: Picked;
+  sent?: 'sending' | 'done' | 'failed';
   errors?: { title?: string; location?: string; story?: string };
   onChange: (patch: Partial<Picked>) => void;
   onRemove: () => void;
@@ -608,6 +636,16 @@ function PhotoCard({
             >
               <X className="size-4" />
             </button>
+            {sent && (
+              <span
+                className={
+                  'absolute bottom-2 left-2 rounded-full px-2 py-0.5 text-[0.6875rem] font-medium ' +
+                  (sent === 'done' ? 'bg-[#6f8f6a] text-white' : 'bg-ink/75 text-canvas')
+                }
+              >
+                {sent === 'done' ? 'Uploaded' : sent === 'sending' ? 'Uploading…' : 'Uploads on publish'}
+              </span>
+            )}
           </div>
           <dl className="mt-3 space-y-1 text-xs">
             <div className="flex justify-between gap-2">

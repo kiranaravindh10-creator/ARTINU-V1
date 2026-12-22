@@ -1,4 +1,4 @@
-import { phoneSignInSchema, signInSchema, type PhoneSignInInput, type SignInInput } from '@artinu/shared';
+import { phoneSignInSchema, signInSchema, type AuthSession, type PhoneSignInInput, type SignInInput } from '@artinu/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 import { Mail, Phone } from 'lucide-react';
@@ -14,6 +14,7 @@ import { Input, PasswordInput } from '@/components/ui/input';
 import { SegmentedList, SegmentedTrigger, Tabs, TabsContent } from '@/components/ui/tabs';
 import { homePathForRole, useAuth } from '@/contexts/AuthContext';
 import { errorMessage } from '@/lib/api';
+import { GoogleSignInButton } from '@/features/auth/components/GoogleSignInButton';
 import { IMAGES } from '@/lib/images';
 import { authService, type OtpChallenge } from '@/services/auth.service';
 
@@ -77,6 +78,16 @@ export default function SignInPage() {
     });
   };
 
+  const finish = (session: AuthSession) => {
+    setSession(session, { remember });
+    toast.success('Welcome back');
+    // Derive the destination from the session we just received, not from
+    // useAuth().homePath — that reads state React has not committed yet, so
+    // it would still be the signed-out value and land everyone on the
+    // public home page.
+    navigate(next || homePathForRole(session.user.role), { replace: true });
+  };
+
   const signIn = useMutation({
     mutationFn: (input: SignInInput) => authService.signIn(input),
     onSuccess: (result) => {
@@ -84,14 +95,14 @@ export default function SignInPage() {
         goToOtp(result.challenge);
         return;
       }
-      setSession(result.session, { remember });
-      toast.success('Welcome back');
-      // Derive the destination from the session we just received, not from
-      // useAuth().homePath — that reads state React has not committed yet, so
-      // it would still be the signed-out value and land everyone on the
-      // public home page.
-      navigate(next || homePathForRole(result.session.user.role), { replace: true });
+      finish(result.session);
     },
+    onError: (error) => toast.error(errorMessage(error)),
+  });
+
+  const google = useMutation({
+    mutationFn: (credential: string) => authService.signInWithGoogle(credential),
+    onSuccess: finish,
     onError: (error) => toast.error(errorMessage(error)),
   });
 
@@ -150,6 +161,8 @@ export default function SignInPage() {
           </div>
         }
       >
+        <GoogleSignInButton onCredential={(credential) => google.mutate(credential)} busy={google.isPending} />
+
         <Tabs defaultValue="email">
           <SegmentedList className="w-full">
             <SegmentedTrigger value="email" className="flex-1 gap-1.5">

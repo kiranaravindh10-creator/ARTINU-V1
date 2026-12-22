@@ -51,6 +51,25 @@ export async function sendPhoto(
   }
 }
 
+/**
+ * A sender that keeps at most `concurrency` photographs going up at once - for
+ * starting uploads in the background as soon as photographs are picked.
+ */
+export function sendQueue(path: string, concurrency = 2) {
+  let active = 0;
+  const waiting: Array<() => void> = [];
+  return async (file: File): Promise<SentPhoto> => {
+    while (active >= concurrency) await new Promise<void>((wake) => waiting.push(wake));
+    active += 1;
+    try {
+      return await sendPhoto(path, file);
+    } finally {
+      active -= 1;
+      waiting.shift()?.();
+    }
+  };
+}
+
 /** Runs `task` over `items`, `limit` at a time, keeping order. Stops at the first failure. */
 export async function eachWithLimit<T, R>(
   items: T[],

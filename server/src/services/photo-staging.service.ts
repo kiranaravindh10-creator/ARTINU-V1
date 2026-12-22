@@ -5,7 +5,8 @@ import {
   MAX_UPLOAD_BYTES,
   removeStored,
   removeVariants,
-  storeImageSetFromBuffer,
+  screenCopiesFor,
+  storeImageBuffer,
   type StorageFolder,
   type StoredFile,
 } from '@/services/storage.service';
@@ -24,13 +25,20 @@ import { logger } from '@/utils/logger';
  * request, on a server with 512 MB of memory.
  *
  * So each photograph now goes up on its own, as bytes (no base64), and is
- * stored, checked and given its screen copies right away - the same work the
- * form used to do on submit, spread over the uploads. The form then sends only
- * the addresses. What is remembered here is what that later step needs without
- * reading the file back: its size, its screen copies and its camera date.
+ * stored and checked right away. The form then sends only the addresses. What
+ * is remembered here is what that later step needs without reading the file
+ * back: its size, its screen copies and its camera date.
  *
- * Only one photograph is processed at a time (see `queue`), so several people
- * uploading at once wait their turn instead of running the server out of memory.
+ * FAST REPLY. The upload is answered as soon as the original is stored. Its
+ * screen copies (400/800/1600 px) - the slow part on the API's small CPU - are
+ * made straight after, in the background, while the browser is already sending
+ * the next photograph. Whatever needs them (the form's submit, a Studio
+ * publish) waits on `variantsReady`, which is usually done by then.
+ *
+ * One original is stored at a time and one set of copies made at a time (see
+ * `serial`), and at most two
+ * wait for their copies (see `MAX_WAITING`), so several people uploading at
+ * once wait their turn instead of running the server out of memory.
  *
  * Kept in memory on purpose. If the API restarts between an upload and the
  * submit, the application still works - setup reads the file back from storage,
@@ -42,7 +50,10 @@ export interface StagedPhoto {
   /** 'application' for the public form, otherwise the uploading user's id. */
   owner: string;
   original: Omit<StoredFile, 'buffer'>;
+  /** Filled in when `variantsReady` settles. */
   variants: Record<number, string>;
+  /** Resolves once the screen copies are stored (empty if they could not be made). */
+  variantsReady: Promise<Record<number, string>>;
   cameraDate: string | null;
   bytes: number;
   stagedAt: number;
@@ -52,12 +63,34 @@ const staged = new Map<string, StagedPhoto>();
 const KEEP_FOR_MS = 24 * 60 * 60 * 1000;
 const MAX_HELD = 3000;
 
-let queue: Promise<unknown> = Promise.resolve();
-/** Run heavy image work one job at a time. */
-function oneAtATime<T>(task: () => Promise<T>): Promise<T> {
-  const run = queue.then(task, task);
-  queue = run.catch(() => undefined);
-  return run;
+/** A queue that runs its jobs one at a time. */
+function serial() {
+  let tail: Promise<unknown> = Promise.resolve();
+  return <T>(task: () => Promise<T>): Promise<T> => {
+    const run = tail.then(task, task);
+    tail = run.catch(() => undefined);
+    return run;
+  };
+}
+/*
+  Two queues, so they overlap: storing an original (mostly sending it to
+  storage) does not wait behind the previous photograph's screen copies (CPU
+  work), and vice versa.
+*/
+const storeOneAtATime = serial();
+const copyOneAtATime = serial();
+
+/** Photographs whose copies are still being made - each holds its file in memory. */
+let waiting = 0;
+const MAX_WAITING = 2;
+const settled: Array<() => void> = [];
+function copyDone(): void {
+  waiting -= 1;
+  settled.splice(0).forEach((wake) => wake());
+}
+/** Back-pressure: with copies for two photographs still pending, the next upload waits its turn. */
+async function roomToWait(): Promise<void> {
+  while (waiting >= MAX_WAITING) await new Promise<void>((wake) => settled.push(wake));
 }
 
 export async function stagePhoto(input: {
@@ -68,20 +101,37 @@ export async function stagePhoto(input: {
   fileName?: string;
   photographerId?: string;
 }): Promise<{ url: string; width: number | null; height: number | null; bytes: number }> {
-  const set = await oneAtATime(() =>
-    storeImageSetFromBuffer(input.buffer, input.contentType, input.folder, input.fileName, input.photographerId),
+  await roomToWait();
+  const stored = await storeOneAtATime(() =>
+    storeImageBuffer(input.buffer, input.contentType, input.folder, input.fileName, input.photographerId),
   );
-  const { buffer, ...original } = set.original;
+  const { buffer, ...original } = stored;
   const camera = buffer ? suggestionFromScan(scanJpeg(buffer)) : null;
 
-  staged.set(original.url, {
+  // The copies are made next, in the background; the reply does not wait for them.
+  waiting += 1;
+  const variantsReady = copyOneAtATime(() => screenCopiesFor(stored))
+    .catch((error) => {
+      logger.warn('Could not make screen copies for an upload', error);
+      return {} as Record<number, string>;
+    })
+    .then((variants) => {
+      entry.variants = variants;
+      stored.buffer = undefined; // let the file's bytes go
+      return variants;
+    })
+    .finally(copyDone);
+
+  const entry: StagedPhoto = {
     owner: input.owner,
     original,
-    variants: set.variants,
+    variants: {},
+    variantsReady,
     cameraDate: camera?.status === 'found' ? camera.date : null,
     bytes: input.buffer.byteLength,
     stagedAt: Date.now(),
-  });
+  };
+  staged.set(original.url, entry);
   trim();
 
   return {
@@ -111,9 +161,22 @@ export function claimStaged(url: string, owner: string): StagedPhoto | null {
   return entry;
 }
 
+/** A staged photograph's copies, waited for - but never for more than `limitMs`. */
+export async function copiesOf(entry: StagedPhoto, limitMs = 90_000): Promise<Record<number, string>> {
+  let timer: NodeJS.Timeout | undefined;
+  const late = new Promise<Record<number, string>>((resolve) => {
+    timer = setTimeout(() => resolve(entry.variants), limitMs);
+  });
+  try {
+    return await Promise.race([entry.variantsReady, late]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function discard(entry: StagedPhoto): Promise<void> {
   await removeStored(entry.original.path).catch(() => undefined);
-  await removeVariants(entry.variants).catch(() => undefined);
+  await removeVariants(await entry.variantsReady.catch(() => entry.variants)).catch(() => undefined);
 }
 
 function trim(): void {

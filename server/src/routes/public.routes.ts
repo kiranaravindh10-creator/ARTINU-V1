@@ -14,7 +14,7 @@ import { now } from '@/utils/ids';
 import { recordAudit } from '@/services/audit.service';
 import { sendConsultationReceived, sendMail } from '@/services/email.service';
 import { onboardApplication, type PreparedPhoto } from '@/services/artist-onboarding.service';
-import { claimStaged, rawPhotoBody, stagePhoto } from '@/services/photo-staging.service';
+import { claimStaged, copiesOf, rawPhotoBody, stagePhoto } from '@/services/photo-staging.service';
 import { env } from '@/config/env';
 import { logger } from '@/utils/logger';
 import { notify, notifyRole } from '@/services/notification.service';
@@ -273,7 +273,8 @@ publicRouter.post(
             prepared.set(value, {
               width: staged.original.width ?? null,
               height: staged.original.height ?? null,
-              variants: staged.variants,
+              // made in the background after each upload - usually long done by now
+              variants: await copiesOf(staged),
               cameraDate: staged.cameraDate,
             });
           }
