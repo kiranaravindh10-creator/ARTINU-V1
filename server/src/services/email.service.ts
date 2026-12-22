@@ -109,8 +109,45 @@ function describeSendgridError(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+/**
+ * Resend's HTTP API. Plain fetch over HTTPS - no SDK and, unlike SMTP, no
+ * outbound mail port, which Render's free web services block. A refusal comes
+ * back as JSON `{ name, message }`; that message is what reaches the log.
+ */
+async function sendWithResend(message: MailMessage, html: string): Promise<void> {
+  const response = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      // Guarded by env.MAIL_PROVIDER resolution, so the key is present here.
+      Authorization: `Bearer ${env.RESEND_API_KEY!}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      from: env.mailFrom,
+      to: [message.to],
+      // Same blind archive semantics as the other transports.
+      ...(env.MAIL_ARCHIVE ? { bcc: [env.MAIL_ARCHIVE] } : {}),
+      ...(env.MAIL_REPLY_TO ? { reply_to: env.MAIL_REPLY_TO } : {}),
+      subject: message.subject,
+      text: renderText(message),
+      html,
+    }),
+    signal: AbortSignal.timeout(20_000),
+  });
+  if (response.ok) return;
+  const detail = (await response.json().catch(() => null)) as { name?: string; message?: string } | null;
+  throw new Error(
+    `Resend ${response.status}` + (detail?.message ? `: ${detail.message}` : detail?.name ? `: ${detail.name}` : ''),
+  );
+}
+
 /** Hands the rendered message to whichever provider is configured. */
 async function deliver(message: MailMessage, html: string): Promise<void> {
+  if (env.MAIL_PROVIDER === 'resend') {
+    await sendWithResend(message, html);
+    return;
+  }
+
   if (env.MAIL_PROVIDER === 'sendgrid') {
     const from = parseAddress(env.mailFrom);
     await sendgridClient().send({
