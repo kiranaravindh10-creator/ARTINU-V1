@@ -50,8 +50,8 @@ async function withoutMustChangePassword<T>(
 
 /** The API must never return a password hash — every response goes through here. */
 export function sanitizeUser(user: StoredUser): User {
-  const { passwordHash: _passwordHash, phone: _phone, ...rest } = user;
-  return rest;
+  const { passwordHash: _passwordHash, phone, ...rest } = user;
+  return { ...rest, hasMobile: Boolean(phone && phone.trim()) };
 }
 
 export async function profileFor(userId: string): Promise<Profile | null> {

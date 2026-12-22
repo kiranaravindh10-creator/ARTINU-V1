@@ -1,10 +1,10 @@
-import { profileUpdateSchema } from '@artinu/shared';
+import { mobileUpdateSchema, normalizeMobile, profileUpdateSchema } from '@artinu/shared';
 import { Router } from 'express';
 import { z } from 'zod';
-import { db } from '@/database/db';
+import { db, writesAreLocked } from '@/database/db';
 import { asyncHandler, requireAuth, validate } from '@/middleware/index';
 import { paginate } from '@/database/table';
-import { HttpError, notFound } from '@/utils/errors';
+import { conflict, HttpError, notFound } from '@/utils/errors';
 import { now } from '@/utils/ids';
 import { profileFor, sanitizeUser } from '@/services/auth.service';
 import { storeBase64 } from '@/services/storage.service';
@@ -62,6 +62,34 @@ userRouter.patch(
     }
 
     res.json(await db.profiles.update(profile.id, { ...patch, updatedAt: now() }));
+  }),
+);
+
+/*
+  Every account must have a mobile number. Registration always asked for one,
+  but accounts set up from an application, by staff, or signed into with
+  Google could have none - so after signing in, the app asks for it here and
+  does not continue until it is saved (see MobileGate on the client).
+*/
+userRouter.post(
+  '/me/mobile',
+  requireAuth,
+  validate(mobileUpdateSchema),
+  asyncHandler(async (req, res) => {
+    if (writesAreLocked()) throw new HttpError(503, 'ARTINU is in read-only mode right now - please add your number later.', 'read_only');
+    const { phone } = req.valid as { phone: string };
+    const mobile = normalizeMobile(phone)!;
+    const last10 = mobile.replace(/\D/g, '').slice(-10);
+    const [taken] = await db.users.find({
+      filter: (candidate) => candidate.id !== req.user!.id && (candidate.phone ?? '').replace(/\D/g, '').endsWith(last10),
+      limit: 1,
+    });
+    if (taken) throw conflict('That mobile number is already on another ARTINU account. Use a different number, or contact hello@artinu.in.');
+
+    const user = await db.users.update(req.user!.id, { phone: mobile });
+    const profile = await profileFor(req.user!.id);
+    if (profile && !profile.phone) await db.profiles.update(profile.id, { phone: mobile, updatedAt: now() } as never).catch(() => undefined);
+    res.json({ user: sanitizeUser(user) });
   }),
 );
 

@@ -9,6 +9,7 @@ import { TooltipProvider } from '@/components/ui/menu';
 import { AuthProvider } from '@/contexts/AuthContext';
 import { CartProvider } from '@/contexts/CartContext';
 import { ContentSSEProvider } from '@/components/ContentSSEProvider';
+import { MobileGate } from '@/components/MobileGate';
 import { ReadOnlyBanner } from '@/components/ReadOnlyBanner';
 import { SessionRestoreSignal } from '@/components/SessionRestoreSignal';
 import { SupportSessionBanner } from '@/components/support/SupportSessionBanner';
@@ -48,6 +49,8 @@ export function AppProviders({
                 {/* Above everything while the server is in read-only mode. */}
                 <ReadOnlyBanner />
                 {children}
+                {/* Asks for a mobile number when a signed-in account has none. */}
+                <MobileGate />
                 <Toaster
                   position="bottom-right"
                   gap={10}

@@ -42,6 +42,32 @@ export const passwordSchema = z
   .regex(/[0-9]/, 'Include a number');
 
 /**
+ * A mobile number every account must have (asked for after sign-in when it is
+ * missing). An Indian mobile is 10 digits starting 6-9, typed with or without
+ * +91 or a leading 0, and is stored as "+91 98765 43210". A number from
+ * another country is accepted when typed with its + country code.
+ * Returns null when the text is not a mobile number.
+ */
+export function normalizeMobile(raw: string): string | null {
+  const text = (raw ?? '').trim();
+  let digits = text.replace(/\D/g, '');
+  if (digits.length === 12 && digits.startsWith('91')) digits = digits.slice(2);
+  else if (digits.length === 11 && digits.startsWith('0')) digits = digits.slice(1);
+  if (/^[6-9]\d{9}$/.test(digits)) return `+91 ${digits.slice(0, 5)} ${digits.slice(5)}`;
+  const all = text.replace(/\D/g, '');
+  if (text.startsWith('+') && !text.startsWith('+91') && all.length >= 8 && all.length <= 15) return `+${all}`;
+  return null;
+}
+
+export const mobileUpdateSchema = z.object({
+  phone: z
+    .string()
+    .trim()
+    .min(1, 'Enter your mobile number')
+    .refine((value) => normalizeMobile(value) !== null, 'Enter a 10-digit mobile number (or include the country code, e.g. +44…)'),
+});
+
+/**
  * One phone rule for every form that asks for one.
  *
  * The pattern accepts the shapes people actually type — +91 98765 43210,
@@ -800,6 +826,7 @@ export const announcementSchema = z.object({
 export type SignInInput = z.infer<typeof signInSchema>;
 export type SignUpInput = z.infer<typeof signUpSchema>;
 export type PhoneSignInInput = z.infer<typeof phoneSignInSchema>;
+export type MobileUpdateInput = z.infer<typeof mobileUpdateSchema>;
 export type OtpVerifyInput = z.infer<typeof otpVerifySchema>;
 export type RegisterStep1Input = z.infer<typeof registerStep1Schema>;
 export type RegisterStep2Input = z.infer<typeof registerStep2Schema>;
