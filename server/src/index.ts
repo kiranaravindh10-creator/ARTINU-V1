@@ -4,6 +4,7 @@ import { lockWrites, restoredFromDisk } from '@/database/db';
 import { ensureSeeded } from '@/database/seed';
 import { reconcileReviewQueue } from '@/services/moderation-queue.service';
 import { startScheduler } from '@/services/scheduler.service';
+import { startOneOffMail } from '@/services/one-off-mail.service';
 import { startVariantBackfill } from '@/services/image-variants-backfill.service';
 import { logger } from '@/utils/logger';
 
@@ -55,6 +56,9 @@ async function main() {
     // succeeds would leave a second copy of the process sweeping for birthdays
     // on every failed cold start.
     startScheduler();
+
+    // Photographer emails an operator has asked for (see one-off-mail.service).
+    startOneOffMail();
 
     // Older photographs with no resized copies get them, in the background.
     startVariantBackfill();
