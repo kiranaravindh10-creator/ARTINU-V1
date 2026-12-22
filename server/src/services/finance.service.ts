@@ -18,6 +18,7 @@ import {
   RECOGNISED_EXPENSE_STATUSES,
   ROLE_MODULES,
   toPaise,
+  type BillingInvoice,
   type BranchScope,
   type Client,
   type Expense,
@@ -1078,6 +1079,28 @@ export async function ledger(filter: LedgerFilter, scope: BranchScope): Promise<
     }
   }
 
+  // Paid bills (Console → Billing): the part not already recorded against the order.
+  const billed = await billedMoney(scope, payments, lookup);
+  for (const entry of billed.paid) {
+    if (entry.paise <= 0) continue;
+    const { bill } = entry;
+    entries.push({
+      id: `BILL-${bill.id}`,
+      date: entry.date,
+      type: 'offline_collection',
+      direction: 'in',
+      amount: fromPaise(entry.paise),
+      status: 'succeeded',
+      description: `Bill ${bill.number}${bill.plan ? ` · ${bill.plan}` : ''}`,
+      reference: bill.number,
+      method: bill.paymentMethod ?? null,
+      verification: 'staff',
+      source: { kind: 'billing_invoice', id: bill.id, orderId: bill.orderId ?? null },
+      orderReference: entry.order?.reference ?? null,
+      counterparty: entry.name,
+    });
+  }
+
   const q = filter.q?.trim().toLowerCase();
   return entries
     .filter((entry) => (!filter.from && !filter.to) || inRange(entry.date, filter.from, filter.to))
@@ -1093,6 +1116,59 @@ export async function ledger(filter: LedgerFilter, scope: BranchScope): Promise<
           .includes(q),
     )
     .sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id));
+}
+
+// ── Bills (Console → Billing) ────────────────────────────────────────────────
+
+/*
+  Bills raised in Billing are money too. A paid bill is money in on the day it
+  was paid; an unpaid one is money still to come in. A bill raised for an order
+  speaks for that order: the order is no longer counted as owed on its own (the
+  bill's total, after any discount, is what the customer owes), and money
+  already recorded against the order is not counted a second time.
+
+  A bill not tied to an order belongs to no branch's orders, so it is counted
+  only in the all-branches view.
+*/
+type BilledMoney = { bill: BillingInvoice; order: Order | null; paise: number; name: string; key: string; city: string; date: string };
+
+async function billedMoney(scope: BranchScope, payments: Payment[], lookup: Lookups) {
+  const bills = (await db.billingInvoices.find().catch(() => [] as BillingInvoice[])).filter((bill) => bill.status !== 'cancelled');
+  // What is already recorded against each order, net of refunds.
+  const recorded = new Map<string, number>();
+  for (const payment of payments) {
+    if (payment.status !== 'succeeded' && payment.status !== 'refunded') continue;
+    const net = toPaise(payment.amount) - (payment.status === 'refunded' ? toPaise(payment.refundedAmount ?? payment.amount) : 0);
+    recorded.set(payment.orderId, (recorded.get(payment.orderId) ?? 0) + net);
+  }
+  const ordersCovered = new Set<string>();
+  const paid: BilledMoney[] = [];
+  const unpaid: BilledMoney[] = [];
+  // Oldest first, so money already on an order is set against its earliest bill.
+  const ordered = [...bills].sort((a, b) => String(a.invoiceDate).localeCompare(String(b.invoiceDate)) || Number(a.sequence) - Number(b.sequence));
+  for (const bill of ordered) {
+    const order = bill.orderId ? (lookup.orderById.get(bill.orderId) ?? null) : null;
+    if (order ? !inBranchScope(scope, order.branch) : !scope.all) continue;
+    const total = toPaise(Number(bill.total));
+    let paise = total;
+    if (order) {
+      ordersCovered.add(order.id);
+      const already = recorded.get(order.id) ?? 0;
+      paise = Math.max(0, total - already);
+      recorded.set(order.id, Math.max(0, already - total));
+    }
+    const entry: BilledMoney = {
+      bill,
+      order,
+      paise,
+      name: order ? customerName(order, lookup.spaceById, lookup.clientById) : bill.billTo.name,
+      key: order ? (order.clientId ?? order.spaceId) : `bill:${bill.clientId ?? bill.billTo.name.trim().toLowerCase()}`,
+      city: bill.billTo.city?.trim() || (order ? lookup.spaceById.get(order.spaceId)?.city?.trim() : '') || 'Unknown',
+      date: String(bill.status === 'paid' ? (bill.paidAt ?? bill.invoiceDate) : bill.invoiceDate).slice(0, 10),
+    };
+    (bill.status === 'paid' ? paid : unpaid).push(entry);
+  }
+  return { paid, unpaid, ordersCovered };
 }
 
 // ── Dashboard ────────────────────────────────────────────────────────────────
@@ -1143,6 +1219,19 @@ export async function financeDashboard(scope: BranchScope) {
         if (entry) entry.amount -= refundPaise;
       }
     }
+  }
+
+  // Paid bills: money in on the day each was paid (see billedMoney).
+  const billed = await billedMoney(scope, payments, lookup);
+  for (const entry of billed.paid) {
+    if (entry.paise <= 0) continue;
+    collected += entry.paise;
+    const month = monthOf(entry.date);
+    collectedByMonth.set(month, (collectedByMonth.get(month) ?? 0) + entry.paise);
+    collectedByCity.set(entry.city, (collectedByCity.get(entry.city) ?? 0) + entry.paise);
+    const customer = collectedByCustomer.get(entry.key) ?? { name: entry.name, amount: 0 };
+    customer.amount += entry.paise;
+    collectedByCustomer.set(entry.key, customer);
   }
 
   // Money out: expense payments net of reversals, by payment date.
@@ -1208,7 +1297,7 @@ export async function financeDashboard(scope: BranchScope) {
   const verifying = { count: 0, paise: 0 };
 
   for (const order of orders) {
-    if (order.status === 'cancelled') continue;
+    if (order.status === 'cancelled' || billed.ordersCovered.has(order.id)) continue;
     const money = orderMoney(order, paymentsByOrder.get(order.id) ?? []);
     const owed = toPaise(money.outstanding);
     if (owed <= 0) continue;
@@ -1227,6 +1316,12 @@ export async function financeDashboard(scope: BranchScope) {
     if (payment.status !== 'verifying') continue;
     verifying.count += 1;
     verifying.paise += toPaise(payment.amount);
+  }
+  // Unpaid bills: waiting for the customer to pay.
+  for (const entry of billed.unpaid) {
+    if (entry.paise <= 0) continue;
+    awaiting.count += 1;
+    awaiting.paise += entry.paise;
   }
 
   // Order contribution, only where costs have actually been recorded.
@@ -1281,8 +1376,10 @@ export async function financeDashboard(scope: BranchScope) {
     if (order.status === 'cancelled') continue;
     const slot = branchSlot(order.branch);
     slot.orders += 1;
-    slot.balanceDue += toPaise(orderMoney(order, paymentsByOrder.get(order.id) ?? []).outstanding);
+    if (!billed.ordersCovered.has(order.id)) slot.balanceDue += toPaise(orderMoney(order, paymentsByOrder.get(order.id) ?? []).outstanding);
   }
+  for (const entry of billed.paid) branchSlot(entry.order?.branch).collected += entry.paise;
+  for (const entry of billed.unpaid) branchSlot(entry.order?.branch).balanceDue += entry.paise;
   for (const payment of payments) {
     if (payment.status !== 'succeeded' && payment.status !== 'refunded') continue;
     const slot = branchSlot(lookup.orderById.get(payment.orderId)?.branch);
@@ -1528,6 +1625,10 @@ export async function buildReport(
       const net = toPaise(payment.amount) - (payment.status === 'refunded' ? toPaise(payment.refundedAmount ?? payment.amount) : 0);
       collections.set(city, (collections.get(city) ?? 0) + net);
     }
+    for (const entry of (await billedMoney(scope, scoped.payments, lookup)).paid) {
+      if (entry.paise <= 0 || ((from || to) && !inRange(entry.date, from, to))) continue;
+      collections.set(entry.city, (collections.get(entry.city) ?? 0) + entry.paise);
+    }
     return {
       title,
       columns: ['Basis', 'Branch / city', 'Count', 'Amount (₹)'],
@@ -1548,15 +1649,29 @@ export async function buildReport(
     paymentsByOrder.set(payment.orderId, list);
   }
 
+  const billed = await billedMoney(scope, payments, lookup);
+
   if (key === 'collections') {
+    const billRows = billed.paid
+      .filter((entry) => entry.paise > 0 && ((!from && !to) || inRange(entry.date, from, to)))
+      .map((entry) => ({ date: entry.date, cells: [
+        entry.date,
+        entry.bill.number,
+        entry.order?.reference ?? null,
+        entry.name,
+        'bill',
+        entry.bill.paymentMethod ?? null,
+        fromPaise(entry.paise),
+        0,
+        'paid',
+        entry.bill.createdByEmail ?? null,
+        'Staff',
+      ] as Cell[] }));
     const rows = payments
       .filter((payment) => payment.status === 'succeeded' || payment.status === 'refunded')
       .filter((payment) => (!from && !to) || inRange(collectionDate(payment), from, to))
       .sort((a, b) => collectionDate(b).localeCompare(collectionDate(a)));
-    return {
-      title,
-      columns: ['Date', 'Payment reference', 'Order', 'Customer', 'Provider', 'Method', 'Amount (₹)', 'Refunded (₹)', 'Status', 'Recorded by', 'Verified by'],
-      rows: rows.map((payment) => {
+    const paymentRows = rows.map((payment) => {
         const order = lookup.orderById.get(payment.orderId);
         const gateway = (payment.provider === 'razorpay' || payment.provider === 'stripe') && payment.gatewayPaymentId;
         return [
@@ -1572,13 +1687,22 @@ export async function buildReport(
           payment.recordedByEmail ?? null,
           gateway ? 'Payment gateway' : 'Staff',
         ] as Cell[];
-      }),
+      });
+    // Payments and paid bills together, newest first.
+    const merged = [
+      ...rows.map((payment, index) => ({ date: collectionDate(payment), cells: paymentRows[index]! })),
+      ...billRows,
+    ].sort((a, b) => b.date.localeCompare(a.date));
+    return {
+      title,
+      columns: ['Date', 'Payment reference', 'Order', 'Customer', 'Provider', 'Method', 'Amount (₹)', 'Refunded (₹)', 'Status', 'Recorded by', 'Verified by'],
+      rows: merged.map((row) => row.cells),
     };
   }
 
   if (key === 'outstanding') {
     const rows = orders
-      .filter((order) => order.status !== 'cancelled')
+      .filter((order) => order.status !== 'cancelled' && !billed.ordersCovered.has(order.id))
       .filter((order) => (!from && !to) || inRange(istDate(order.placedAt), from, to))
       .map((order) => ({ order, money: orderMoney(order, paymentsByOrder.get(order.id) ?? []) }))
       .filter((row) => row.money.outstanding > 0)
@@ -1586,16 +1710,31 @@ export async function buildReport(
     return {
       title,
       columns: ['Order', 'Customer', 'Placed', 'Status', 'Payment terms', 'Total (₹)', 'Paid (₹)', 'Outstanding (₹)'],
-      rows: rows.map(({ order, money: m }) => [
-        order.reference,
-        customerName(order, lookup.spaceById, lookup.clientById),
-        istDate(order.placedAt),
-        ORDER_STATUS_LABELS[order.status] ?? order.status,
-        order.paymentTerms ? ORDER_PAYMENT_TERMS_LABELS[order.paymentTerms] : null,
-        m.total,
-        sum([m.paid, -m.refunded]),
-        m.outstanding,
-      ]),
+      rows: [
+        ...rows.map(({ order, money: m }) => [
+          order.reference,
+          customerName(order, lookup.spaceById, lookup.clientById),
+          istDate(order.placedAt),
+          ORDER_STATUS_LABELS[order.status] ?? order.status,
+          order.paymentTerms ? ORDER_PAYMENT_TERMS_LABELS[order.paymentTerms] : null,
+          m.total,
+          sum([m.paid, -m.refunded]),
+          m.outstanding,
+        ]),
+        // Unpaid bills from Billing.
+        ...billed.unpaid
+          .filter((entry) => entry.paise > 0 && ((!from && !to) || inRange(entry.date, from, to)))
+          .map((entry) => [
+            entry.order ? `${entry.bill.number} (${entry.order.reference})` : entry.bill.number,
+            entry.name,
+            entry.date,
+            'Bill unpaid',
+            null,
+            Number(entry.bill.total),
+            fromPaise(toPaise(Number(entry.bill.total)) - entry.paise),
+            fromPaise(entry.paise),
+          ] as Cell[]),
+      ],
     };
   }
 

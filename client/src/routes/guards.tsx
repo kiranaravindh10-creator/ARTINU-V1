@@ -1,20 +1,13 @@
 import { INTERNAL_ROLES, ROLE_MODULES, hasPermission, type Permission, type Role } from '@artinu/shared';
 import * as React from 'react';
 import { Link, Navigate, Outlet, useLocation } from '@/lib/router';
-import { Logo } from '@/components/layout/Logo';
+import { StorySplash } from '@/components/story/StorySplash';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
 
-/** Full-page hold while the stored token is exchanged for a session. */
+/** Full-page hold while the stored token is exchanged for a session: a short painted story (see StorySplash). */
 export function BootSplash() {
-  return (
-    <div className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-canvas">
-      <Logo size="large" asLink={false} className="animate-pulse" />
-      <span className="font-label text-[0.625rem] uppercase tracking-[0.18em] text-subtle">
-        Preparing your space
-      </span>
-    </div>
-  );
+  return <StorySplash />;
 }
 
 /**
