@@ -343,6 +343,14 @@ export default function ConsoleUserDetailPage() {
         {/* ── Account ───────────────────────────────────────────────── */}
         <Block label="Account">
           <dl className="grid grid-cols-2 gap-x-6 gap-y-4 text-sm">
+            <Detail term="Email">
+              <a href={`mailto:${user.email}`} className="break-all text-ink underline-offset-2 hover:underline">
+                {user.email}
+              </a>
+              <span className={user.emailVerified ? 'block text-xs text-muted' : 'block text-xs text-warning'}>
+                {user.emailVerified ? 'Verified' : 'Not verified yet'}
+              </span>
+            </Detail>
             <Detail term="User ID">
               <span className="font-mono text-xs">{user.id}</span>
             </Detail>

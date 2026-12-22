@@ -7,6 +7,8 @@ import { Skeleton } from '@/components/ui/display';
 import { cn } from '@/lib/utils';
 import { ShareButton } from '@/features/public/components/ShareSheet';
 
+const FRAME_MOULDING = 'linear-gradient(145deg, #3a332d 0%, #16120f 42%, #0b0907 100%)';
+
 const RATIO: Record<string, string> = {
   portrait: 'aspect-[3/4]',
   square: 'aspect-square',
@@ -46,6 +48,7 @@ export function ArtworkCard({
   priority = false,
   action,
   badge,
+  framed = false,
 }: {
   artwork: ArtworkWithArtist;
   onOpen?: (artwork: ArtworkWithArtist) => void;
@@ -59,6 +62,11 @@ export function ArtworkCard({
   action?: React.ReactNode;
   /** A mark over the photograph's top-left corner, such as "Framed · café". */
   badge?: React.ReactNode;
+  /**
+   * Drawn in the house frame - dark moulding, cream mat - the way the gallery
+   * shows a photograph that hangs on a café wall.
+   */
+  framed?: boolean;
 }) {
   const saved = wishlisted ?? artwork.wishlisted ?? false;
   const [shape, setShape] = React.useState<string>(artwork.orientation);
@@ -105,6 +113,18 @@ export function ArtworkCard({
     </Photo>
   );
 
+  // The house frame, as the gallery and the Console picker draw it: a dark
+  // moulding with a cream mat inside, the photograph sitting in the mat.
+  const shown = framed ? (
+    <div className="p-[7px]" style={{ background: FRAME_MOULDING }}>
+      <div className="bg-[#f7f4ee] p-[6%]" style={{ boxShadow: 'inset 1px 1px 3px rgb(20 18 15 / 0.25)' }}>
+        {media}
+      </div>
+    </div>
+  ) : (
+    media
+  );
+
   return (
     <article className={cn('group relative', className)}>
       {onOpen ? (
@@ -114,7 +134,7 @@ export function ArtworkCard({
           aria-label={`View ${artwork.title} by ${artwork.artist?.name ?? 'ARTINU artist'}`}
           className="block w-full overflow-hidden rounded-sm text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bronze focus-visible:ring-offset-2"
         >
-          {media}
+          {shown}
         </button>
       ) : (
         <Link
@@ -122,11 +142,13 @@ export function ArtworkCard({
           className="block overflow-hidden rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bronze focus-visible:ring-offset-2"
           aria-label={`${artwork.title} by ${artwork.artist?.name ?? 'ARTINU artist'}`}
         >
-          {media}
+          {shown}
         </Link>
       )}
 
-      {badge && <div className="pointer-events-none absolute left-3 top-3">{badge}</div>}
+      {/* Inside a frame the marks sit on the photograph, clear of the moulding. */}
+      {/* A right edge too, so a long café name truncates before the share button. */}
+      {badge && <div className={cn('pointer-events-none absolute', framed ? 'left-3 right-12 top-3 sm:left-6 sm:right-14 sm:top-6' : 'left-3 right-12 top-3')}>{badge}</div>}
 
       {/*
         Share, on the tile itself.
@@ -141,11 +163,12 @@ export function ArtworkCard({
           artwork={artwork}
           onFallback={onShare}
           className={cn(
-            'absolute top-3 flex size-9 items-center justify-center rounded-full backdrop-blur-sm transition-all duration-300',
+            'absolute flex size-9 items-center justify-center rounded-full backdrop-blur-sm transition-all duration-300',
             'bg-canvas/80 text-ink opacity-0 hover:bg-canvas group-hover:opacity-100',
             'focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bronze',
             '[@media(hover:none)]:opacity-100',
-            onToggleWishlist ? 'right-14' : 'right-3',
+            framed ? 'top-3 sm:top-6' : 'top-3',
+            onToggleWishlist ? (framed ? 'right-14 sm:right-[4.25rem]' : 'right-14') : framed ? 'right-3 sm:right-6' : 'right-3',
           )}
         />
       )}
@@ -157,7 +180,8 @@ export function ArtworkCard({
           aria-label={saved ? `Remove ${artwork.title} from wishlist` : `Save ${artwork.title} to wishlist`}
           aria-pressed={saved}
           className={cn(
-            'absolute right-3 top-3 flex size-9 items-center justify-center rounded-full backdrop-blur-sm transition-all duration-300',
+            'absolute flex size-9 items-center justify-center rounded-full backdrop-blur-sm transition-all duration-300',
+            framed ? 'right-3 top-3 sm:right-6 sm:top-6' : 'right-3 top-3',
             'focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bronze',
             saved
               ? 'bg-canvas text-bronze opacity-100'

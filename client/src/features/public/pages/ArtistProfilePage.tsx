@@ -294,7 +294,8 @@ export default function ArtistProfilePage() {
                       key={artwork.id}
                       artwork={artwork}
                       onShare={photoShare.open}
-                      badge={<FramedBadge items={framed.byArtwork.get(artwork.id)} />}
+                      badge={<FramedBadge items={framed.byArtwork.get(artwork.id)} className="max-w-full" />}
+                      framed={Boolean(framed.byArtwork.get(artwork.id)?.length)}
                     />
                   ))}
                 </ArtworkMasonry>

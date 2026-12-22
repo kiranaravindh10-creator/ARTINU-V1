@@ -226,12 +226,10 @@ body.menu-open .m-links a{opacity:1;transform:none}
 .card.onwall .ph img{inset:6%;width:88%;height:88%;box-shadow:0 0 0 1px rgba(20,18,15,.14)}
 .card.onwall:hover .ph img{transform:none}
 .card .wallmark{position:absolute;left:9px;top:9px;z-index:2;max-width:calc(100% - 18px);padding:5px 9px;border-radius:999px;background:rgba(248,247,246,.94);color:var(--ink);font:600 11px var(--sans);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 4px 12px -6px rgba(20,18,15,.4)}
-.card .pick~.wallmark{top:40px}
 .card .add{position:absolute;right:9px;bottom:9px;z-index:2;height:34px;padding:0 13px 0 11px;border-radius:999px;border:0;background:rgba(248,247,246,.94);color:var(--ink);font:600 13px var(--sans);display:flex;align-items:center;gap:6px;cursor:pointer;box-shadow:0 6px 16px rgba(0,0,0,.2);opacity:0;transform:translateY(6px);transition:opacity .3s,transform .3s,background .3s,color .3s}
 .card .add i{font-style:normal;font-size:16px;line-height:1}
 .card:hover .add,.card .add:focus-visible,.card .add.on{opacity:1;transform:none}
 .card .add.on{background:var(--ink);color:var(--cream)}
-.card .pick{position:absolute;left:9px;top:9px;z-index:2;padding:5px 9px;border-radius:999px;background:rgba(43,30,22,.78);color:var(--gold-bright);font:700 11px var(--mono)}
 .card h3{font:400 16px/1.25 var(--serif);margin-top:10px;color:var(--ink)}
 .card p{font-size:13px;line-height:1.4;color:var(--mid-grey);margin-top:3px}
 .card p a{color:inherit;text-decoration:none}
@@ -323,7 +321,7 @@ body.menu-open .m-links a{opacity:1;transform:none}
 @media (prefers-reduced-motion:reduce){.card .ph,.card .ph img,.card .ph::after{transition:none}}
 
 /* the story label in the viewer */
-.lb-sl{margin:14px 0 4px;font:600 13px var(--sans);color:var(--gold-l)}
+.lb-sl{margin:14px 0 4px;font:600 13px var(--sans);color:var(--gold-text)}
 /* more than photographs */
 #forms{padding:14vh 6vw}
 .af2-head{display:flex;justify-content:space-between;align-items:end;gap:4vw;flex-wrap:wrap}
@@ -949,7 +947,6 @@ const F={
  'rain':{cat:['street','lifestyle'],mood:'moody',color:'stone',room:['cafe','home'],tag:['monsoon','street']},
  'silhouettes':{cat:['minimal','abstract'],mood:'dramatic',color:'sienna',room:['office','cafe'],tag:['sky','golden hour']}};
 const ORDER=Object.keys(F);
-const PICKS=new Set(['backwaters']);
 const SLUG={'Ayush V M':'ayush-v-m','Shijo Antony':'shijo-antony','Varshini.V':'varshiniv','Thridham':'thridham','Jayashree':'jayashree','Sanjana Hebbar':'sanjana-hebbar','Varun JP':'varun-jp','Sudeep':'sudeep','Ananya Sharma':'ananya-sharma','Yashaswi':'yashaswi','Omkar Clicks':'omkar-clicks','Thanay':'thanay','Kdot':'kdot'};
 const L={cat:{architecture:'Architecture',nature:'Nature',places:'Places',travel:'Travel',people:'People',street:'Street',lifestyle:'Lifestyle',minimal:'Minimal',abstract:'Abstract'},
   mood:{warm:'Warm',bright:'Bright',serene:'Serene',moody:'Moody',dramatic:'Dramatic',nostalgic:'Nostalgic'},
@@ -966,7 +963,7 @@ const ITEMS=ORDER.map((k,i)=>{ const p=art(k), f=F[k];
 const onWall=k=>(typeof ONWALL!=='undefined'&&ONWALL[k])||'';
 const grid=$('#grid');
 grid.innerHTML=ITEMS.map(({k,p})=>`<article class="card${onWall(k)?' onwall':''}" data-k="${k}"><div class="pw"><div class="ph" tabindex="0" role="button" aria-label="View ${esc(p.t)} by ${esc(p.a)}"><img src="${p.img}" alt="${esc(p.t)} by ${esc(p.a)}" loading="lazy"></div>
-  ${PICKS.has(k)?'<span class="pick">Curator’s pick</span>':''}${onWall(k)?'<span class="wallmark" title="Framed and on show at '+esc(onWall(k))+'">On the wall · '+esc(onWall(k))+'</span>':''}<button class="add" type="button" aria-pressed="false" aria-label="Add ${esc(p.t)} to your wall"><i>+</i><span>My wall</span></button></div>
+  ${onWall(k)?'<span class="wallmark" title="Framed and on show at '+esc(onWall(k))+'">On the wall · '+esc(onWall(k))+'</span>':''}<button class="add" type="button" aria-pressed="false" aria-label="Add ${esc(p.t)} to your wall"><i>+</i><span>My wall</span></button></div>
   <h3>${esc(p.t)}</h3><p><a href="/artists/${SLUG[p.a]||''}">${esc(p.a)}</a>, ${esc(p.l)}</p></article>`).join('');
 const cards=$$('#grid .card'), byK=Object.fromEntries(cards.map(c=>[c.dataset.k,c]));
 if(!REDUCED&&matchMedia('(hover:hover)').matches) cards.forEach(c=>{ const ph=c.querySelector('.ph');
