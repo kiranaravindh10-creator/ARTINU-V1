@@ -58,6 +58,18 @@ export const authService = {
     return isChallenge(data) ? { challenge: data } : { session: data };
   },
 
+  /** Whether "Continue with Google" is switched on, and the client ID for Google's button. */
+  async googleConfig(): Promise<{ clientId: string | null }> {
+    const { data } = await api.get<{ clientId: string | null }>('/auth/google/config');
+    return data;
+  },
+
+  /** Signs in with the ID token Google's button hands back. */
+  async signInWithGoogle(credential: string): Promise<AuthSession> {
+    const { data } = await api.post<AuthSession>('/auth/google', { credential });
+    return data;
+  },
+
   async signInWithPhone(input: PhoneSignInInput): Promise<OtpChallenge> {
     const { data } = await api.post<OtpChallenge>('/auth/sign-in/phone', input);
     return data;

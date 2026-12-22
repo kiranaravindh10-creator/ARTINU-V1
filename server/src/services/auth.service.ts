@@ -79,7 +79,23 @@ export async function verifyCredentials(email: string, plain: string): Promise<S
   // endpoint cannot be used to discover which emails have accounts.
   const rejection = unauthorized('That email and password do not match.');
   if (!user) throw rejection;
-  if (!bcrypt.compareSync(plain, user.passwordHash)) throw rejection;
+  // Async, so checking one password does not hold up every other request on
+  // the server while it runs (the sync version blocked for its whole ~1 s on
+  // Render's small instance).
+  if (!(await bcrypt.compare(plain, user.passwordHash))) throw rejection;
+  assertCanSignIn(user);
+  recordSignIn(user);
+  return user;
+}
+
+/**
+ * The account rules every way of signing in shares - password and Google.
+ *
+ * Enforcement is checked here, at the credential gate, so it cannot be
+ * bypassed by any client. The reason recorded when the decision was made is
+ * included: an account told only "suspended" has nothing to appeal against.
+ */
+export function assertCanSignIn(user: StoredUser): void {
   /*
     Enforcement is checked here, at the credential gate, so it cannot be
     bypassed by any client. The reason recorded when the decision was made is
@@ -102,11 +118,18 @@ export async function verifyCredentials(email: string, plain: string): Promise<S
   if (user.status === 'pending_ceo_approval') {
     throw unauthorized('This account is awaiting administrative approval.');
   }
+}
 
-  // Read-only mode signs people in without recording it: the last-login
-  // time is the one thing a password sign-in writes.
-  if (!writesAreLocked()) await db.users.update(user.id, { lastLoginAt: now() });
-  return user;
+/**
+ * The last-login time, written without making the person wait for it - it is
+ * a record, not part of signing in, and it was a whole extra database round
+ * trip on every sign-in. Read-only mode signs people in without recording it.
+ */
+export function recordSignIn(user: StoredUser): void {
+  if (writesAreLocked()) return;
+  void db.users.update(user.id, { lastLoginAt: now() }).catch((error) =>
+    logger.warn('Could not record the last sign-in time', error),
+  );
 }
 
 export async function createUser(input: {
@@ -135,7 +158,7 @@ export async function createUser(input: {
     role: input.role,
     status: input.emailVerified ? 'verified' : 'pending_verification',
     emailVerified: input.emailVerified ?? false,
-    passwordHash: bcrypt.hashSync(input.password, 10),
+    passwordHash: await bcrypt.hash(input.password, 10),
     phone: input.phone ?? null,
     createdAt: now(),
     lastLoginAt: input.signedIn === false ? null : now(),
@@ -337,7 +360,7 @@ export async function startEmailVerification(user: StoredUser, name: string): Pr
  * means a new reset path cannot forget to.
  */
 export async function setPassword(userId: string, plain: string): Promise<void> {
-  const passwordHash = bcrypt.hashSync(plain, 10);
+  const passwordHash = await bcrypt.hash(plain, 10);
   await withoutMustChangePassword(
     () => db.users.update(userId, { passwordHash, mustChangePassword: false } as never),
     () => db.users.update(userId, { passwordHash } as never),

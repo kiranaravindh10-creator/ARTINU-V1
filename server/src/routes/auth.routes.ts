@@ -15,15 +15,16 @@ import {
 import { Router } from 'express';
 import { z } from 'zod';
 import { env } from '@/config/env';
-import { db } from '@/database/db';
+import { db, writesAreLocked } from '@/database/db';
 import { asyncHandler, authLimiter, requireAuth, validate } from '@/middleware/index';
-import { badRequest, notFound } from '@/utils/errors';
+import { badRequest, notFound, unauthorized } from '@/utils/errors';
 import { logger } from '@/utils/logger';
 import { now } from '@/utils/ids';
 import { recordAudit } from '@/services/audit.service';
 import { sendNoAccountEmail, sendPasswordResetEmail } from '@/services/email.service';
 import { notify } from '@/services/notification.service';
 import { storeBase64 } from '@/services/storage.service';
+import { googleClientId, verifyGoogleIdToken } from '@/services/google-signin.service';
 import { assignPhotographerCodeIfArtist } from '@/services/photo-id.service';
 import { ensureSpaceCode, issuedPassword } from '@/services/space-code.service';
 import { sendWelcomeEmailOnce } from '@/services/welcome-email.service';
@@ -47,6 +48,8 @@ import {
   setPassword,
   startEmailVerification,
   verifyCredentials,
+  assertCanSignIn,
+  recordSignIn,
 } from '@/services/auth.service';
 import { confirmEmailChange } from '@/services/user-admin.service';
 
@@ -62,6 +65,41 @@ authRouter.post(
   asyncHandler(async (req, res) => {
     const { email, password } = req.valid as { email: string; password: string };
     const user = await verifyCredentials(email, password);
+    res.json(await buildSession(user));
+  }),
+);
+
+/*
+  "Continue with Google". The page asks here first whether it is switched on
+  (and for the client ID to give Google's button); then it sends the ID token
+  Google gave it. Google sign-in opens existing ARTINU accounts - it does not
+  create new ones, because every ARTINU account has a role someone chose: a
+  photographer's comes from their application, a space's from registration,
+  staff from the CEO. Someone without an account is pointed to Register.
+*/
+authRouter.get('/google/config', (_req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json({ clientId: googleClientId() });
+});
+
+authRouter.post(
+  '/google',
+  validate(z.object({ credential: z.string().min(20).max(8000) })),
+  asyncHandler(async (req, res) => {
+    const { credential } = req.valid as { credential: string };
+    const identity = await verifyGoogleIdToken(credential);
+    const user = await findByEmail(identity.email);
+    if (!user) {
+      throw unauthorized(
+        `There is no ARTINU account for ${identity.email} yet. Register first - after that, Google sign-in will work.`,
+      );
+    }
+    assertCanSignIn(user);
+    // Google has just confirmed this address belongs to them.
+    if (!user.emailVerified && !writesAreLocked()) {
+      await db.users.update(user.id, { emailVerified: true }).catch(() => undefined);
+    }
+    recordSignIn(user);
     res.json(await buildSession(user));
   }),
 );

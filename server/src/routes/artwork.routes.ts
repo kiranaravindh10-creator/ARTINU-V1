@@ -39,7 +39,7 @@ import {
   storeImageSet,
   type StoredImageSet,
 } from '@/services/storage.service';
-import { peekStaged, rawPhotoBody, releaseStaged, stagePhoto } from '@/services/photo-staging.service';
+import { copiesOf, peekStaged, rawPhotoBody, releaseStaged, stagePhoto } from '@/services/photo-staging.service';
 import { withArtists } from '@/services/user.service';
 import { allocatePhotoId } from '@/services/photo-id.service';
 import { suggestCaptureDate } from '@/services/exif.service';
@@ -349,7 +349,7 @@ artworkRouter.post(
       if (!staged) {
         throw badRequest('That photograph needs to be added again - its upload did not finish or has expired.');
       }
-      imageSet = { original: staged.original, variants: staged.variants };
+      imageSet = { original: staged.original, variants: await copiesOf(staged) };
       fileBytes = staged.bytes;
     } else {
       imageSet = await storeImageSet(input.imageBase64, 'photographers', input.fileName, req.user!.id);
