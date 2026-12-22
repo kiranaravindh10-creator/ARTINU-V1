@@ -139,15 +139,6 @@ export default function SupportPage() {
             >
               <MessageCircle className="size-3.5 text-bronze" aria-hidden /> Chat on WhatsApp
             </a>
-
-            <dl className="mt-4 space-y-1.5 border-t border-line pt-4 text-sm">
-              {CONTACT.hours.map((entry) => (
-                <div key={entry.days} className="flex justify-between gap-4">
-                  <dt className="text-muted">{entry.days}</dt>
-                  <dd className="text-ink">{entry.time}</dd>
-                </div>
-              ))}
-            </dl>
           </div>
         </section>
       </div>

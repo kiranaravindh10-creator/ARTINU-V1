@@ -26,14 +26,6 @@ export default function HelpPage() {
                 {CONTACT.email}
               </a>
             </p>
-            <div>
-              <strong className="text-ink">Operating Hours:</strong>
-              <ul className="mt-2 list-disc pl-5">
-                {CONTACT.hours.map((h, i) => (
-                  <li key={i}>{h.days}: {h.time}</li>
-                ))}
-              </ul>
-            </div>
             {/* No "Address:" block. ARTINU has no public premises to send
                 anyone to, and a heading above a blank line reads as a page
                 that failed to load rather than as a company without a

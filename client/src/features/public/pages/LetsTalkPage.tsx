@@ -591,7 +591,7 @@ function ContactBlock() {
   return (
     <Section size="compact" className="pt-0">
       <Container>
-        <div className="grid gap-8 rounded-xl border border-line bg-surface p-8 sm:grid-cols-3 sm:p-10">
+        <div className="grid gap-8 rounded-xl border border-line bg-surface p-8 sm:grid-cols-2 sm:p-10">
           <div>
             <h3 className="font-label text-[0.625rem] uppercase tracking-[0.16em] text-bronze">
               Talk to us
@@ -631,20 +631,6 @@ function ContactBlock() {
               </span>
             </p>
             <p className="mt-3 text-xs text-subtle">Map directions coming soon.</p>
-          </div>
-
-          <div>
-            <h3 className="font-label text-[0.625rem] uppercase tracking-[0.16em] text-bronze">
-              Working hours
-            </h3>
-            <dl className="mt-4 space-y-2 text-sm">
-              {CONTACT.hours.map((entry) => (
-                <div key={entry.days} className="flex justify-between gap-4">
-                  <dt className="text-muted">{entry.days}</dt>
-                  <dd className="text-ink">{entry.time}</dd>
-                </div>
-              ))}
-            </dl>
           </div>
         </div>
       </Container>

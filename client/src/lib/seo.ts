@@ -116,12 +116,7 @@ const ORGANIZATION_JSON_LD = {
     email: CONTACT.email,
     contactType: 'customer service',
     availableLanguage: 'English',
-    hoursAvailable: {
-      '@type': 'OpeningHoursSpecification',
-      dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
-      opens: '09:30',
-      closes: '18:30',
-    },
+    // No hours: the site publishes none, so search engines are not told any.
   },
   /*
     No `address` property.

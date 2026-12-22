@@ -649,18 +649,6 @@ const uploadAvatar = useMutation({
                   </div>
                 </a>
               </div>
-
-              <div className="mt-8 rounded-lg border border-line-soft bg-canvas-soft p-5">
-                <p className="text-sm text-ink">Working hours</p>
-                <dl className="mt-3 space-y-2 text-sm">
-                  {CONTACT.hours.map((entry) => (
-                    <div key={entry.days} className="flex justify-between gap-4">
-                      <dt className="text-muted">{entry.days}</dt>
-                      <dd className="text-ink">{entry.time}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </div>
             </div>
           )}
         </div>

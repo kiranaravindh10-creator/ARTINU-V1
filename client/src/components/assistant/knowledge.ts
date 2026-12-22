@@ -89,7 +89,6 @@ const ARTIST_COUNT = 'More than 45 artists/photographers have signed up with ART
 const CAFES =
   'ARTINU has completed an installation at Nib & Nosh with 6 A4 frames and is also in active discussions/installation-stage conversations with cafés including Sicilia Point in Rajajinagar and Suvai Coffee in Malleswaram.';
 
-const HOURS = CONTACT.hours.map((h) => `${h.days}: ${h.time}`).join('\n');
 
 // ── Pricing ─────────────────────────────────────────────────────────────────
 
@@ -602,7 +601,7 @@ export const INTENTS: Intent[] = [
       /\b(call|reach|ring|message|mail) (you|artinu|the team|your team|someone|support)\b/.test(q) ||
       /\b(your|artinus?|the|office) address\b/.test(q) ||
       /\bwhere is (your|the|artinus?) office\b/.test(q),
-    answer: `You can reach the ARTINU team on ${CONTACT.phone}, at ${CONTACT.email}, or on WhatsApp.\n\nOffice hours:\n${HOURS}`,
+    answer: `You can reach the ARTINU team on ${CONTACT.phone}, at ${CONTACT.email}, or on WhatsApp.`,
     actions: ['contact', 'talk'],
     followUps: ['How do I get started?', 'I want a quotation.', 'What is ARTINU?'],
   },
