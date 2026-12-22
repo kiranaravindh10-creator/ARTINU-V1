@@ -139,9 +139,6 @@ export function Footer() {
             </p>
 
             <div className="flex items-center gap-4">
-              <span className="hidden font-label text-[0.625rem] uppercase tracking-[0.14em] text-canvas/40 sm:inline">
-                {CONTACT.hours[0]?.days} · {CONTACT.hours[0]?.time}
-              </span>
               <div className="flex items-center gap-1.5">
                 {SOCIAL.map(({ href, label, Icon }) => (
                   <a
