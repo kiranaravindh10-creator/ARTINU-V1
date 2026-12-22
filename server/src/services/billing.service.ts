@@ -242,6 +242,37 @@ async function buildLines(input: BillingInvoiceInput): Promise<{ lines: BillingL
   return { lines, subtotal: priced.subtotal, discount: priced.discount, total: priced.total };
 }
 
+/** The order a bill is for: it must exist. Null or left out means the bill stands on its own. */
+async function checkOrder(orderId: string | null | undefined): Promise<string | null> {
+  if (!orderId) return null;
+  const order = await db.orders.byId(orderId);
+  if (!order) throw badRequest('That order no longer exists.');
+  return order.id;
+}
+
+/** Orders a bill can be raised for: the most recent ones that are not cancelled. */
+export async function billingOrderOptions() {
+  const [orders, spaces, clients] = await Promise.all([
+    db.orders.find({ orderBy: { field: 'placedAt', direction: 'desc' } }),
+    db.spaces.find(),
+    db.clients.find().catch(() => []),
+  ]);
+  const spaceById = new Map(spaces.map((row) => [row.id, row]));
+  const clientById = new Map(clients.map((row) => [row.id, row]));
+  return orders
+    .filter((order) => order.status !== 'cancelled')
+    .slice(0, 100)
+    .map((order) => ({
+      id: order.id,
+      reference: order.reference,
+      customer: (order.clientId && clientById.get(order.clientId)?.name) || spaceById.get(order.spaceId)?.name || 'Customer',
+      clientId: order.clientId ?? null,
+      spaceId: order.spaceId,
+      total: Number(order.pricing?.total ?? 0),
+      placedAt: order.placedAt,
+    }));
+}
+
 async function checkClient(clientId: string | null | undefined) {
   if (!clientId) return null;
   const client = await db.clients.byId(clientId);
@@ -268,6 +299,7 @@ export async function createBillingInvoice(actor: Actor, input: BillingInvoiceIn
           sequence,
           branchCode: settings.branchCode,
           clientId,
+          orderId: await checkOrder(input.orderId),
           billTo: input.billTo as BillTo,
           plan: input.plan ?? null,
           invoiceDate: input.invoiceDate,
@@ -326,6 +358,7 @@ export async function updateBillingInvoice(actor: Actor, id: string, input: Bill
     await db.billingInvoices.update(id, {
       number,
       clientId,
+      orderId: input.orderId === undefined ? (current.orderId ?? null) : await checkOrder(input.orderId),
       billTo: input.billTo as BillTo,
       plan: input.plan ?? null,
       invoiceDate: input.invoiceDate,

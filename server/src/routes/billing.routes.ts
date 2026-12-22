@@ -14,6 +14,7 @@ import { z } from 'zod';
 import { asyncHandler, requireAuth, requireModule, requirePermission, validate } from '@/middleware/index';
 import { renderBillingPdf } from '@/services/billing-pdf.service';
 import {
+  billingOrderOptions,
   createBillingInvoice,
   getBillingInvoice,
   getBillingSettings,
@@ -43,6 +44,14 @@ billingRouter.get(
   validate(billingListQuerySchema, 'query'),
   asyncHandler(async (req, res) => {
     res.json(await listBillingInvoices(req.valid as BillingListQuery));
+  }),
+);
+
+/** Orders a bill can be raised for (the "For order" picker). */
+billingRouter.get(
+  '/order-options',
+  asyncHandler(async (_req, res) => {
+    res.json({ orders: await billingOrderOptions() });
   }),
 );
 

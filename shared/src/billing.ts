@@ -102,6 +102,12 @@ export interface BillingInvoice {
   branchCode: string;
   /** The Console client this was billed to, when it was picked from the list. */
   clientId: string | null;
+  /**
+   * The Console order this bill is for, if any. Finance then counts the bill in
+   * that order's place (the bill's total is what the customer actually owes),
+   * and money already recorded against the order is not counted twice.
+   */
+  orderId?: string | null;
   billTo: BillTo;
   plan: string | null;
   /** YYYY-MM-DD */
@@ -252,6 +258,7 @@ export const billingLineInputSchema = z
 export const billingInvoiceCreateSchema = z
   .object({
     clientId: z.string().uuid().nullable().optional(),
+    orderId: z.string().uuid().nullable().optional(),
     billTo: billToSchema,
     plan: optionalText(160),
     invoiceDate: isoDate,

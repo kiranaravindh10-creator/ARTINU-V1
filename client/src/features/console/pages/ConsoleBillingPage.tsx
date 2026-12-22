@@ -65,6 +65,8 @@ interface LineDraft {
 
 interface FormState {
   clientId: string | null;
+  /** The Console order this bill is for; Finance then counts the bill in its place. */
+  orderId: string | null;
   name: string;
   contactName: string;
   phone: string;
@@ -86,9 +88,11 @@ interface FormState {
 }
 
 const key = () => Math.random().toString(36).slice(2);
+const NO_ORDER = 'none';
 
 const emptyForm = (): FormState => ({
   clientId: null,
+  orderId: null,
   name: '',
   contactName: '',
   phone: '',
@@ -113,6 +117,7 @@ function formFrom(invoice: BillingInvoice): FormState {
   const to = invoice.billTo;
   return {
     clientId: invoice.clientId,
+    orderId: invoice.orderId ?? null,
     name: to.name,
     contactName: to.contactName ?? '',
     phone: to.phone ?? '',
@@ -149,6 +154,7 @@ function inputFrom(form: FormState, includeTerms: boolean): BillingInvoiceInput 
   const blank = (value: string) => value.trim() || null;
   return {
     clientId: form.clientId,
+    orderId: form.orderId,
     billTo: {
       name: form.name.trim(),
       contactName: blank(form.contactName),
@@ -252,6 +258,7 @@ function InvoiceDialog({ open, editing, onClose }: { open: boolean; editing: Bil
 
   const name = useDebounced(form.name.trim(), 400);
   const phone = useDebounced(form.phone.trim(), 400);
+  const orderOptions = useQuery({ queryKey: ['console', 'billing', 'order-options'], queryFn: () => billingService.orderOptions(), staleTime: 60_000 });
   const next = useQuery({
     queryKey: ['console', 'billing', 'next', form.invoiceDate, form.clientId, name, phone],
     queryFn: () => billingService.next({ date: form.invoiceDate, clientId: form.clientId, name, phone }),
@@ -267,8 +274,13 @@ function InvoiceDialog({ open, editing, onClose }: { open: boolean; editing: Bil
   );
 
   const pickClient = async (result: ClientSearchResult) => {
+    // The bill is for this customer's order when they have exactly one open order.
+    const theirs = (orderOptions.data ?? []).filter(
+      (order) => (result.clientId && order.clientId === result.clientId) || (result.spaceId && order.spaceId === result.spaceId),
+    );
     setForm((current) => ({
       ...current,
+      orderId: current.orderId ?? (theirs.length === 1 ? theirs[0]!.id : null),
       clientId: result.clientId,
       name: result.name,
       contactName: result.contactName ?? '',
@@ -413,6 +425,19 @@ function InvoiceDialog({ open, editing, onClose }: { open: boolean; editing: Bil
               <Input type="date" value={form.dueDate} min={form.invoiceDate} onChange={(event) => set('dueDate', event.target.value)} />
             </Field>
             <Field label="Frame installed on"><Input type="date" value={form.installedOn} onChange={(event) => set('installedOn', event.target.value)} /></Field>
+            <Field label="For order" hint="Finance counts this bill in the order's place, so it is never counted twice." className="sm:col-span-4">
+              <SimpleSelect
+                value={form.orderId ?? NO_ORDER}
+                onValueChange={(value) => set('orderId', value === NO_ORDER ? null : value)}
+                options={[
+                  { value: NO_ORDER, label: 'Not for an order' },
+                  ...(orderOptions.data ?? []).map((order) => ({
+                    value: order.id,
+                    label: `${order.reference} · ${order.customer} · ₹${order.total.toLocaleString('en-IN')}`,
+                  })),
+                ]}
+              />
+            </Field>
           </div>
         </section>
 

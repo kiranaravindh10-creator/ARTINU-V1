@@ -403,7 +403,7 @@ export interface LedgerEntry {
   method?: string | null;
   /** 'gateway' when a payment provider confirmed it, 'staff' when a person recorded or verified it. */
   verification: 'gateway' | 'staff';
-  source: { kind: 'payment' | 'expense_payment'; id: string; orderId?: string | null; expenseId?: string | null };
+  source: { kind: 'payment' | 'expense_payment' | 'billing_invoice'; id: string; orderId?: string | null; expenseId?: string | null };
   orderReference?: string | null;
   counterparty?: string | null;
 }

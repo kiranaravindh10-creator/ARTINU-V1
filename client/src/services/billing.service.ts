@@ -21,12 +21,28 @@ export interface BillingNext {
   hasUpi: boolean;
 }
 
+export interface BillingOrderOption {
+  id: string;
+  reference: string;
+  customer: string;
+  clientId: string | null;
+  spaceId: string;
+  total: number;
+  placedAt: string;
+}
+
 /** Console > Billing - invoices prepared by hand, and their PDF pack. */
 export const billingService = {
   async list(query: Partial<BillingListQuery>) {
     const params = Object.fromEntries(Object.entries(query).filter(([, value]) => value));
     const { data } = await api.get<BillingList>('/admin/billing', { params });
     return data;
+  },
+
+  /** Orders a bill can be raised for, newest first. */
+  async orderOptions() {
+    const { data } = await api.get<{ orders: BillingOrderOption[] }>('/admin/billing/order-options');
+    return data.orders;
   },
 
   async next(params: { date?: string; clientId?: string | null; name?: string; phone?: string | null }) {
