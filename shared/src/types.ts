@@ -70,6 +70,11 @@ export interface User {
    * it is a hand-over credential and the first sign-in must replace it.
    */
   mustChangePassword?: boolean;
+  /**
+   * Whether the account has a mobile number. The number itself stays off the
+   * session; this flag is what makes the app ask for one when it is missing.
+   */
+  hasMobile?: boolean;
   /** Why the account was suspended or banned, shown to the person it happened to. */
   statusReason?: string | null;
   statusChangedAt?: string | null;
