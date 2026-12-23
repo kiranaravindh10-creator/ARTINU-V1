@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { Metadata } from 'next';
+import { GA_SCRIPT } from '@/lib/google-analytics';
 import { buildPageHead } from '@/lib/page-head';
 import { withLiveGallery } from '@/redesign/live-gallery';
 
@@ -80,6 +81,7 @@ function headTags(pathname: string): string {
     '<link rel="apple-touch-icon" href="/apple-touch-icon.png">',
     '<link rel="manifest" href="/site.webmanifest">',
     '<meta name="theme-color" content="#14120f">',
+    `<script>${GA_SCRIPT}</script>`,
   );
   return tags.filter(Boolean).join('\n');
 }
@@ -124,7 +126,8 @@ function faqJsonLd(html: string): string {
 function renderRedesign(page: RedesignPage, pathname: string): string {
   const file = path.join(process.cwd(), 'src', 'redesign', 'pages', `${page}.html`);
   const html = readFileSync(file, 'utf8');
-  return html.replace('<!--RD_HEAD-->', `${headTags(pathname)}\n${faqJsonLd(html)}`);
+  // A function, so a "$" in the head (analytics, structured data) is never read as a replacement pattern.
+  return html.replace('<!--RD_HEAD-->', () => `${headTags(pathname)}\n${faqJsonLd(html)}`);
 }
 
 const respond = (html: string) =>

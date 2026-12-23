@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { BOOT_SCRIPT_NEXT, BOOT_STYLE } from './boot-shell';
 import { Providers } from './providers';
 import { SESSION_RESTORE_SCRIPT } from './session-restore';
+import { GA_SCRIPT } from '@/lib/google-analytics';
 import '../styles/globals.css';
 
 /*
@@ -35,6 +36,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="en" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: SESSION_RESTORE_SCRIPT }} />
+        {/* Google Analytics (see lib/google-analytics.ts) */}
+        <script dangerouslySetInnerHTML={{ __html: GA_SCRIPT }} />
         {/* Favicon system */}
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
         <link rel="shortcut icon" type="image/x-icon" href="/favicon.ico" />
