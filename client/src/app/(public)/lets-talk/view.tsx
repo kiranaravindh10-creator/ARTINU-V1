@@ -20,5 +20,15 @@ import { RouteFallback } from '@/routes/route-states';
 */
 export default function LetsTalkView() {
   const hydrated = useHydrated();
-  return hydrated ? <LetsTalkPage /> : <RouteFallback />;
+  if (hydrated) return <LetsTalkPage />;
+  /*
+    The placeholder holds a full screen of height. Short, it let the footer
+    show halfway up the screen and then jump down when the page drew - a
+    layout shift Google counts against the page (CLS 0.17).
+  */
+  return (
+    <div className="min-h-dvh">
+      <RouteFallback />
+    </div>
+  );
 }

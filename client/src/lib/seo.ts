@@ -1,6 +1,12 @@
 import { CONTACT } from '@artinu/shared';
 
-export const SITE_URL = 'https://artinu.in';
+/*
+  The address the site is served from. artinu.in redirects here, so canonical
+  links, the sitemap and share cards all name www.artinu.in: a canonical that
+  points at an address which redirects elsewhere is a mixed signal to search
+  engines about which page is the real one.
+*/
+export const SITE_URL = 'https://www.artinu.in';
 export const SITE_NAME = 'ARTINU';
 
 /*

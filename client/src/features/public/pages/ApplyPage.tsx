@@ -396,12 +396,13 @@ export default function ApplyPage() {
                   />
                 </Field>
 
-                <Field label="How did you hear about ARTINU?">
+                <Field label="How did you hear about ARTINU?" htmlFor="referral">
                   <Controller
                     control={control}
                     name="referral"
                     render={({ field }) => (
                       <SimpleSelect
+                        id="referral"
                         value={field.value ?? undefined}
                         onValueChange={field.onChange}
                         placeholder="Select an option"
@@ -459,6 +460,7 @@ export default function ApplyPage() {
                     type="file"
                     accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif"
                     multiple
+                    aria-label="Choose photographs to upload"
                     className="sr-only"
                     onChange={(event) => {
                       if (event.target.files) void addFiles(event.target.files);

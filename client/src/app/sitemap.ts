@@ -33,14 +33,14 @@ import type { MetadataRoute } from 'next';
 export const revalidate = 3600;
 export const maxDuration = 60;
 
-const SITE_URL = 'https://artinu.in';
+const SITE_URL = 'https://www.artinu.in';
 const PRODUCTION_API = 'https://artinu-v1.onrender.com/api';
 
 // An explicit SITEMAP_API always wins, including an empty one.
 const API = (process.env.SITEMAP_API ?? (process.env.VERCEL ? PRODUCTION_API : '')).trim().replace(/\/+$/, '');
 
 /** Google and Bing ignore changefreq and priority, so only the locations are listed. */
-const STATIC_ROUTES = ['/', '/spaces', '/gallery', '/artists', '/about', '/lets-talk', '/join', '/join/apply', '/help'];
+const STATIC_ROUTES = ['/', '/spaces', '/gallery', '/artists', '/about', '/in-spaces', '/lets-talk', '/join', '/join/apply', '/help'];
 
 /** The sitemap protocol's ceiling for a single file. */
 const MAX_URLS = 50_000;
@@ -53,7 +53,7 @@ interface Entry {
   path: string;
   lastmod: number | null;
   image?: string | null;
-  kind?: 'artwork' | 'artist';
+  kind?: 'artwork' | 'artist' | 'location';
 }
 
 interface ArtworkRow {
@@ -181,7 +181,13 @@ async function dynamicEntries(): Promise<Entry[]> {
       kind: 'artist',
     }));
 
-  return [...artistEntries, ...artworkEntries];
+  // The places showing ARTINU work (ARTINU in Spaces), each with a page of its own.
+  const inSpaces = (await fetchJson('/community/in-spaces')) as { locations?: { slug?: string }[] } | null;
+  const locationEntries: Entry[] = (inSpaces?.locations ?? [])
+    .filter((location) => typeof location?.slug === 'string' && location.slug)
+    .map((location) => ({ path: `/in-spaces/${encodeURIComponent(location.slug!)}`, lastmod: null, kind: 'location' }));
+
+  return [...artistEntries, ...artworkEntries, ...locationEntries];
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {

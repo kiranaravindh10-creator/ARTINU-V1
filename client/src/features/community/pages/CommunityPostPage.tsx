@@ -13,7 +13,7 @@ export default function CommunityPostPage() {
   const to = useCommunityPath();
   const { artworkId = '' } = useParams();
   const navigate = useNavigate();
-  const { data, isLoading, isError, error, refetch } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['community', 'post', artworkId],
     queryFn: () => communityService.post(artworkId),
     retry: false,
@@ -26,7 +26,7 @@ export default function CommunityPostPage() {
       </button>
       {isLoading ? (
         <PostCardSkeleton />
-      ) : isError || !data ? (
+      ) : !data ? (
         <ErrorState title="This photograph is not available" description="It may have been unpublished." error={error} onRetry={() => void refetch()} />
       ) : (
         <>
