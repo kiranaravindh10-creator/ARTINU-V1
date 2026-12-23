@@ -89,14 +89,14 @@ export default function ThemeDetailPage() {
   const to = useCommunityPath();
   const { slug = '' } = useParams();
   const { user } = useAuth();
-  const { data, isLoading, isError, error, refetch } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['community', 'theme', slug],
     queryFn: () => communityService.theme(slug),
     retry: false,
   });
 
   if (isLoading) return <div className="h-64 animate-pulse rounded-2xl bg-sand-soft" />;
-  if (isError || !data) return <ErrorState title="This theme is not available" error={error} onRetry={() => void refetch()} />;
+  if (!data) return <ErrorState title="This theme is not available" error={error} onRetry={() => void refetch()} />;
 
   return (
     <div className="space-y-6">

@@ -51,7 +51,7 @@ export default function ArtistProfilePage() {
   /** The share sheet for an individual photograph, not for this profile. */
   const photoShare = useShare();
 
-  const { data: artist, isLoading, isError, error } = useQuery({
+  const { data: artist, isLoading, error } = useQuery({
     queryKey: qk.artist(slug),
     queryFn: () => catalogService.artist(slug),
     enabled: Boolean(slug),
@@ -112,7 +112,8 @@ export default function ArtistProfilePage() {
 
   if (isLoading) return <ProfileSkeleton />;
 
-  if (isError || !artist) {
+  // A failed background refresh keeps the profile that is already on screen.
+  if (!artist) {
     return (
       <Container className="py-24">
         {/* No such photographer: never index the empty page under their URL. */}

@@ -14,10 +14,11 @@ import { monogram } from '@/features/community/monogram';
 /** One ARTINU space: who it is, where it is, and every photograph on its walls. */
 export default function SpaceLocationPage() {
   const { slug = '' } = useParams();
-  const { data, isLoading, isError, error, refetch } = useQuery({ queryKey: ['community', 'location', slug], queryFn: () => communityService.location(slug), retry: false });
+  const { data, isLoading, error, refetch } = useQuery({ queryKey: ['community', 'location', slug], queryFn: () => communityService.location(slug), retry: false });
 
   if (isLoading) return <Container className="py-16"><div className="h-80 animate-pulse rounded-2xl bg-sand-soft" /></Container>;
-  if (isError || !data) {
+  // A failed background refresh keeps the place that is already on screen.
+  if (!data) {
     return (
       <Container className="py-16">
         <NoIndex />

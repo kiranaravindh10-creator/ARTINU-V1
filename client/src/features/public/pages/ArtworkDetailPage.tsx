@@ -57,7 +57,6 @@ export default function ArtworkDetailPage() {
   const {
     data: artwork,
     isLoading,
-    isError,
     error,
   } = useQuery({
     queryKey: qk.artwork(artworkId),
@@ -100,7 +99,8 @@ export default function ArtworkDetailPage() {
 
   if (isLoading) return <ArtworkDetailSkeleton />;
 
-  if (isError || !artwork) {
+  // A failed background refresh keeps the photograph that is already on screen.
+  if (!artwork) {
     return (
       <Container className="py-24">
         {/* Deleted or never existed: keep it out of search either way. */}
