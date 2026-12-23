@@ -84,7 +84,7 @@
 .rdf-ft-line:hover .t{font-style:italic}
 .rdf-ft-line:hover .g{opacity:1;transform:translateX(10px)}
 .rdf-fg{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr 1.2fr;gap:40px;padding:6vh 6vw;border-top:1px solid rgba(240,239,238,.1)}
-.rdf-fg h2{font:600 14px/1.25 var(--rdf-sans);color:var(--rdf-gold-l);margin:0 0 18px}
+.rdf-fg h2{font:600 14px/1.25 var(--rdf-sans);color:#fff;margin:0 0 18px}
 .rdf-fg ul{list-style:none;margin:0;padding:0;display:grid;gap:11px;font-size:14px;color:#d2d0cd}
 .rdf-fg ul a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px}
 .rdf-tag{font:400 24px/1.25 var(--rdf-serif);max-width:320px;margin:0}
