@@ -109,6 +109,48 @@ const SUPABASE_HERO_WIDTHS = [640, 1024, 1440, 1920];
 const looksLikeSupabaseStorage = (url: string) =>
   url.includes('.supabase.co') && url.includes(SUPABASE_OBJECT);
 
+/*
+  ── Stored variants are served as they are ─────────────────────────────────
+
+  A photograph uploaded since 015_image_variants already has resized WebP
+  copies in the thumbnails bucket, named <stem>-<width>.webp (400, 800 and
+  1600 wide, never more than the original - image-variants.service.ts). Its
+  imageUrl IS one of them. Sending that file through the resizer again asked
+  Supabase to resize a 1600px WebP to 1600px: measured on a photograph's own
+  page, five seconds before the picture appeared on a first visit, and one
+  paid transformation per size for nothing.
+
+  So a stored variant is never resized. Asked for a width it already
+  satisfies, it is returned untouched; asked for less, the stored copy of the
+  nearest standard width below is used. Every standard width under a stored
+  one exists: a 1600px copy means the original was at least 1600px wide, so
+  the 800 and 400 copies were written too.
+*/
+const STORED_VARIANT = /^(.*\/storage\/v1\/object\/public\/thumbnails\/.+)-(\d+)\.webp$/;
+const STANDARD_VARIANT_WIDTHS = [400, 800, 1600] as const;
+
+function storedVariant(url: string): { stem: string; width: number } | null {
+  const match = STORED_VARIANT.exec(url.split('?')[0]);
+  return match ? { stem: match[1], width: Number(match[2]) } : null;
+}
+
+/** The stored copy that best serves `width`, or the url itself. */
+function storedVariantFor(url: string, width: number): string | null {
+  const variant = storedVariant(url);
+  if (!variant) return null;
+  if (width >= variant.width) return url.split('?')[0];
+  const smaller = STANDARD_VARIANT_WIDTHS.filter((w) => w <= width && w < variant.width);
+  return smaller.length ? `${variant.stem}-${smaller[smaller.length - 1]}.webp` : url.split('?')[0];
+}
+
+/** A srcset of the stored copies, or '' when this is not a stored variant. */
+function storedVariantSrcSet(url: string): string {
+  const variant = storedVariant(url);
+  if (!variant) return '';
+  const widths = [...STANDARD_VARIANT_WIDTHS.filter((w) => w < variant.width), variant.width];
+  return widths.map((w) => `${variant.stem}-${w}.webp ${w}w`).join(', ');
+}
+
 /**
  * The same object, asked for at a given width.
  *
@@ -118,6 +160,8 @@ const looksLikeSupabaseStorage = (url: string) =>
  */
 export function supabaseResized(url: string, width: number, quality = 75): string {
   if (!looksLikeSupabaseStorage(url)) return url;
+  const stored = storedVariantFor(url, width);
+  if (stored) return stored;
   return `${url.replace(SUPABASE_OBJECT, SUPABASE_RENDER)}?width=${width}&quality=${quality}&${WHOLE_FRAME}`;
 }
 
@@ -129,6 +173,8 @@ export function supabaseResized(url: string, width: number, quality = 75): strin
  */
 export function buildSupabaseSrcSet(url: string, widths: number[]): string {
   if (!looksLikeSupabaseStorage(url)) return '';
+  const stored = storedVariantSrcSet(url);
+  if (stored) return stored;
   return widths.map((width) => `${supabaseResized(url, width)} ${width}w`).join(', ');
 }
 
@@ -180,12 +226,16 @@ export function isSupabaseUpload(url: string): boolean {
  */
 export function resizedUpload(url: string, width: number, quality = 72): string {
   if (!isSupabaseUpload(url)) return url;
+  const stored = storedVariantFor(url, width);
+  if (stored) return stored;
   const [base] = url.split('?');
   return `${base.replace(SUPABASE_OBJECT, SUPABASE_RENDER)}?width=${width}&quality=${quality}&${WHOLE_FRAME}`;
 }
 
 function buildUploadSrcSet(url: string, widths: readonly number[]): string {
   if (!isSupabaseUpload(url)) return '';
+  const stored = storedVariantSrcSet(url);
+  if (stored) return stored;
   return widths.map((width) => `${resizedUpload(url, width)} ${width}w`).join(', ');
 }
 

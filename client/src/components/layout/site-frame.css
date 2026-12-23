@@ -26,11 +26,16 @@
   --color-canvas-soft:#f6f5f3;
   --color-ink:#1e150f;
   --color-ink-soft:#2b1e16;
+  /* Helper text dark enough to read: 4.6:1 or better on every paper colour used (WCAG AA). */
+  --color-subtle:#6f675d;
   --rdf-kaapi:#2b1e16;--rdf-deep:#1e150f;--rdf-cream:#f0efee;--rdf-paper:#f9f9f8;--rdf-gold:#745f00;--rdf-gold-l:#f2cf3a;
   --rdf-serif:"Brygada 1918",Georgia,serif;--rdf-sans:"Familjen Grotesk",system-ui,sans-serif;
   font-family:var(--font-sans);color:var(--color-ink);background:var(--color-canvas);
   -webkit-font-smoothing:antialiased;
 }
+
+/* A link inside a sentence is underlined, so it is not told apart by colour alone. */
+.rd-skin p a.text-bronze,.rd-skin li a.text-bronze{text-decoration:underline;text-underline-offset:4px}
 
 /* ---------- header ---------- */
 .rdf-nav{position:sticky;top:var(--app-banner,0px);z-index:40;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:20px;padding:18px 3.2vw;color:var(--rdf-kaapi);font-family:var(--rdf-sans);transition:background .4s,box-shadow .4s}
@@ -93,7 +98,7 @@
 .rdf-soc a{display:inline-flex;flex-direction:column;padding:10px 16px;border:1px solid rgba(240,239,238,.22);border-radius:14px;font-size:13px;transition:background .3s,border-color .3s}
 .rdf-soc a small{font:italic 400 12px var(--rdf-serif);color:#b9b2a6}
 .rdf-soc a:hover{background:rgba(240,239,238,.08);border-color:rgba(240,239,238,.45)}
-.rdf-legal{display:flex;justify-content:space-between;flex-wrap:wrap;gap:14px;font-size:13px;color:#7d766b;border-top:1px solid rgba(240,239,238,.1);padding:22px 6vw 4vh}
+.rdf-legal{display:flex;justify-content:space-between;flex-wrap:wrap;gap:14px;font-size:13px;color:#958d81;border-top:1px solid rgba(240,239,238,.1);padding:22px 6vw 4vh}
 .rdf-legal div{display:flex;gap:22px;flex-wrap:wrap}
 .rdf-legal a:hover{color:var(--rdf-cream)}
 .rdf-mark{padding:2vh 6vw 6vh}

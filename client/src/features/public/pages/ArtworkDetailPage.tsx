@@ -453,13 +453,15 @@ function Meta({
   label: string;
   value: string;
 }) {
+  // One group straight inside the <dl> (div > dt + dd, as HTML allows), with
+  // the icon drawn inside the term so the list stays valid for screen readers.
   return (
-    <div className="flex items-start gap-2.5">
-      <Icon className="mt-0.5 size-4 shrink-0 text-bronze" aria-hidden />
-      <div className="min-w-0">
-        <dt className="text-xs text-subtle">{label}</dt>
-        <dd className="truncate text-sm text-ink">{value}</dd>
-      </div>
+    <div className="relative min-w-0 pl-[1.625rem]">
+      <dt className="text-xs text-subtle">
+        <Icon className="absolute left-0 top-0.5 size-4 text-bronze" aria-hidden />
+        {label}
+      </dt>
+      <dd className="truncate text-sm text-ink">{value}</dd>
     </div>
   );
 }

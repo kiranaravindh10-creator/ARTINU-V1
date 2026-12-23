@@ -31,7 +31,7 @@ import { useHydrated } from '@/lib/hydration';
   renders - rather than one the browser creates and nobody ever removes.
 */
 const FALLBACK_TITLE = 'ARTINU | Photography & Art Curation for Cafés in Bengaluru';
-const SHARE_IMAGE = 'https://artinu.in/image/artinu-share.jpg';
+const SHARE_IMAGE = 'https://www.artinu.in/image/artinu-share.jpg';
 const SHARE_IMAGE_ALT = 'A framed ARTINU print of Mahajala, a photograph of a tiger by S R Kiran Aravindh';
 
 function FallbackMeta() {

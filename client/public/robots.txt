@@ -1,4 +1,4 @@
-# ARTINU — https://artinu.in
+# ARTINU — https://www.artinu.in
 #
 # Public marketing pages are crawlable. Everything behind sign-in is not:
 # those pages hold personal data, need a session to render anything, and would
@@ -35,4 +35,4 @@ Disallow: /api/
 # Deliberately NOT disallowed: /*.xml$ and /*.txt$ used to be listed here,
 # which blocked the sitemap declared at the bottom of this very file.
 
-Sitemap: https://artinu.in/sitemap.xml
+Sitemap: https://www.artinu.in/sitemap.xml

@@ -172,6 +172,26 @@ const nextConfig = {
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          /*
+            Browser features the site never uses are switched off for it and
+            for anything embedded in it. Location stays on for the site itself
+            (Community's "near me"); camera and microphone are never asked for
+            (photographs arrive through the file picker).
+          */
+          {
+            key: 'Permissions-Policy',
+            value: 'camera=(), microphone=(), geolocation=(self), usb=(), serial=(), hid=(), midi=(), magnetometer=(), gyroscope=(), accelerometer=(), browsing-topics=()',
+          },
+          /*
+            A content security policy limited to rules that cannot break a
+            page: nobody may frame the site (as X-Frame-Options says), no
+            plugins, no <base> hijacking, and any stray http:// address is
+            fetched over https.
+          */
+          {
+            key: 'Content-Security-Policy',
+            value: "frame-ancestors 'self'; object-src 'none'; base-uri 'self'; upgrade-insecure-requests",
+          },
         ],
       },
       /*

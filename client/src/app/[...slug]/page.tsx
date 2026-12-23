@@ -1,15 +1,11 @@
-import { preloadHomeHero } from '../hero-preload';
-import NotFoundView from './not-found-view';
+import { notFound } from 'next/navigation';
 
 /*
-  Every address no route claims: the "not found" page in the public frame,
-  answered 200 as the single-page app answered it (index.html for every
-  address), and rendered in the browser as it was. Built once: it is the same
-  for every address. The homepage hero preload is index.html's.
+  Every address no route claims. It answers 404 with the "not found" page
+  (app/not-found.tsx), not 200: a made-up address that answered 200 with the
+  home page's title looked like a real page to search engines, which then
+  index junk addresses as duplicates of the homepage ("soft 404").
 */
-export const dynamic = 'force-static';
-
-export default function NotFoundRoute() {
-  preloadHomeHero();
-  return <NotFoundView />;
+export default function NotFoundRoute(): never {
+  notFound();
 }

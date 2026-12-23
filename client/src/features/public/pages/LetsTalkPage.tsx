@@ -317,12 +317,13 @@ export default function LetsTalkPage() {
                 </div>
               </Field>
 
-              <Field label="Type of Space" required error={errors.spaceType?.message}>
+              <Field label="Type of Space" htmlFor="spaceType" required error={errors.spaceType?.message}>
                 <Controller
                   control={control}
                   name="spaceType"
                   render={({ field }) => (
                     <SimpleSelect
+                      id="spaceType"
                       value={field.value}
                       onValueChange={field.onChange}
                       invalid={!!errors.spaceType}
@@ -460,7 +461,8 @@ export default function LetsTalkPage() {
                           'mx-auto flex size-9 items-center justify-center rounded-full text-sm transition-colors',
                           selected && 'bg-ink text-canvas',
                           !selected && !past && !outside && 'text-ink hover:bg-sand',
-                          outside && !selected && 'text-subtle/50',
+                          // Days of the next month can still be booked, so they stay readable (just quieter).
+                          outside && !selected && 'text-subtle',
                           past && 'cursor-not-allowed text-subtle/40',
                         )}
                       >

@@ -84,9 +84,47 @@ function headTags(pathname: string): string {
   return tags.filter(Boolean).join('\n');
 }
 
+const decode = (value: string) =>
+  value
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&rsquo;|&lsquo;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+/*
+  A page's questions and answers (its <section id="faq">) as FAQPage
+  structured data, read from the page itself so the two can never disagree.
+  Search engines and AI assistants use it to understand and quote the answers.
+*/
+function faqJsonLd(html: string): string {
+  const start = html.indexOf('<section id="faq"');
+  if (start < 0) return '';
+  const section = html.slice(start, html.indexOf('</section>', start));
+  const entries = [...section.matchAll(/<details[^>]*>\s*<summary[^>]*>([\s\S]*?)<\/summary>([\s\S]*?)<\/details>/g)]
+    .map(([, question, answer]) => ({ question: decode(question), answer: decode(answer) }))
+    .filter((entry) => entry.question && entry.answer);
+  if (!entries.length) return '';
+  const data = {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: entries.map((entry) => ({
+      '@type': 'Question',
+      name: entry.question,
+      acceptedAnswer: { '@type': 'Answer', text: entry.answer },
+    })),
+  };
+  return `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`;
+}
+
 function renderRedesign(page: RedesignPage, pathname: string): string {
   const file = path.join(process.cwd(), 'src', 'redesign', 'pages', `${page}.html`);
-  return readFileSync(file, 'utf8').replace('<!--RD_HEAD-->', headTags(pathname));
+  const html = readFileSync(file, 'utf8');
+  return html.replace('<!--RD_HEAD-->', `${headTags(pathname)}\n${faqJsonLd(html)}`);
 }
 
 const respond = (html: string) =>

@@ -164,6 +164,11 @@ export function locationEntityMeta(data: LocationRecord): EntityMetaProps {
     description: `ARTINU photographs at ${data.name}, ${address}.`,
     path: `/in-spaces/${data.slug}`,
     image: data.coverUrl,
+    breadcrumbs: [
+      { name: 'Home', url: SITE_URL },
+      { name: 'ARTINU in Spaces', url: `${SITE_URL}/in-spaces` },
+      { name: data.name, url: `${SITE_URL}/in-spaces/${data.slug}` },
+    ],
   };
 }
 
@@ -180,4 +185,8 @@ export const IN_SPACES_ENTITY_META: EntityMetaProps = {
   description:
     'The cafés, restaurants, offices, homes and hotels where ARTINU photographs hang, with the photographer behind every frame.',
   path: '/in-spaces',
+  breadcrumbs: [
+    { name: 'Home', url: SITE_URL },
+    { name: 'ARTINU in Spaces', url: `${SITE_URL}/in-spaces` },
+  ],
 };
