@@ -27,10 +27,17 @@ import { canSend, recordSend, type MailPriority } from '@/services/mail-quota.se
 export interface MailMessage {
   to: string;
   subject: string;
-  heading: string;
+  /** The large opening line. Left out, the message reads as a letter. */
+  heading?: string;
   body: string;
   cta?: { label: string; url: string };
   footnote?: string;
+  /**
+   * A picture shown in the message itself, under the text - not attached. It
+   * must be a public https address, because that is what the reader's mail app
+   * fetches. `caption` sits under it in smaller type.
+   */
+  image?: { url: string; alt: string; width: number; height: number; href?: string; caption?: string };
   /**
    * 'critical' marks mail that authentication depends on — sign-in codes,
    * password resets, address verification. When the monthly SMTP allowance is
@@ -260,7 +267,7 @@ function withoutSecrets(message: MailMessage): MailMessage {
   return {
     ...message,
     subject: clean(message.subject),
-    heading: clean(message.heading),
+    heading: message.heading ? clean(message.heading) : undefined,
     body: clean(message.body),
     cta: message.cta ? { label: message.cta.label, url: clean(message.cta.url) } : undefined,
     footnote: message.footnote ? clean(message.footnote) : undefined,
@@ -554,30 +561,52 @@ export function sendPasswordResetEmail(
 }
 
 /**
- * The birthday note, sent once a year on the artist's own date of birth.
+ * The birthday letter, sent once a year on the photographer's own date of birth.
  *
- * Deliberately short and with nothing to click. Every other message in this
- * file is asking for something — confirm this, pay that, track the other — and
- * a birthday wish that ends in a call to action is a marketing email wearing a
- * card. The one link it carries is to the artist's own portfolio, because the
- * nicest thing ARTINU can point someone at on their birthday is their own work
- * hanging on real walls.
+ * Written as a letter from the team, not a notification: no headline, no
+ * button, three short paragraphs and a sign-off. Underneath sits the card made
+ * for them (birthday-card.service) - their own photograph on our wall - shown
+ * in the message itself so it is the first thing they see, with a line inviting
+ * them to share it. If the card could not be made, the letter goes on its own.
  *
+ * `firstName` arrives already cleaned up (utils/greeting-name).
  * `priority: 'normal'` on purpose: a courtesy note must never crowd out a
  * password reset against the monthly send allowance.
  */
-export function sendBirthdayEmail(to: string, name: string): Promise<MailResult> {
+export function sendBirthdayEmail(
+  to: string,
+  firstName: string,
+  card?: { url: string; width: number; height: number } | null,
+): Promise<MailResult> {
+  const name = firstName && firstName !== 'there' ? firstName : '';
   return sendMail({
     to,
-    subject: `Happy birthday, ${firstName(name)} 🎉`,
-    heading: 'Happy birthday from all of us at ARTINU',
+    subject: name ? `Happy birthday, ${name} 🎂` : 'Happy birthday from ARTINU 🎂',
     body:
-      `Hello ${firstName(name)},\n\n` +
-      'Everyone here hopes today is a good one — and that the year ahead brings you ' +
-      'light worth chasing, time to go and find it, and walls that want your work on them.\n\n' +
-      'Thank you for letting us show what you see.',
-    cta: { label: 'See your portfolio', url: appUrl('/studio/portfolio') },
-    footnote: 'With warm wishes — Team ARTINU',
+      `Dear ${name || 'friend'},\n\n` +
+      'Happy birthday! We hope today is full of the people you love, good food and at least one ' +
+      "moment you wish you'd had your camera for. Every print we hang and every café wall we fill " +
+      "starts with someone like you noticing what the rest of us walk past, and we don't say thank " +
+      'you for that often enough.\n\n' +
+      "This year, we hope you get to travel somewhere you've been dreaming about, chase the light a " +
+      "little longer and come home with frames you can't stop looking at. We hope your work keeps " +
+      'growing, the right people find it, and one of your photographs ends up on a wall where a ' +
+      'stranger stops and asks who took it.\n\n' +
+      'Most of all, we wish you a happy, healthy year with plenty to celebrate. Have the loveliest ' +
+      'day, and save us a slice of cake.\n\n' +
+      'With love,\nEveryone at ARTINU',
+    image: card
+      ? {
+          url: card.url,
+          alt: name ? `A birthday card from ARTINU for ${name}` : 'A birthday card from ARTINU',
+          width: card.width,
+          height: card.height,
+          href: card.url,
+          caption:
+            'We made this little card for you. Save it, share it, and if you post it, tag us ' +
+            '@artinu.in so we can celebrate with you.',
+        }
+      : undefined,
     priority: 'normal',
   });
 }
@@ -912,8 +941,8 @@ export function sendApplicationReceived(to: string, name: string): Promise<MailR
 // ── Rendering ────────────────────────────────────────────────────────────────
 
 const INK = '#14120f';
-const CANVAS = '#f7f5f2';
-const SURFACE = '#fffefc';
+const CANVAS = '#ffffff';
+const SURFACE = '#ffffff';
 const LINE = '#e4ddd2';
 const MUTED = '#6b645c';
 const SUBTLE = '#928a80';
@@ -931,7 +960,7 @@ export function renderEmail(message: MailMessage): string {
       // code — the one case where the value itself is the message.
       /^\d{4,8}$/.test(part)
         ? `<p style="margin:0 0 20px;font-family:${SERIF};font-size:34px;letter-spacing:0.34em;color:${INK};">${escapeHtml(part)}</p>`
-        : `<p style="margin:0 0 16px;font-family:${SANS};font-size:15px;line-height:1.65;color:${MUTED};">${escapeHtml(part)}</p>`,
+        : `<p style="margin:0 0 16px;font-family:${SANS};font-size:15px;line-height:1.65;color:${MUTED};">${escapeHtml(part).replace(/\n/g, '<br />')}</p>`,
     )
     .join('');
 
@@ -947,26 +976,41 @@ export function renderEmail(message: MailMessage): string {
     ? `<p style="margin:20px 0 0;font-family:${SANS};font-size:13px;line-height:1.6;color:${SUBTLE};">${escapeHtml(message.footnote)}</p>`
     : '';
 
+  const heading = message.heading
+    ? `<h1 style="margin:0 0 18px;font-family:${SERIF};font-size:27px;line-height:1.25;font-weight:400;color:${INK};">${escapeHtml(message.heading)}</h1>`
+    : '';
+
+  // Shown at the width of the text column, scaled down on narrow screens.
+  const picture = message.image
+    ? `<div style="margin:28px 0 0;">
+          <a href="${escapeAttribute(message.image.href ?? message.image.url)}" style="text-decoration:none;">
+            <img src="${escapeAttribute(message.image.url)}" alt="${escapeAttribute(message.image.alt)}" width="488" height="${Math.round((488 * message.image.height) / message.image.width)}" style="display:block;width:100%;max-width:488px;height:auto;border:0;border-radius:4px;" />
+          </a>
+          ${message.image.caption ? `<p style="margin:12px 0 0;font-family:${SANS};font-size:13px;line-height:1.6;color:${SUBTLE};">${escapeHtml(message.image.caption)}</p>` : ''}
+        </div>`
+    : '';
+
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /><title>${escapeHtml(message.subject)}</title></head>
 <body style="margin:0;padding:0;background-color:${CANVAS};">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:${CANVAS};">
     <tr><td align="center" style="padding:40px 16px;">
-      <table role="presentation" width="560" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:560px;background-color:${SURFACE};border:1px solid ${LINE};border-radius:12px;">
-        <tr><td style="padding:32px 36px 0;">
-          <span style="font-family:${SANS};font-size:12px;letter-spacing:0.34em;text-transform:uppercase;color:${INK};">ARTINU</span>
+      <table role="presentation" width="560" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:560px;background-color:${SURFACE};">
+        <tr><td style="padding:8px 36px 0;">
+          <a href="${escapeAttribute(appUrl('/'))}" style="text-decoration:none;"><img src="${escapeAttribute(appUrl('/email/artinu-logo.png'))}" alt="ARTINU" width="132" height="25" style="display:block;border:0;width:132px;height:25px;" /></a>
         </td></tr>
-        <tr><td style="padding:22px 36px 0;">
-          <h1 style="margin:0 0 18px;font-family:${SERIF};font-size:27px;line-height:1.25;font-weight:400;color:${INK};">${escapeHtml(message.heading)}</h1>
+        <tr><td style="padding:30px 36px 0;">
+          ${heading}
           ${paragraphs}
           ${cta}
           ${footnote}
+          ${picture}
         </td></tr>
         <tr><td style="padding:28px 36px 32px;">
           <div style="height:1px;background-color:${LINE};margin-bottom:20px;"></div>
           <p style="margin:0;font-family:${SANS};font-size:12px;line-height:1.7;color:${SUBTLE};">
             <a href="mailto:${escapeAttribute(CONTACT.email)}" style="color:${MUTED};text-decoration:none;">${escapeHtml(CONTACT.email)}</a>
-            &nbsp;·&nbsp; ${escapeHtml(CONTACT.phone)}
+            &nbsp;·&nbsp; <a href="${escapeAttribute(appUrl('/'))}" style="color:${MUTED};text-decoration:none;">artinu.in</a>
           </p>
         </td></tr>
       </table>
@@ -977,10 +1021,14 @@ export function renderEmail(message: MailMessage): string {
 
 /** Plain-text alternative — the same words, no markup. */
 function renderText(message: MailMessage): string {
-  const lines = [message.heading, '', message.body];
+  const lines = message.heading ? [message.heading, '', message.body] : [message.body];
   if (message.cta) lines.push('', `${message.cta.label}: ${message.cta.url}`);
   if (message.footnote) lines.push('', message.footnote);
-  lines.push('', `ARTINU · ${CONTACT.email} · ${CONTACT.phone}`);
+  if (message.image) {
+    lines.push('', `${message.image.alt}: ${message.image.url}`);
+    if (message.image.caption) lines.push(message.image.caption);
+  }
+  lines.push('', `ARTINU · ${CONTACT.email} · artinu.in`);
   return lines.join('\n');
 }
 
@@ -991,8 +1039,7 @@ function logToConsole(message: MailMessage): void {
     `to       ${message.to}`,
     `subject  ${message.subject}`,
     rule,
-    message.heading,
-    '',
+    ...(message.heading ? [message.heading, ''] : []),
     message.body,
   ];
   if (message.cta) parts.push('', `→ ${message.cta.label}: ${message.cta.url}`);

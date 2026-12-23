@@ -87,7 +87,7 @@ function load() {
 }
 
 export function recordMail(
-  message: { to: string; subject: string; heading: string; body: string },
+  message: { to: string; subject: string; heading?: string; body: string },
   html: string,
   delivered: boolean,
 ): RecordedMail {
@@ -99,7 +99,8 @@ export function recordMail(
     id: uuid(),
     to: message.to,
     subject: message.subject,
-    heading: message.heading,
+    // A letter has no headline; the log shows its subject in that place.
+    heading: message.heading ?? message.subject,
     body: message.body,
     html,
     delivered,
