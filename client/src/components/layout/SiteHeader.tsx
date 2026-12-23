@@ -1,6 +1,17 @@
+import { Bell, Frame, LayoutGrid, LogOut, User } from 'lucide-react';
 import * as React from 'react';
 import { Link, useLocation } from '@/lib/router';
+import { Avatar } from '@/components/ui/display';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/menu';
 import { useAuth } from '@/contexts/AuthContext';
+import { useCart } from '@/contexts/CartContext';
 import { WORDMARK_PATHS, WORDMARK_VIEWBOX } from '@/components/layout/wordmark';
 
 /*
@@ -8,6 +19,9 @@ import { WORDMARK_PATHS, WORDMARK_VIEWBOX } from '@/components/layout/wordmark';
   site-frame.css). Same links, logo and buttons as the header on Home, Spaces,
   Artists, Gallery and About, in its light form. The redesigned pages are
   served whole by route handlers, so links to them are plain anchors.
+
+  A signed-in member keeps what the old header gave them: the account menu
+  (dashboard, notifications, profile, sign out) and, for a space owner, the cart.
 */
 const LINKS = [
   { href: '/spaces', label: 'Spaces' },
@@ -27,7 +41,8 @@ export function Wordmark() {
 }
 
 export function SiteHeader() {
-  const { isAuthenticated, homePath } = useAuth();
+  const { isAuthenticated, user, profile, homePath, signOut } = useAuth();
+  const { count } = useCart();
   const { pathname } = useLocation();
   const [scrolled, setScrolled] = React.useState(false);
   const [open, setOpen] = React.useState(false);
@@ -70,10 +85,46 @@ export function SiteHeader() {
           ))}
         </nav>
         <div className="rdf-r">
-          {isAuthenticated ? (
-            <Link className="rdf-si" to={homePath}>
-              Your dashboard
+          {isAuthenticated && user?.role === 'space_owner' && (
+            <Link className="rdf-icon" to="/space/cart" aria-label={`Cart, ${count} items`}>
+              <Frame aria-hidden="true" />
+              {count > 0 && <b>{count > 9 ? '9+' : count}</b>}
             </Link>
+          )}
+          {isAuthenticated ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button className="rdf-acct" type="button" aria-label="Account menu">
+                  <Avatar name={profile?.fullName ?? user?.email} src={profile?.avatarUrl} className="size-9" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56">
+                <DropdownMenuLabel className="flex flex-col gap-0.5">
+                  <span className="truncate">{profile?.fullName ?? 'Your account'}</span>
+                  <span className="truncate text-xs font-normal text-subtle">{user?.email}</span>
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem asChild>
+                  <Link to={homePath}>
+                    <LayoutGrid /> Dashboard
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link to={`${homePath}/notifications`}>
+                    <Bell /> Notifications
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link to={`${homePath}/profile`}>
+                    <User /> Profile
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem destructive onSelect={() => void signOut()}>
+                  <LogOut /> Sign out
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           ) : (
             <a className="rdf-si" href="/signin" data-signed-out-only="">
               Sign in
@@ -107,7 +158,18 @@ export function SiteHeader() {
         </nav>
         <div className="rdf-m-foot">
           <a href="/join">Join as an artist →</a>
-          {isAuthenticated ? <Link to={homePath}>Your dashboard →</Link> : <a href="/signin">Sign in</a>}
+          {isAuthenticated ? (
+            <>
+              <Link to={homePath} onClick={() => setOpen(false)}>
+                Your dashboard →
+              </Link>
+              <button type="button" className="rdf-m-out" onClick={() => void signOut()}>
+                Sign out
+              </button>
+            </>
+          ) : (
+            <a href="/signin">Sign in</a>
+          )}
         </div>
       </div>
     </div>

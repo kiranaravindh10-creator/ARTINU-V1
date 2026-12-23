@@ -1,8 +1,6 @@
 import * as React from 'react';
 import { Outlet, useLocation } from '@/lib/router';
 import { SiteAssistant } from '@/components/assistant/SiteAssistant';
-import { Footer } from '@/components/layout/Footer';
-import { PublicNav } from '@/components/layout/PublicNav';
 import { SiteFooter } from '@/components/layout/SiteFooter';
 import { SiteHeader } from '@/components/layout/SiteHeader';
 import './site-frame.css';
@@ -31,25 +29,19 @@ function ScrollToTop() {
   return null;
 }
 
-/*
-  Pages a visitor reaches straight from the redesigned pages (Home, Spaces,
-  Artists, Gallery, About) wear that site's header, footer and type, so the
-  jump does not look like a different website.
-*/
-const REDESIGN_FRAME = new Set(['/lets-talk']);
-
 /**
  * The public site's frame: navigation, the page, the footer, the help desk.
+ * It is the redesigned site's header, footer and type (SiteHeader, SiteFooter,
+ * site-frame.css), so these pages and the redesigned ones (Home, Spaces,
+ * Artists, Gallery, About) read as one website.
  *
  * Inside the single-page app it renders the matched route through <Outlet />.
  * The pages Next.js renders natively pass themselves in as `children` (see
  * src/app/(public)/public-shell.tsx); the markup around them is the same.
  */
 export function PublicLayout({ children }: { children?: React.ReactNode }) {
-  const { pathname } = useLocation();
-  const redesigned = REDESIGN_FRAME.has(pathname);
   return (
-    <div className={redesigned ? 'rd-skin flex min-h-dvh flex-col bg-canvas' : 'flex min-h-dvh flex-col bg-canvas'}>
+    <div className="rd-skin flex min-h-dvh flex-col bg-canvas">
       <MetaTags />
       <ScrollToTop />
       <a
@@ -58,11 +50,11 @@ export function PublicLayout({ children }: { children?: React.ReactNode }) {
       >
         Skip to content
       </a>
-      {redesigned ? <SiteHeader /> : <PublicNav />}
+      <SiteHeader />
       <main id="main" className="flex-1">
         {children ?? <Outlet />}
       </main>
-      {redesigned ? <SiteFooter /> : <Footer />}
+      <SiteFooter />
       {/*
         The help desk. Outside <main>, and last, so it is neither part of the
         page's content outline nor in the way of the skip link.
