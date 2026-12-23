@@ -28,6 +28,8 @@ interface LegalDocument {
 }
 
 const UPDATED = '1 July 2026';
+/** Privacy and Cookie policies: Google Analytics added. */
+const PRIVACY_UPDATED = '23 December 2026';
 
 /**
  * Real policy copy for an Indian art-rental business. It describes what this
@@ -37,7 +39,7 @@ const UPDATED = '1 July 2026';
 const DOCUMENTS: Record<string, LegalDocument> = {
   privacy: {
     title: 'Privacy Policy',
-    updated: UPDATED,
+    updated: PRIVACY_UPDATED,
     intro:
       'This policy explains what ARTINU collects, why we collect it, who processes it on our behalf, and what you can ask us to do with it.',
     sections: [
@@ -66,6 +68,7 @@ const DOCUMENTS: Record<string, LegalDocument> = {
         paragraphs: [
           'Supabase provides our database, authentication and file storage. Data is held in the region configured for our project and is subject to Supabase’s own security commitments.',
           'Email is delivered through our SMTP provider. Payments are processed by our payment provider; ARTINU receives a reference and a status, never your payment credentials.',
+          'Google Analytics counts visits to our public pages: the pages viewed, the approximate location, and the type of device and browser. It is not used on sign-in verification, password or account screens, and its advertising features are turned off.',
           'We do not sell personal data, and we do not share it with advertisers or data brokers.',
         ],
       },
@@ -73,7 +76,7 @@ const DOCUMENTS: Record<string, LegalDocument> = {
         id: 'cookies',
         title: '4. Cookies and local storage',
         paragraphs: [
-          'We use a small number of first-party storage keys, all functional: your session token, your cart, and your cookie preference. We do not use third-party advertising or cross-site tracking cookies. The Cookie Policy lists each key by name.',
+          'We use a small number of first-party storage keys to run the site, such as your session token and your cart, and Google Analytics cookies to count visits. We do not use third-party advertising or cross-site tracking cookies. The Cookie Policy lists each key by name.',
         ],
       },
       {
@@ -243,9 +246,9 @@ const DOCUMENTS: Record<string, LegalDocument> = {
 
   cookies: {
     title: 'Cookie Policy',
-    updated: UPDATED,
+    updated: PRIVACY_UPDATED,
     intro:
-      'ARTINU uses very little browser storage, and all of it is functional. This page names every key we set.',
+      'ARTINU uses very little browser storage: a few keys that make the site work, and Google Analytics cookies that count visits.',
     sections: [
       {
         id: 'what',
@@ -253,6 +256,7 @@ const DOCUMENTS: Record<string, LegalDocument> = {
         paragraphs: [
           '`artinu.token` - your signed session token. With "Remember me" ticked it is held in localStorage and keeps you signed in between visits; without it, it is held in sessionStorage and ends when you close the browser. Removing it signs you out.',
           '`artinu.cart.v1` - the contents of your cart before checkout, held in localStorage so a refresh does not lose your selections. It never leaves your browser until you place the order.',
+          '`_ga` and `_ga_WV4M30RWH5` - set by Google Analytics on our public pages to tell one visit from another, so we can see how many people visit and which pages they read. They last up to two years.',
         ],
       },
       {
@@ -267,8 +271,8 @@ const DOCUMENTS: Record<string, LegalDocument> = {
         id: 'control',
         title: '3. Staying in control',
         paragraphs: [
-          'You can clear these keys at any time from your browser settings. Clearing them signs you out and empties your cart; nothing else is affected.',
-          'Because all three keys are strictly functional, declining the banner does not disable them - without the session key you could not sign in at all. It records that we should not add anything beyond the essentials later.',
+          'You can clear these keys at any time from your browser settings. Clearing them signs you out, empties your cart and resets the visit count for your browser.',
+          'The session and cart keys are needed for the site to work. To opt out of Google Analytics, block its cookies in your browser or install Google’s opt-out add-on from tools.google.com/dlpage/gaoptout.',
         ],
       },
     ],
