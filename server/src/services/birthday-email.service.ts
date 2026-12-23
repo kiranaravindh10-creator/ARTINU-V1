@@ -1,6 +1,8 @@
 import { db } from '@/database/db';
 import { recordAudit } from '@/services/audit.service';
+import { createBirthdayCard } from '@/services/birthday-card.service';
 import { sendBirthdayEmail } from '@/services/email.service';
+import { greetingName } from '@/utils/greeting-name';
 import { logger } from '@/utils/logger';
 
 /**
@@ -150,8 +152,20 @@ export async function runBirthdayGreetings(
         meta: { year, birthday: key },
       });
 
-      const name = profile.displayName || profile.fullName || 'there';
-      const result = await sendBirthdayEmail(artist.email, name);
+      // The full name first: display names are often handles ("Photo_holic_2").
+      const firstName = greetingName(profile.fullName, profile.displayName);
+
+      // Their card. `today` is already ARTINU's local date (see the
+      // scheduler). Null if it could not be made; the letter then goes alone.
+      const card = await createBirthdayCard({
+        userId: artist.id,
+        firstName,
+        fullName: profile.fullName,
+        avatarUrl: profile.avatarUrl,
+        date: today,
+      });
+
+      const result = await sendBirthdayEmail(artist.email, firstName, card);
 
       if (result.delivered) {
         summary.sent += 1;

@@ -2,6 +2,7 @@ import { env } from '@/config/env';
 import { db } from '@/database/db';
 import { recordAudit } from '@/services/audit.service';
 import { sendMail, type MailMessage } from '@/services/email.service';
+import { greetingName } from '@/utils/greeting-name';
 import { logger } from '@/utils/logger';
 
 /**
@@ -65,45 +66,6 @@ const SPACING_MS = 1200;
 const HALT_AFTER_FAILURES = 2;
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
-const isUpper = (value: string) => /\p{L}/u.test(value) && value === value.toUpperCase();
-const capitalise = (word: string) =>
-  word === word.toLowerCase() || word === word.toUpperCase()
-    ? word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()
-    : word;
-
-/**
- * The name a greeting should use, from what people typed at registration.
- *
- * Leading initials ("C Surya sai", "S R Kiran") are passed over, as is a short
- * all-capital tag in front of a name ("TMZ Rehan"). A name typed entirely in
- * capitals or lower case is put in ordinary case. A word with a capital in the
- * middle ("TruSens") is a brand rather than a name, so the other name on the
- * profile is tried. With nothing usable, the greeting is "Hi there".
- */
-export function greetingName(...candidates: (string | null | undefined)[]): string {
-  for (const candidate of candidates) {
-    const text = candidate?.trim();
-    if (!text) continue;
-
-    const shouting = isUpper(text);
-    let brand = false;
-
-    for (const raw of text.split(/\s+/)) {
-      const word = raw.includes('.') ? raw.split('.').find((part) => part.length >= 2) ?? '' : raw;
-      if (word.length < 2 || !/^\p{L}/u.test(word)) continue;
-      if (!shouting && isUpper(word) && word.length <= 3) continue;
-      if (!shouting && /\p{Ll}\p{Lu}/u.test(word)) {
-        brand = true;
-        break;
-      }
-      return capitalise(word);
-    }
-
-    if (brand) continue;
-  }
-  return 'there';
-}
 
 async function sendCampaign(campaign: Campaign) {
   const summary = { recipients: 0, sent: 0, alreadySent: 0, failed: 0, halted: false, reason: '' };
